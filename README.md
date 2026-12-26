@@ -49,9 +49,28 @@ Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrad
 - Animaciones **al ritmo del refresco** del monitor (60–170 Hz) y un medidor de rendimiento para diagnóstico.
 - **Español e inglés**.
 
-![Notch — Inicio](docs/img/notch-inicio.png)
-![Notch — Calendario](docs/img/notch-calendario.png)
-![Barra colapsada del notch](docs/img/notch-barra.png)
+---
+
+## 🖼️ Capturas
+
+La barra cerrada del notch (hora, clima, red y temperaturas):
+
+![Barra colapsada del notch](docs/img/barra.png)
+
+Algunas solapas:
+
+| | |
+|---|---|
+| **Inicio** — buscador + capturas | **Clima** |
+| ![Inicio](docs/img/notch-inicio.png) | ![Clima](docs/img/clima.png) |
+| **Calendario** | **Sistema** |
+| ![Calendario](docs/img/notch-calendario.png) | ![Sistema](docs/img/sistema.png) |
+| **Casa** (luces WiZ) | **Música** |
+| ![Casa](docs/img/casa.png) | ![Música](docs/img/musica.png) |
+
+Y la barra puede mostrar la **letra** de lo que estás escuchando, sincronizada:
+
+![Letra en la barra](docs/img/letra.png)
 
 ---
 
