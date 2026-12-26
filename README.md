@@ -63,10 +63,10 @@ Algunas solapas:
 |---|---|
 | **Inicio** — buscador + capturas | **Clima** |
 | ![Inicio](docs/img/notch-inicio.png) | ![Clima](docs/img/clima.png) |
-| **Calendario** | **Sistema** |
-| ![Calendario](docs/img/notch-calendario.png) | ![Sistema](docs/img/sistema.png) |
-| **Casa** (luces WiZ) | **Música** |
-| ![Casa](docs/img/casa.png) | ![Música](docs/img/musica.png) |
+| **Sistema** | **Casa** (luces WiZ) |
+| ![Sistema](docs/img/sistema.png) | ![Casa](docs/img/casa.png) |
+| **Música** | |
+| ![Música](docs/img/musica.png) | |
 
 Y la barra puede mostrar la **letra** de lo que estás escuchando, sincronizada:
 
