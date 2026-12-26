@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
-public class ItemCopiado { public string Id, Texto = "", Archivo = ""; public DateTime Hora; public bool EsImagen, Fijado; }
+public class ItemCopiado { public string Id, Texto = "", Archivo = ""; public DateTime Hora; public bool EsImagen, Fijado; public string Hash; public bool EsArchivo, EsCarpeta; }
 
 public static class Portapapeles {
     [DllImport("user32.dll")] static extern bool AddClipboardFormatListener(IntPtr h);
@@ -80,7 +80,10 @@ public static class Portapapeles {
                 var f = d.GetData(DataFormats.FileDrop) as string[];
                 bool cortar = false;
                 try { var ms = d.GetData("Preferred DropEffect") as System.IO.MemoryStream; if (ms != null && ms.Length >= 4) { var bb = new byte[4]; ms.Read(bb, 0, 4); cortar = (BitConverter.ToInt32(bb, 0) & 2) != 0; } } catch { }
-                if (f != null && f.Length > 0 && ArchivosCopiados != null && !Ignorar) ArchivosCopiados(f, cortar);
+                if (f != null && f.Length > 0 && !Ignorar) {
+                    if (ArchivosCopiados != null) ArchivosCopiados(f, cortar);   // notificación
+                    if (Activo) AgregarArchivos(f);                              // y se guarda en el historial
+                }
                 return;
             }
             if (!d.GetDataPresent(DataFormats.UnicodeText)) return;
@@ -102,14 +105,29 @@ public static class Portapapeles {
     }
     static string CarpetaImg { get { var d = Path.Combine(Path.GetDirectoryName(Ruta), "copiados_img"); Directory.CreateDirectory(d); return d; } }
     static void AgregarImagen(System.Drawing.Image img) {
+        // Codifica la imagen a PNG una sola vez: sirve para el hash (detectar duplicados) y para guardarla
+        byte[] png;
+        try { using (var ms = new MemoryStream()) { using (var full = new Bitmap(img)) full.Save(ms, ImageFormat.Png); png = ms.ToArray(); } } catch { return; }
+        string hash; using (var md5 = System.Security.Cryptography.MD5.Create()) hash = BitConverter.ToString(md5.ComputeHash(png));
         lock (bloqueo) {
-            string id = Guid.NewGuid().ToString("N").Substring(0, 10);
-            try {
-                using (var full = new Bitmap(img)) full.Save(Path.Combine(CarpetaImg, id + ".png"), ImageFormat.Png);
-                using (var mini = Reducir(img, 200)) mini.Save(Path.Combine(CarpetaImg, "m_" + id + ".jpg"), ImageFormat.Jpeg);
-            } catch { return; }
-            items.Insert(0, new ItemCopiado { Id = id, EsImagen = true, Texto = img.Width + " × " + img.Height, Hora = DateTime.Now });
-            Recortar();
+            // Misma imagen ya copiada: solo subirla. Las copiadas antes de esta versión no tienen hash: se calcula al vuelo desde su archivo.
+            ItemCopiado ya = null; var dups = new List<ItemCopiado>();
+            foreach (var z in items) {
+                if (!z.EsImagen) continue;
+                if (string.IsNullOrEmpty(z.Hash)) z.Hash = HashArchivoPng(z.Id);
+                if (z.Hash == hash) { if (ya == null) ya = z; else dups.Add(z); }   // junta todas las copias de la misma imagen
+            }
+            foreach (var d in dups) { BorrarArchivosDe(d); items.Remove(d); }   // limpia duplicados que ya existían
+            if (ya != null) { items.Remove(ya); ya.Hora = DateTime.Now; items.Insert(0, ya); Recortar(); }
+            else {
+                string id = Guid.NewGuid().ToString("N").Substring(0, 10);
+                try {
+                    File.WriteAllBytes(Path.Combine(CarpetaImg, id + ".png"), png);
+                    using (var mini = Reducir(img, 200)) mini.Save(Path.Combine(CarpetaImg, "m_" + id + ".jpg"), ImageFormat.Jpeg);
+                } catch { return; }
+                items.Insert(0, new ItemCopiado { Id = id, EsImagen = true, Texto = img.Width + " × " + img.Height, Hora = DateTime.Now, Hash = hash });
+                Recortar();
+            }
         }
         Avisar(); GuardarLuego();
     }
@@ -125,6 +143,8 @@ public static class Portapapeles {
         if (!z.EsImagen) return;
         try { var f = Path.Combine(CarpetaImg, z.Id + ".png"); if (File.Exists(f)) File.Delete(f); } catch { }
         try { var f = Path.Combine(CarpetaImg, "m_" + z.Id + ".jpg"); if (File.Exists(f)) File.Delete(f); } catch { }
+        lock (miniCache) miniCache.Remove(z.Id);
+        lock (prevCache) prevCache.Remove(z.Id);
     }
     static Bitmap Reducir(System.Drawing.Image o, int lado) {
         float k = Math.Min(1f, (float)lado / Math.Max(o.Width, o.Height));
@@ -133,13 +153,48 @@ public static class Portapapeles {
         return b;
     }
     static readonly Dictionary<string, Bitmap> miniCache = new Dictionary<string, Bitmap>();
+    static bool EsExtImagen(string ruta) { var e = (Path.GetExtension(ruta ?? "") ?? "").ToLowerInvariant(); return e == ".png" || e == ".jpg" || e == ".jpeg" || e == ".bmp" || e == ".gif" || e == ".webp"; }
+    // ¿El ítem es un único archivo de imagen? (para mostrar su miniatura/preview en vez del ícono genérico)
+    public static bool EsFotoArchivo(ItemCopiado it) {
+        if (it == null || !it.EsArchivo || string.IsNullOrEmpty(it.Archivo) || it.Archivo.IndexOf('\n') >= 0) return false;
+        return EsExtImagen(it.Archivo);
+    }
+    // Rutas de archivo que se pueden mandar a la Bandeja (solo archivos, no carpetas)
+    public static string[] RutasParaBandeja(ItemCopiado it) {
+        if (it == null) return new string[0];
+        if (it.EsArchivo && !string.IsNullOrEmpty(it.Archivo)) return it.Archivo.Split('\n').Where(p => File.Exists(p)).ToArray();
+        if (it.EsImagen) { var f = Path.Combine(CarpetaImg, it.Id + ".png"); return File.Exists(f) ? new[] { f } : new string[0]; }
+        return new string[0];
+    }
     public static Bitmap MiniaturaDe(ItemCopiado it) {
-        if (!it.EsImagen) return null;
+        if (it == null || (!it.EsImagen && !EsFotoArchivo(it))) return null;
         lock (miniCache) { Bitmap b; if (miniCache.TryGetValue(it.Id, out b)) return b; }
         Bitmap mb = null;
-        try { var m = Path.Combine(CarpetaImg, "m_" + it.Id + ".jpg"); if (File.Exists(m)) using (var s = System.Drawing.Image.FromFile(m)) mb = new Bitmap(s); } catch { }
+        try {
+            var m = Path.Combine(CarpetaImg, "m_" + it.Id + ".jpg");
+            // Foto copiada como archivo: genera la miniatura (una vez) desde el archivo original
+            if (!File.Exists(m) && it.EsArchivo) { try { using (var im = System.Drawing.Image.FromFile(it.Archivo)) using (var mini = Reducir(im, 200)) mini.Save(m, ImageFormat.Jpeg); } catch { } }
+            if (File.Exists(m)) using (var s = System.Drawing.Image.FromFile(m)) mb = new Bitmap(s);
+        } catch { }
         lock (miniCache) { if (mb != null) miniCache[it.Id] = mb; }
         return mb;
+    }
+    // Hash del PNG completo guardado (para detectar imágenes duplicadas copiadas antes de que existiera el hash)
+    static string HashArchivoPng(string id) {
+        try { var f = Path.Combine(CarpetaImg, id + ".png"); if (!File.Exists(f)) return null; using (var md5 = System.Security.Cryptography.MD5.Create()) using (var fs = File.OpenRead(f)) return BitConverter.ToString(md5.ComputeHash(fs)); }
+        catch { return null; }
+    }
+    static readonly Dictionary<string, Bitmap> prevCache = new Dictionary<string, Bitmap>();
+    // Vista previa más grande (desde la imagen completa guardada), para mostrar al pasar el mouse
+    public static Bitmap PreviewDe(ItemCopiado it) {
+        if (it == null || (!it.EsImagen && !EsFotoArchivo(it))) return null;
+        lock (prevCache) { Bitmap b; if (prevCache.TryGetValue(it.Id, out b)) return b; }
+        Bitmap pb = null;
+        // Imagen del portapapeles: desde su PNG guardado. Foto copiada como archivo: desde el archivo original.
+        try { string f = it.EsImagen ? Path.Combine(CarpetaImg, it.Id + ".png") : it.Archivo; if (!string.IsNullOrEmpty(f) && File.Exists(f)) using (var s = System.Drawing.Image.FromFile(f)) pb = Reducir(s, 640); } catch { }
+        if (pb == null) pb = MiniaturaDe(it);   // si no está la completa, al menos la miniatura
+        lock (prevCache) { if (pb != null && !prevCache.ContainsKey(it.Id)) prevCache[it.Id] = pb; }
+        return pb;
     }
     public static ItemCopiado Obtener(string id) { lock (bloqueo) return items.FirstOrDefault(z => z.Id == id); }
     public static void Editar(string id, string nuevo) {
@@ -152,7 +207,33 @@ public static class Portapapeles {
     }
     public static void Copiar(ItemCopiado it) {
         ignorarHasta = DateTime.UtcNow.AddSeconds(1.5);   // es una recopia desde el historial: no avisar por 1,5 s
-        try { if (it.EsImagen) { var f = Path.Combine(CarpetaImg, it.Id + ".png"); if (File.Exists(f)) using (var im = System.Drawing.Image.FromFile(f)) Clipboard.SetImage(im); } else Clipboard.SetText(it.Texto); } catch { }
+        try {
+            if (it.EsArchivo) {
+                var paths = (it.Archivo ?? "").Split('\n').Where(p => p.Length > 0).ToArray();
+                var col = new System.Collections.Specialized.StringCollection(); col.AddRange(paths);
+                Clipboard.SetFileDropList(col);
+            } else if (it.EsImagen) { var f = Path.Combine(CarpetaImg, it.Id + ".png"); if (File.Exists(f)) using (var im = System.Drawing.Image.FromFile(f)) Clipboard.SetImage(im); }
+            else Clipboard.SetText(it.Texto);
+        } catch { }
+    }
+    // Copia una ruta como texto sin volver a registrarla en el historial (para el botón "Copiar ruta")
+    public static void CopiarRuta(string ruta) {
+        if (string.IsNullOrEmpty(ruta)) return;
+        ignorarHasta = DateTime.UtcNow.AddSeconds(1.2);
+        try { Clipboard.SetText(ruta); } catch { }
+    }
+    static void AgregarArchivos(string[] paths) {
+        if (paths == null || paths.Length == 0) return;
+        string joined = string.Join("\n", paths);
+        Func<string, string> nom = p => { var n = Path.GetFileName(p.TrimEnd('\\', '/')); return string.IsNullOrEmpty(n) ? p : n; };
+        string nombre = paths.Length == 1 ? nom(paths[0]) : string.Join(", ", paths.Take(3).Select(nom)) + (paths.Length > 3 ? " +" + (paths.Length - 3) : "");
+        bool carpeta = false; try { carpeta = paths.All(p => Directory.Exists(p)); } catch { }
+        lock (bloqueo) {
+            items.RemoveAll(z => z.EsArchivo && z.Archivo == joined);   // misma lista de rutas: sube arriba, sin duplicar
+            items.Insert(0, new ItemCopiado { Id = Guid.NewGuid().ToString("N").Substring(0, 10), EsArchivo = true, EsCarpeta = carpeta, Archivo = joined, Texto = nombre, Hora = DateTime.Now });
+            Recortar();
+        }
+        Avisar(); GuardarLuego();
     }
     public static void Quitar(string id) { lock (bloqueo) { var it = items.FirstOrDefault(z => z.Id == id); if (it != null) { BorrarArchivosDe(it); items.Remove(it); } } Avisar(); GuardarLuego(); }
     public static void Borrar() { lock (bloqueo) foreach (var z in items.Where(z => !z.Fijado).ToList()) { BorrarArchivosDe(z); items.Remove(z); } Avisar(); Guardar(); }
@@ -161,7 +242,7 @@ public static class Portapapeles {
     static void Guardar() {
         try {
             var js = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = int.MaxValue };
-            var l = Lista().Select(z => new Dictionary<string, object> { { "i", z.Id }, { "t", z.Texto }, { "h", z.Hora.ToString("o") }, { "g", z.EsImagen }, { "f", z.Fijado } }).ToList();
+            var l = Lista().Select(z => new Dictionary<string, object> { { "i", z.Id }, { "t", z.Texto }, { "h", z.Hora.ToString("o") }, { "g", z.EsImagen }, { "f", z.Fijado }, { "s", z.Hash }, { "a", z.EsArchivo }, { "d", z.EsCarpeta }, { "r", z.Archivo } }).ToList();
             var datos = Encoding.UTF8.GetBytes(js.Serialize(l));
             File.WriteAllBytes(Ruta, System.Security.Cryptography.ProtectedData.Protect(datos, null, System.Security.Cryptography.DataProtectionScope.CurrentUser));
         } catch (Exception e) { Log.Error("portapapeles guardar: " + e.Message); }
@@ -172,7 +253,7 @@ public static class Portapapeles {
             var datos = System.Security.Cryptography.ProtectedData.Unprotect(File.ReadAllBytes(Ruta), null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
             var js = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = int.MaxValue };
             var l = js.Deserialize<List<Dictionary<string, object>>>(Encoding.UTF8.GetString(datos));
-            lock (bloqueo) { items = l.Select(z => new ItemCopiado { Id = (string)z["i"], Texto = (string)z["t"], Hora = DateTime.Parse((string)z["h"], null, System.Globalization.DateTimeStyles.RoundtripKind), EsImagen = z.ContainsKey("g") && Convert.ToBoolean(z["g"]), Fijado = z.ContainsKey("f") && Convert.ToBoolean(z["f"]) }).ToList(); Recortar(); }
+            lock (bloqueo) { items = l.Select(z => new ItemCopiado { Id = (string)z["i"], Texto = (string)z["t"], Hora = DateTime.Parse((string)z["h"], null, System.Globalization.DateTimeStyles.RoundtripKind), EsImagen = z.ContainsKey("g") && Convert.ToBoolean(z["g"]), Fijado = z.ContainsKey("f") && Convert.ToBoolean(z["f"]), Hash = z.ContainsKey("s") ? (string)z["s"] : null, EsArchivo = z.ContainsKey("a") && Convert.ToBoolean(z["a"]), EsCarpeta = z.ContainsKey("d") && Convert.ToBoolean(z["d"]), Archivo = z.ContainsKey("r") ? (string)z["r"] : "" }).ToList(); Recortar(); }
         } catch (Exception e) { Log.Error("portapapeles cargar: " + e.Message); }
     }
 }

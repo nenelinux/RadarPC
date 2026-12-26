@@ -97,7 +97,8 @@ public partial class NotchEscritorio {
     void VerUltimaCapturaApagado() { var r = UltimaCapturaApagado(); if (r == null) return; try { EditorCaptura.Abrir(r); } catch { try { Process.Start(new ProcessStartInfo(r) { UseShellExecute = true }); } catch { } } Cerrar(); }
 
     void DibujarSistema(Graphics g, float x, float y, float w, float h) {
-        Action<RectangleF, bool> chk = (bx, on) => { Caja(g, bx, on ? TabCol : cCaja, 7); if (on) Icono(g, "\uE73E", bx.X + bx.Width / 2, bx.Y + bx.Height / 2, 11, Color.White); };
+        Color cBtn = Color.FromArgb(255, 46, 47, 53);   // fondo de los botones de esta solapa, un poco más claro que el resto
+        Action<RectangleF, bool> chk = (bx, on) => { Caja(g, bx, on ? TabCol : cBtn, 7); if (on) Icono(g, "\uE73E", bx.X + bx.Width / 2, bx.Y + bx.Height / 2, 11, Color.White); };
 
         // ===== Comando CMD =====
         float cy = y;
@@ -108,7 +109,7 @@ public partial class NotchEscritorio {
         var adminBox = new RectangleF(runBtn.X - chkW, cy + (barH - 24) / 2, 24, 24);
         var cmdBar = new RectangleF(x, cy, adminBox.X - 18 - x, barH);
         cmdBarRect = cmdBar;
-        Caja(g, cmdBar, cCaja, 12);
+        Caja(g, cmdBar, cBtn, 12);
         Icono(g, "\uE756", cmdBar.X + 22, cmdBar.Y + barH / 2, 13, cGris);
         if (string.IsNullOrEmpty(cmdTexto) && (cmdForm == null || !cmdForm.Visible))
             using (var f = F(13)) Texto(g, Idioma.T("Escribí un comando…"), f, cGris, cmdBar.X + 44, cmdBar.Y + barH / 2 - 10);
@@ -128,14 +129,14 @@ public partial class NotchEscritorio {
         using (var f = F(12.5f, true)) Texto(g, Idioma.T("Apagado programado"), f, Color.White, x, sy);
         sy += 28;
         // Stepper de minutos
-        var bMenos = new RectangleF(x, sy, 40, 40); Caja(g, bMenos, cCaja, 20); Icono(g, "\uE738", bMenos.X + 20, bMenos.Y + 20, 13, Color.White); Zona(bMenos, "sis_min_menos");
-        var rt = new RectangleF(bMenos.Right + 8, sy, 104, 40); Caja(g, rt, cCaja, 12); using (var f = F(14, true)) TextoC(g, apagarMin + " " + Idioma.T("min"), f, Color.White, rt);
-        var bMas = new RectangleF(rt.Right + 8, sy, 40, 40); Caja(g, bMas, cCaja, 20); Icono(g, "\uE710", bMas.X + 20, bMas.Y + 20, 13, Color.White); Zona(bMas, "sis_min_mas");
-        // Modo apagar / reiniciar / suspender
-        float mx = bMas.Right + 20;
-        var mA = new RectangleF(mx, sy, 108, 40); Caja(g, mA, apagarModo == 0 ? TabCol : cCaja, 12); Icono(g, "\uE7E8", mA.X + 22, mA.Y + 20, 12, Color.White); using (var f = F(12f, true)) Texto(g, Idioma.T("Apagar"), f, Color.White, mA.X + 38, mA.Y + 11); Zona(mA, "sis_modo_apagar");
-        var mR = new RectangleF(mA.Right + 8, sy, 116, 40); Caja(g, mR, apagarModo == 1 ? TabCol : cCaja, 12); Icono(g, "\uE72C", mR.X + 22, mR.Y + 20, 12, Color.White); using (var f = F(12f, true)) Texto(g, Idioma.T("Reiniciar"), f, Color.White, mR.X + 38, mR.Y + 11); Zona(mR, "sis_modo_reiniciar");
-        var mS = new RectangleF(mR.Right + 8, sy, 122, 40); Caja(g, mS, apagarModo == 2 ? TabCol : cCaja, 12); Icono(g, "\uE708", mS.X + 22, mS.Y + 20, 12, Color.White); using (var f = F(12f, true)) Texto(g, Idioma.T("Suspender"), f, Color.White, mS.X + 38, mS.Y + 11); Zona(mS, "sis_modo_suspender");
+        var bMenos = new RectangleF(x, sy, 40, 40); Caja(g, bMenos, cBtn, 20); Icono(g, "\uE738", bMenos.X + 20, bMenos.Y + 20, 13, Color.White); Zona(bMenos, "sis_min_menos");
+        var rt = new RectangleF(bMenos.Right + 8, sy, 104, 40); Caja(g, rt, cBtn, 12); using (var f = F(14, true)) TextoC(g, apagarMin + " " + Idioma.T("min"), f, Color.White, rt);
+        var bMas = new RectangleF(rt.Right + 8, sy, 40, 40); Caja(g, bMas, cBtn, 20); Icono(g, "\uE710", bMas.X + 20, bMas.Y + 20, 13, Color.White); Zona(bMas, "sis_min_mas");
+        // Modo apagar / reiniciar / suspender — mismo ancho y separación, para que queden parejos
+        float mw = 116, mg = 8, mx = bMas.Right + 18;
+        var mA = new RectangleF(mx, sy, mw, 40); Caja(g, mA, apagarModo == 0 ? TabCol : cBtn, 12); Icono(g, "\uE7E8", mA.X + 20, mA.Y + 20, 12, Color.White); using (var f = F(12f, true)) Texto(g, Idioma.T("Apagar"), f, Color.White, mA.X + 36, mA.Y + 11); Zona(mA, "sis_modo_apagar");
+        var mR = new RectangleF(mA.Right + mg, sy, mw, 40); Caja(g, mR, apagarModo == 1 ? TabCol : cBtn, 12); Icono(g, "\uE72C", mR.X + 20, mR.Y + 20, 12, Color.White); using (var f = F(12f, true)) Texto(g, Idioma.T("Reiniciar"), f, Color.White, mR.X + 36, mR.Y + 11); Zona(mR, "sis_modo_reiniciar");
+        var mS = new RectangleF(mR.Right + mg, sy, mw, 40); Caja(g, mS, apagarModo == 2 ? TabCol : cBtn, 12); Icono(g, "\uE708", mS.X + 20, mS.Y + 20, 12, Color.White); using (var f = F(12f, true)) Texto(g, Idioma.T("Suspender"), f, Color.White, mS.X + 36, mS.Y + 11); Zona(mS, "sis_modo_suspender");
         // Captura antes
         float sy2 = sy + 54;
         var capBox = new RectangleF(x, sy2, 24, 24); chk(capBox, apagarCaptura);
@@ -150,7 +151,7 @@ public partial class NotchEscritorio {
             Zona(rp, "sis_programar");
             // Si hubo una captura antes de un apagado/reinicio anterior, botón para verla
             if (UltimaCapturaApagado() != null) {
-                var rv = new RectangleF(rp.Right + 12, sy3, 230, 44); Caja(g, rv, cCaja, 12);
+                var rv = new RectangleF(rp.Right + 12, sy3, 230, 44); Caja(g, rv, cBtn, 12);
                 Icono(g, "\uE7C5", rv.X + 24, rv.Y + 22, 13, Color.White);
                 using (var f = F(12.5f, true)) Texto(g, Idioma.T("Ver última captura"), f, Color.White, rv.X + 42, rv.Y + 14);
                 Zona(rv, "sis_ver_captura");

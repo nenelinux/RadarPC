@@ -75,9 +75,10 @@ public static class Grabadora {
         Directory.CreateDirectory(c); return c;
     }
     // Graba el monitor donde está el mouse, a 30 cuadros por segundo
-    public static void Empezar() {
+    public static void Empezar() { Empezar(Screen.FromPoint(Cursor.Position).Bounds); }
+    public static void Empezar(Rectangle sc) {
         if (hilo != null) return;
-        var sc = Screen.FromPoint(Cursor.Position).Bounds;
+        if (sc.Width < 8 || sc.Height < 8) sc = Screen.FromPoint(Cursor.Position).Bounds;   // región inválida: pantalla entera
         string ruta = Path.Combine(Carpeta(), "Grabación " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".mp4");
         parar = false; Inicio = DateTime.Now;
         hilo = new Thread(() => Trabajar(sc, ruta)) { IsBackground = true, Name = "Grabadora", Priority = ThreadPriority.AboveNormal };

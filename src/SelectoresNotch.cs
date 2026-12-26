@@ -369,7 +369,26 @@ public class BuscadorNotch : Form {
         Deactivate += (s, e) => { try { notch.BusquedaPerdioFoco(); } catch { } };   // clic afuera cierra el notch (búsqueda de archivos)
         Controls.Add(tb);
     }
-    public void Mostrar() { tb.Text = ""; if (!Visible) Show(); BringToFront(); try { Activate(); tb.Focus(); } catch { } }
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool f);
+    [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr h);
+    void ForzarFoco() {
+        try {
+            uint pidTmp; IntPtr fg = GetForegroundWindow(); uint tidFg = GetWindowThreadProcessId(fg, out pidTmp); uint mio = GetCurrentThreadId();
+            if (tidFg != mio) AttachThreadInput(mio, tidFg, true);
+            try { BringWindowToTop(Handle); SetForegroundWindow(Handle); Activate(); SetFocus(Handle); tb.Focus(); tb.SelectionStart = tb.TextLength; }
+            finally { if (tidFg != mio) AttachThreadInput(mio, tidFg, false); }
+        } catch { }
+    }
+    public void Mostrar() {
+        tb.Text = ""; if (!Visible) Show(); BringToFront();
+        ForzarFoco();
+        try { BeginInvoke((Action)ForzarFoco); } catch { }   // de nuevo tras procesar los mensajes pendientes (clave al venir de un atajo global)
+    }
     public void Ocultar() { tb.Text = ""; if (Visible) Hide(); }
 }
 
@@ -394,8 +413,8 @@ public class CmdNotch : Form {
         } catch { }
     }
     public CmdNotch(NotchEscritorio n) {
-        notch = n; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; BackColor = Color.FromArgb(24, 24, 27);
-        tb = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.FromArgb(24, 24, 27), ForeColor = Color.White, Font = new Font("Cascadia Mono, Consolas", 12f) };
+        notch = n; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; BackColor = Color.FromArgb(46, 47, 53);   // mismo gris claro que la barra de CMD de la solapa Sistema
+        tb = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.FromArgb(46, 47, 53), ForeColor = Color.White, Font = new Font("Cascadia Mono, Consolas", 12f) };
         tb.TextChanged += (s, e) => { try { notch.CmdTextoCambio(tb.Text); } catch { } };
         tb.KeyDown += (s, e) => {
             if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; try { notch.EjecutarCmd(); tb.Text = ""; } catch { } }
@@ -410,4 +429,117 @@ public class CmdNotch : Form {
     }
     public void Ocultar() { if (Visible) Hide(); }
     public void Limpiar() { tb.Text = ""; }
+}
+
+// Ventana flotante tipo tooltip: muestra la vista previa de una imagen copiada al lado del cursor.
+// Es click-through (WS_EX_TRANSPARENT) y no se activa, así no roba el hover ni el foco al notch.
+public class VistaPrevia : Form {
+    Bitmap img; string etiqueta = "";
+    protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80 | 0x8000000 | 0x20; return cp; } }   // tool, no-activate, transparente al mouse
+    protected override bool ShowWithoutActivation { get { return true; } }
+    public VistaPrevia() {
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
+        BackColor = Color.FromArgb(22, 23, 27); DoubleBuffered = true;
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+    }
+    public void Mostrar(Bitmap b, string txt, Point cursorScr) {
+        if (b == null) { Ocultar(); return; }
+        img = b; etiqueta = txt ?? "";
+        float maxW = 460, maxH = 430;
+        float k = Math.Min(Math.Min(maxW / b.Width, maxH / b.Height), 1.6f);
+        int iw = Math.Max(1, (int)(b.Width * k)), ih = Math.Max(1, (int)(b.Height * k));
+        int pad = 10, w = iw + pad * 2, h = ih + pad * 2 + 22;
+        var wa = Screen.FromPoint(cursorScr).WorkingArea;
+        int x = cursorScr.X + 24, y = cursorScr.Y + 20;
+        if (x + w > wa.Right) x = cursorScr.X - w - 20;
+        if (x < wa.Left) x = wa.Left + 8;
+        if (y + h > wa.Bottom) y = wa.Bottom - h - 8;
+        if (y < wa.Top) y = wa.Top + 8;
+        Size = new Size(w, h); Location = new Point(x, y);
+        try { using (var gp = new GraphicsPath()) { int rad = 14; gp.AddArc(0, 0, rad, rad, 180, 90); gp.AddArc(w - rad, 0, rad, rad, 270, 90); gp.AddArc(w - rad, h - rad, rad, rad, 0, 90); gp.AddArc(0, h - rad, rad, rad, 90, 90); gp.CloseFigure(); Region = new Region(gp); } } catch { }
+        if (!Visible) Show();
+        BringToFront();
+        Invalidate();
+    }
+    public void Ocultar() { try { if (Visible) Hide(); } catch { } }
+    protected override void OnPaintBackground(PaintEventArgs e) { }
+    protected override void OnPaint(PaintEventArgs e) {
+        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        using (var b = new SolidBrush(Color.FromArgb(22, 23, 27))) g.FillRectangle(b, 0, 0, Width, Height);
+        if (img != null) {
+            int pad = 10; var ir = new Rectangle(pad, pad, Width - pad * 2, Height - pad * 2 - 22);
+            g.DrawImage(img, ir);
+            using (var f = new Font("Segoe UI", 8.5f, FontStyle.Bold)) using (var br = new SolidBrush(Color.FromArgb(205, 210, 218)))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                g.DrawString(etiqueta, f, br, new RectangleF(6, Height - 20, Width - 12, 18), sf);
+        }
+        using (var pen = new Pen(Color.FromArgb(60, 255, 255, 255))) g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+    }
+}
+
+// Ventana flotante con acciones al pasar el mouse sobre una CARPETA copiada: "Abrir carpeta" y "Copiar ruta".
+// A diferencia de la vista previa de fotos, esta SÍ recibe clics; usa un pequeño retardo para poder llevar el mouse hacia ella.
+public class AccionCarpeta : Form {
+    string ruta = "", nombre = ""; bool esCarpeta = true;
+    Rectangle rAbrir, rCopiar; int hover = -1;
+    Timer tOcultar; DateTime ocultarEn = DateTime.MaxValue;
+    static readonly FontFamily FIco = ObtenerIcoFamily();
+    static FontFamily ObtenerIcoFamily() { try { return new FontFamily("Segoe MDL2 Assets"); } catch { return FontFamily.GenericSansSerif; } }
+    protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80 | 0x8000000; return cp; } }   // tool, no-activate (pero clickeable)
+    protected override bool ShowWithoutActivation { get { return true; } }
+    public AccionCarpeta() {
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
+        BackColor = Color.FromArgb(22, 23, 27); DoubleBuffered = true;
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+        Size = new Size(234, 130);
+        rAbrir = new Rectangle(10, 44, 214, 36); rCopiar = new Rectangle(10, 86, 214, 36);
+        tOcultar = new Timer { Interval = 60 }; tOcultar.Tick += (s, e) => { if (DateTime.UtcNow >= ocultarEn) { tOcultar.Stop(); Ocultar(); } };
+        MouseEnter += (s, e) => CancelarOcultar();
+        MouseLeave += (s, e) => PedirOcultar();
+        MouseMove += (s, e) => { int h = rAbrir.Contains(e.Location) ? 0 : rCopiar.Contains(e.Location) ? 1 : -1; if (h != hover) { hover = h; Invalidate(); } };
+        MouseDown += (s, e) => {
+            if (rAbrir.Contains(e.Location)) {
+                try {
+                    if (esCarpeta) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + ruta + "\"") { UseShellExecute = true });
+                    else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ruta) { UseShellExecute = true });   // abre el archivo con su app por defecto
+                } catch { }
+                Ocultar();
+            } else if (rCopiar.Contains(e.Location)) { Portapapeles.CopiarRuta(ruta); Ocultar(); }
+        };
+    }
+    public void Mostrar(string rut, string nom, bool carpeta, Point cursorScr) {
+        if (string.IsNullOrEmpty(rut)) { Ocultar(); return; }
+        CancelarOcultar(); ruta = rut; nombre = nom ?? ""; esCarpeta = carpeta;
+        int w = Width, h = Height;
+        var wa = Screen.FromPoint(cursorScr).WorkingArea;
+        int x = cursorScr.X + 24, y = cursorScr.Y + 20;
+        if (x + w > wa.Right) x = cursorScr.X - w - 20;
+        if (x < wa.Left) x = wa.Left + 8;
+        if (y + h > wa.Bottom) y = wa.Bottom - h - 8;
+        if (y < wa.Top) y = wa.Top + 8;
+        Location = new Point(x, y);
+        try { using (var gp = new GraphicsPath()) { int rad = 14; gp.AddArc(0, 0, rad, rad, 180, 90); gp.AddArc(w - rad, 0, rad, rad, 270, 90); gp.AddArc(w - rad, h - rad, rad, rad, 0, 90); gp.AddArc(0, h - rad, rad, rad, 90, 90); gp.CloseFigure(); Region = new Region(gp); } } catch { }
+        if (!Visible) Show();
+        BringToFront(); Invalidate();
+    }
+    public void PedirOcultar() { if (!Visible) return; ocultarEn = DateTime.UtcNow.AddMilliseconds(280); tOcultar.Start(); }
+    public void CancelarOcultar() { ocultarEn = DateTime.MaxValue; tOcultar.Stop(); }
+    public void Ocultar() { CancelarOcultar(); try { if (Visible) Hide(); } catch { } }
+    void Boton(Graphics g, Rectangle r, string glifo, string txt, bool on) {
+        using (var gp = Redonda(r, 10)) using (var b = new SolidBrush(on ? Color.FromArgb(52, 54, 60) : Color.FromArgb(37, 38, 43))) g.FillPath(b, gp);
+        try { using (var fi = new Font(FIco, 12f)) using (var br = new SolidBrush(Color.FromArgb(230, 232, 236))) using (var sf = new StringFormat { LineAlignment = StringAlignment.Center }) g.DrawString(glifo, fi, br, new RectangleF(r.X + 14, r.Y, 24, r.Height), sf); } catch { }
+        using (var f = new Font("Segoe UI", 10.5f, FontStyle.Bold)) using (var br = new SolidBrush(Color.White)) using (var sf = new StringFormat { LineAlignment = StringAlignment.Center }) g.DrawString(txt, f, br, new RectangleF(r.X + 44, r.Y, r.Width - 50, r.Height), sf);
+    }
+    static GraphicsPath Redonda(Rectangle r, int rad) { var p = new GraphicsPath(); p.AddArc(r.X, r.Y, rad, rad, 180, 90); p.AddArc(r.Right - rad, r.Y, rad, rad, 270, 90); p.AddArc(r.Right - rad, r.Bottom - rad, rad, rad, 0, 90); p.AddArc(r.X, r.Bottom - rad, rad, rad, 90, 90); p.CloseFigure(); return p; }
+    protected override void OnPaintBackground(PaintEventArgs e) { }
+    protected override void OnPaint(PaintEventArgs e) {
+        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+        using (var b = new SolidBrush(Color.FromArgb(22, 23, 27))) g.FillRectangle(b, 0, 0, Width, Height);
+        using (var f = new Font("Segoe UI", 10.5f, FontStyle.Bold)) using (var br = new SolidBrush(Color.FromArgb(235, 237, 240)))
+        using (var sf = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            g.DrawString(nombre, f, br, new RectangleF(16, 8, Width - 28, 26), sf);
+        Boton(g, rAbrir, esCarpeta ? "\uE838" : "\uE8E5", Idioma.T(esCarpeta ? "Abrir carpeta" : "Abrir archivo"), hover == 0);
+        Boton(g, rCopiar, "\uE8C8", Idioma.T("Copiar ruta"), hover == 1);
+        using (var pen = new Pen(Color.FromArgb(60, 255, 255, 255))) g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+    }
 }

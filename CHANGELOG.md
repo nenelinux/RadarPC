@@ -1,5 +1,56 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.54
+- Copiados: cada archivo o imagen del historial tiene un botón de Bandeja (el ícono al lado del pin) para mandarlo a la solapa Bandeja con un clic. Las carpetas no (la Bandeja guarda archivos).
+
+
+## 2.0.0-beta.53
+- Copiados: la ventanita con "Abrir" y "Copiar ruta" ahora también aparece para los archivos (no solo carpetas). En un archivo dice "Abrir archivo" y lo abre con su app por defecto. Las imágenes siguen mostrando su vista previa grande.
+
+
+## 2.0.0-beta.52
+- Copiados: al pasar el mouse sobre una carpeta copiada, aparece una ventanita flotante con dos botones: "Abrir carpeta" y "Copiar ruta".
+
+
+## 2.0.0-beta.51
+- Copiados: la vista previa de las imágenes ahora es una ventana flotante al lado del cursor (tipo tooltip), sin tapar la lista ni oscurecer el fondo. Se oculta sola al sacar el mouse.
+- Grabar: la cuenta regresiva ahora es 3..2..1.
+
+
+## 2.0.0-beta.50
+- Copiados: la vista previa de la imagen ya no queda tapada por el resaltado del ítem, y ahora se atenúa el fondo para que resalte (efecto tipo lightbox).
+- Grabar: al tocar Grabar, ahora pregunta si querés grabar la pantalla completa o solo una parte. Si elegís una parte, seleccionás la zona con el mouse y graba únicamente esa región.
+
+
+## 2.0.0-beta.49
+- Copiados: los archivos de imagen copiados (.jpg, .png, etc.) ahora muestran su miniatura y su vista previa al pasar el mouse, en vez del ícono genérico. Los demás archivos y carpetas siguen con su ícono.
+
+
+## 2.0.0-beta.48
+- Copiados: ahora los archivos y carpetas que copiás (Ctrl+C en el Explorador) también se guardan en el historial, con su ícono y nombre. Tocá uno para volver a copiarlo al portapapeles. Tampoco se duplican si copiás lo mismo otra vez.
+
+
+## 2.0.0-beta.47
+- Buscador: al abrirlo con un atajo (Alt+S el portapapeles, Alt+Espacio los archivos) el cursor ahora recibe el teclado de verdad y se puede escribir enseguida.
+- Notch: hacer clic afuera ahora también lo cierra cuando está abierta la lupa de búsqueda del portapapeles.
+- Copiados: la detección de imágenes duplicadas ahora también funciona con las copiadas antes de la versión anterior, y limpia los duplicados que ya existían.
+- Copiados: la vista previa de la imagen al pasar el mouse es más grande y de mejor calidad.
+
+
+## 2.0.0-beta.46
+- Copiados: fondo de los ítems más claro, miniaturas de imagen más grandes y vista previa ampliada al pasar el mouse sobre una imagen copiada.
+- Copiados: ya no se duplican los ítems: al copiar la misma imagen o el mismo texto otra vez, en vez de agregar uno nuevo se sube el que ya estaba.
+
+
+## 2.0.0-beta.45
+- Portapapeles: al abrirlo con Alt+S, el cursor queda directamente en la barra de búsqueda para filtrar al instante, sin tener que hacer clic en la lupa.
+
+
+## 2.0.0-beta.44
+- Solapa Sistema: botones con el fondo un poco más claro y los de Apagar / Reiniciar / Suspender emparejados en ancho, para que se vean más ordenados.
+- El cuadro de texto de CMD ahora tiene el mismo gris claro que su barra (antes se veía un rectángulo negro adentro).
+
+
 ## 2.0.0-beta.43
 - Sistema: nuevo botón Suspender (dormir la PC), además de Apagar y Reiniciar, en el apagado programado.
 - Widget: si el efecto de fondo (acrílico/mica) falla al capturarse, ahora mantiene el fondo anterior y reintenta, en vez de quedarse sin efecto.

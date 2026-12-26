@@ -110,7 +110,7 @@ public partial class NotchEscritorio : Form {
         MouseClick += Clic; MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) Arrastre(e); };
         MouseMove += (s, e) => { if (e.Button == MouseButtons.Left) Arrastre(e); else Encima(e); };
         MouseWheel += (s, e) => { if (t >= 1 && pestana == "copiados") { copPag = Math.Max(0, copPag + (e.Delta < 0 ? 1 : -1)); Pintar(); } };
-        MouseLeave += (s, e) => { if (hoverZ != null) { hoverViejoR = hoverR; hoverViejoK = hoverK; hoverViejoEsTab = hoverEsTab; hoverZ = null; hoverK = 0; Cursor = Cursors.Default; tHover.Start(); } };
+        MouseLeave += (s, e) => { OcultarVistaPrevia(); if (hoverZ != null) { hoverViejoR = hoverR; hoverViejoK = hoverK; hoverViejoEsTab = hoverEsTab; hoverZ = null; hoverK = 0; Cursor = Cursors.Default; tHover.Start(); } };
         MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && hoverZ != null && t >= 1) { pressR = hoverR; pressK = 1; pressEsTab = hoverEsTab; tHover.Start(); } };
         // Barra de brillo de Casa: se toca o se arrastra; el comando se manda cada tanto y al soltar
         MouseDown += (s, e) => {
@@ -239,14 +239,14 @@ public partial class NotchEscritorio : Form {
     public void AbrirPortapapeles() {
         if (!Habilitado || enJuego) return;
         // Alt+S es interruptor: si ya está abierto en Copiados, se cierra
-        if (t > 0 && tObjetivo > 0 && !modoAviso && pestana == "copiados") { if (buscando) CerrarBuscador(); porAtajo = false; fijado = false; tObjetivo = 0; IniciarAnim(); return; }
+        if (t > 0 && tObjetivo > 0 && !modoAviso && pestana == "copiados") { if (buscando) CerrarBuscador(); porAtajo = false; fijado = false; pendienteLupa = false; tObjetivo = 0; IniciarAnim(); return; }
         if (modoAviso) { modoAviso = false; avisoMusica = false; arrastrando = false; avisoBoton = null; avisoAccion = null; }   // descartar una notificación abierta
         if (buscando || buscArch) CerrarBuscador();
         porAtajo = true; atajoHasta = DateTime.UtcNow.AddSeconds(10);
         if (!Visible) Show();
         tMouse.Start();
-        if (t >= 1) CambiarPestana("copiados");
-        else { pestana = "copiados"; ActualizarGrande(); tObjetivo = 1; IniciarAnim(); }
+        if (t >= 1) { CambiarPestana("copiados"); if (!buscando) AlternarBuscador(); }   // abre la lupa y enfoca el buscador
+        else { pestana = "copiados"; ActualizarGrande(); pendienteLupa = true; tObjetivo = 1; IniciarAnim(); }
     }
     // Abre el notch directamente en una solapa (lo usa la píldora de actividad)
     public void AbrirEn(string tab) {
@@ -424,6 +424,7 @@ public partial class NotchEscritorio : Form {
             if (t == 0 && (buscando || buscArch)) CerrarBuscador();
             if (t == 0) OcultarCmd();
             if (t >= 1 && pendienteBuscar) { pendienteBuscar = false; try { AlternarBuscarArch(); } catch { } }   // enfocar la búsqueda al terminar de abrir (Alt+Espacio)
+            if (t >= 1 && pendienteLupa) { pendienteLupa = false; try { if (!buscando && pestana == "copiados") AlternarBuscador(); } catch { } }   // enfocar la lupa al abrir Copiados (Alt+S)
             // Si se abrió desde el borde sobre una ventana maximizada o en pantalla completa, al cerrarse vuelve a esconderse
             if (t == 0 && contCerrando) {
                 contCerrando = false; avisoContador = false; modoAviso = false;
@@ -431,7 +432,7 @@ public partial class NotchEscritorio : Form {
                 escondido = true; if (Visible) OcultarSuave();   // el notch se oculta al empezar a grabar
                 if (_a != null) try { _a(); } catch { }
             }
-            if (t == 0 && modoAviso) { modoAviso = false; avisoMusica = false; arrastrando = false; avisoSaludo = false; avisoContador = false; avisoCaptura = false; avisoDelay = false; delayCap = null; avisoBoton = null; avisoAccion = null; IniciarAnim(); tAnim.Stop(); }
+            if (t == 0 && modoAviso) { modoAviso = false; avisoMusica = false; arrastrando = false; avisoSaludo = false; avisoContador = false; avisoCaptura = false; avisoDelay = false; avisoGrab = false; delayCap = null; avisoBoton = null; avisoAccion = null; IniciarAnim(); tAnim.Stop(); }
             if (t == 0 && !fijado && Habilitado && !enJuego && (Win.FullscreenState(Handle) == 1 || VentanaDebajo(Monitor())))
                 { escondido = true; revelado = false; OcultarSuave(); }
         }
@@ -446,9 +447,9 @@ public partial class NotchEscritorio : Form {
     float KAlto() { return Curva(Math.Max(0f, (t - 0.12f) / 0.88f)); }
     // Tamaño desplegado: el normal o el del aviso (notificaciones de Windows)
     const float AW = 490, AH = 112;
-    float EWm { get { return modoAviso ? (avisoContador ? 360 : avisoDelay ? 420 : avisoCaptura ? 560 : avisoSaludo ? 300 : arrastrando ? 620 : AW) : EW; } }
+    float EWm { get { return modoAviso ? (avisoContador ? 360 : avisoDelay ? 420 : avisoGrab ? 470 : avisoCaptura ? 560 : avisoSaludo ? 300 : arrastrando ? 620 : AW) : EW; } }
     bool buscando; string busqueda = ""; BuscadorNotch buscForm;
-    bool buscArch; string busqArch = ""; List<string> archRes = new List<string>(); int archGen; int archPag; bool pendienteBuscar;
+    bool buscArch; string busqArch = ""; List<string> archRes = new List<string>(); int archGen; int archPag; bool pendienteBuscar; bool pendienteLupa;
     float grandeK, grandeObj;   // 0 normal, 1 agrandado (Copiados o búsqueda); se anima para que crezca fluido
     float climaK, climaObj;     // 0 normal, 1 alto de la solapa Clima; se anima igual que grandeK para que la transición sea fluida
     DateTime climaRevDesde = DateTime.MinValue; bool climaAbiertoAnt;   // revelado de las tarjetas del clima al abrir la solapa
@@ -460,7 +461,7 @@ public partial class NotchEscritorio : Form {
     void ActualizarGrande() { grandeObj = DebeSerGrande ? 1 : 0; climaObj = (!modoAviso && pestana == "clima") ? 1 : 0; if ((grandeK != grandeObj || climaK != climaObj) && Visible) { ultimoTick = DateTime.UtcNow; tAnim.Start(); } }
     bool PuedeBuscar { get { return pestana == "copiados"; } }
     float EHm { get {
-        if (modoAviso) return avisoContador ? 112 : avisoDelay ? 120 : avisoCaptura ? 142 : avisoSaludo ? 76 : avisoMusica ? 128 : arrastrando ? 150 : AH;
+        if (modoAviso) return avisoContador ? 112 : avisoDelay ? 120 : avisoGrab ? 122 : avisoCaptura ? 142 : avisoSaludo ? 76 : avisoMusica ? 128 : arrastrando ? 150 : AH;
         // Copiados crece con grandeK; Clima suma alto con climaK. Ambos animados para que la transición sea fluida.
         float alto = Math.Min(Monitor().Bounds.Height * 0.56f / esc, 760);
         float grande = (alto - EH) * Suave(Math.Max(0, Math.Min(1, grandeK)));
@@ -489,7 +490,7 @@ public partial class NotchEscritorio : Form {
 
         if (modoAviso) {
             var pa = new PointF(e.X / esc, e.Y / esc);
-            foreach (var z in zonas) if (z.Key.Contains(pa) && (z.Value.StartsWith("am_") || z.Value.StartsWith("cap_") || z.Value.StartsWith("cont_") || z.Value.StartsWith("del_"))) { Accion(z.Value); return; }
+            foreach (var z in zonas) if (z.Key.Contains(pa) && (z.Value.StartsWith("am_") || z.Value.StartsWith("cap_") || z.Value.StartsWith("cont_") || z.Value.StartsWith("del_") || z.Value.StartsWith("grab_"))) { Accion(z.Value); return; }
             foreach (var z in zonas) if (z.Key.Contains(pa) && z.Value == "aviso_boton") { var ac = avisoAccion; avisoHasta = DateTime.MinValue; if (ac != null) try { ac(); } catch { } return; }
             avisoHasta = DateTime.MinValue; return;
         }
@@ -597,10 +598,13 @@ public partial class NotchEscritorio : Form {
             case "del_3": { var c = delayCap; delayCap = null; avisoDelay = false; modoAviso = false; IniciarContador(3, Idioma.T("Captura en…"), c); } break;
             case "del_5": { var c = delayCap; delayCap = null; avisoDelay = false; modoAviso = false; IniciarContador(5, Idioma.T("Captura en…"), c); } break;
             case "del_cancel": delayCap = null; avisoDelay = false; modoAviso = false; avisoHasta = DateTime.MinValue; tObjetivo = 0; IniciarAnim(); break;
+            case "grab_full": avisoGrab = false; modoAviso = false; Cerrar(); Capturas.Grabar(); break;
+            case "grab_parte": avisoGrab = false; modoAviso = false; Cerrar(); Capturas.GrabarArea(); break;
+            case "grab_cancel": avisoGrab = false; modoAviso = false; avisoHasta = DateTime.MinValue; tObjetivo = 0; IniciarAnim(); break;
             case "texto": Cerrar(); Capturas.Texto(); break;
             case "editar": Cerrar(); Capturas.EditarUltima(); break;
             case "color": Cerrar(); Capturas.Color(); break;
-            case "grabar": Cerrar(); Capturas.Grabar(); break;
+            case "grabar": if (Capturas.Grabando) { Cerrar(); Capturas.Grabar(); } else PedirGrab(); break;
             case "cap_editar": { var r = capRuta; CerrarAvisoCaptura(); if (!string.IsNullOrEmpty(r)) try { EditorCaptura.Abrir(r); } catch { } break; }
             case "cap_texto": try { using (var b = new Bitmap(capRuta)) Ocr.LeerYMostrar(b, this); } catch { } avisoHasta = DateTime.UtcNow.AddSeconds(3); break;
             case "cap_carpeta": try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + capRuta + "\""); } catch { } CerrarAvisoCaptura(); break;
@@ -640,6 +644,7 @@ public partial class NotchEscritorio : Form {
                 else if (a.StartsWith("copx:")) { Portapapeles.Quitar(a.Substring(5)); Pintar(); }
                 else if (a.StartsWith("cop_fijar:")) { Portapapeles.Fijar(a.Substring(10)); Pintar(); }
                 else if (a.StartsWith("cop_editar:")) { AbrirEdicionCopiado(a.Substring(11)); }
+                else if (a.StartsWith("cop_bandeja:")) { var it = Portapapeles.Lista().FirstOrDefault(z => z.Id == a.Substring(12)); if (it != null) { int n = 0; foreach (var ru in Portapapeles.RutasParaBandeja(it)) { try { if (BandejaArchivos.Guardar(ru) != null) n++; } catch { } } Destello(n > 0 ? "Guardado en la Bandeja" : "No se pudo agregar"); } }
                 else if (a.StartsWith("acc:")) { int ai; if (int.TryParse(a.Substring(4), out ai)) { var la = Accesos(); if (ai >= 0 && ai < la.Count) LanzarAcceso(la[ai]); } }
                 else if (a.StartsWith("noti_x:")) { Notificaciones.Quitar(a.Substring(7)); Pintar(); }
                 else if (a.StartsWith("band_open:")) { AbrirBandeja(a.Substring(10)); }
@@ -663,7 +668,7 @@ public partial class NotchEscritorio : Form {
     }
     static void Abrir(string url) { try { System.Diagnostics.Process.Start(url); } catch { } }
     DateTime mesVista = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), diaSel = DateTime.Today;
-    void Cerrar() { if (copEditId != null) CerrarEdicionCopiado(); fijado = false; tObjetivo = 0; t = 0; tAnim.Stop(); Pintar(); }
+    void Cerrar() { OcultarVistaPrevia(); if (copEditId != null) CerrarEdicionCopiado(); fijado = false; tObjetivo = 0; t = 0; tAnim.Stop(); Pintar(); }
 
     // ---------------------------------------------------------------- dibujo
     // Para probar el dibujo sin mostrar la ventana
@@ -1119,7 +1124,7 @@ public partial class NotchEscritorio : Form {
     // ---- Cuenta regresiva de grabación dentro del notch (se expande, cuenta 4→1 y al terminar oculta el notch y arranca a grabar)
     bool avisoContador, contCerrando, avisoCaptura; int contNum; DateTime contPaso; Action contAlCero; Timer tCont; GanchoTecla ganchoEsc; string contTitulo = "Grabando en…";
     string capRuta; Bitmap capMini;
-    public void IniciarContadorGrab(Action alCero) { IniciarContador(4, Idioma.T("Grabando en…"), alCero); }
+    public void IniciarContadorGrab(Action alCero) { IniciarContador(3, Idioma.T("Grabando en…"), alCero); }
     public void IniciarContador(int segundos, string titulo, Action alCero) {
         if (!Habilitado || enJuego) { if (alCero != null) try { alCero(); } catch { } return; }
         contTitulo = titulo; contAlCero = alCero; contNum = Math.Max(1, segundos); contPaso = DateTime.UtcNow;
@@ -1153,6 +1158,27 @@ public partial class NotchEscritorio : Form {
             Zona(rb, ops[i][0]);
         }
         var rx = new RectangleF(W - 36, 12, 24, 24); Icono(g, "\uE711", rx.X + 12, rx.Y + 12, 10, Color.FromArgb(150, 154, 162)); Zona(rx, "del_cancel");
+    }
+    bool avisoGrab;   // chooser al tocar Grabar: pantalla completa o una parte
+    void PedirGrab() {
+        avisoMusica = false; avisoSaludo = false; arrastrando = false; avisoContador = false; avisoCaptura = false; avisoDelay = false; avisoGrab = true;
+        avisoBoton = null; avisoAccion = null; modoAviso = true; hoverZ = null;
+        avisoInicio = DateTime.UtcNow; avisoHasta = DateTime.UtcNow.AddSeconds(8);
+        if (!Visible) { escondido = false; MostrarSuave(); }
+        tObjetivo = 1; IniciarAnim();
+    }
+    void DibujarAvisoGrab(Graphics g, float W, float H) {
+        using (var f = F(15f, true)) TextoC(g, Idioma.T("¿Qué querés grabar?"), f, Color.White, new RectangleF(0, 20, W, 24));
+        string[][] ops = { new[] { "grab_full", "\uE7C8", "Pantalla completa" }, new[] { "grab_parte", "\uE7A8", "Una parte" } };
+        float bw = 196, gap = 12, total = bw * 2 + gap, x0 = (W - total) / 2f, yb = 60;
+        for (int i = 0; i < 2; i++) {
+            var rb = new RectangleF(x0 + i * (bw + gap), yb, bw, 42);
+            Caja(g, rb, hoverZ == ops[i][0] ? cCaja2 : (i == 0 ? TabCol : cCaja), 12);
+            Icono(g, ops[i][1], rb.X + 28, rb.Y + 21, 14, Color.White);
+            using (var f = F(13f, true)) Texto(g, Idioma.T(ops[i][2]), f, Color.White, rb.X + 46, rb.Y + 12);
+            Zona(rb, ops[i][0]);
+        }
+        var rx = new RectangleF(W - 36, 12, 24, 24); Icono(g, "\uE711", rx.X + 12, rx.Y + 12, 10, Color.FromArgb(150, 154, 162)); Zona(rx, "grab_cancel");
     }
     void CancelarContador() {
         if (!avisoContador) return;
@@ -1325,13 +1351,13 @@ public partial class NotchEscritorio : Form {
 
     // ---- notch desplegado
     void DibujarExpandido(Graphics g, float W, float H) {
-        if (modoAviso) { if (avisoContador) DibujarContador(g, W, H); else if (avisoDelay) DibujarAvisoDelay(g, W, H); else if (avisoCaptura) DibujarAvisoCaptura(g, W, H); else if (avisoSaludo) DibujarSaludo(g, W, H); else if (avisoMusica) DibujarAvisoMusica(g, W, H); else if (arrastrando) DibujarArrastre(g, W, H); else DibujarAviso(g, W, H); return; }
+        if (modoAviso) { if (avisoContador) DibujarContador(g, W, H); else if (avisoDelay) DibujarAvisoDelay(g, W, H); else if (avisoGrab) DibujarAvisoGrab(g, W, H); else if (avisoCaptura) DibujarAvisoCaptura(g, W, H); else if (avisoSaludo) DibujarSaludo(g, W, H); else if (avisoMusica) DibujarAvisoMusica(g, W, H); else if (arrastrando) DibujarArrastre(g, W, H); else DibujarAviso(g, W, H); return; }
         if (ColorAnimOn) DibujarColorAnim(g, W, H); else DibujarTinte(g, W, H);
         DibujarPestanas(g, W, RectangleF.Empty);
         DibujarContenido(g, W, H);
         DibujarMedidor(g, W);
     }
-    static readonly string[][] Tabs = { new[] { "inicio", "\uE80F", "Inicio" }, new[] { "clima", "\uE753", "Clima" }, new[] { "calendario", "\uE787", "Calendario" }, new[] { "recordatorios", "\uE823", "Recordatorios" }, new[] { "notas", "\uE70B", "Notas" }, new[] { "copiados", "\uE77F", "Copiados" }, new[] { "bandeja", "\uE7B8", "Bandeja" }, new[] { "sistema", "\uE713", "Sistema" }, new[] { "casa", "\uE82F", "Casa" } };
+    static readonly string[][] Tabs = { new[] { "inicio", "\uE80F", "Inicio" }, new[] { "clima", "\uE753", "Clima" }, new[] { "calendario", "\uE787", "Calendario" }, new[] { "recordatorios", "\uE823", "Recordatorios" }, new[] { "notas", "\uE70B", "Notas" }, new[] { "copiados", "\uE77F", "Copiados" }, new[] { "bandeja", "\uE7B8", "Bandeja" }, new[] { "casa", "\uE82F", "Casa" }, new[] { "sistema", "\uE713", "Sistema" } };
     // La solapa Casa viene apagada (pocos usuarios tienen luces inteligentes); se activa en Configuración
     string[][] TabsVis() {
         bool casa = cfg.Has("notch_casa") && cfg.B("notch_casa"), cop = !cfg.Has("portapapeles") || cfg.B("portapapeles");
@@ -1515,6 +1541,7 @@ public partial class NotchEscritorio : Form {
     DateTime notiEntrada = DateTime.MinValue;
     void CambiarPestana(string a) {
         if (a == pestana) return;
+        OcultarVistaPrevia();
         if (copEditId != null) CerrarEdicionCopiado();
         if (a == "notificaciones") notiEntrada = DateTime.UtcNow;
         if (buscando) CerrarBuscador();
@@ -1574,6 +1601,29 @@ public partial class NotchEscritorio : Form {
         hoverZ = z; hoverR = r; hoverK = 0; hoverEsTab = z != null && Tabs.Any(tt => tt[0] == z);
         Cursor = z != null ? Cursors.Hand : Cursors.Default;
         tHover.Start();
+        ActualizarVistaPrevia(e.Location);
+    }
+    VistaPrevia vistaPrevia; AccionCarpeta accionCarpeta;
+    // Según el ítem bajo el mouse en Copiados: foto → ventanita de vista previa; carpeta → ventanita con "Abrir carpeta" / "Copiar ruta"
+    void ActualizarVistaPrevia(Point cli) {
+        ItemCopiado it = null;
+        if (pestana == "copiados" && t >= 1 && !modoAviso && hoverZ != null && hoverZ.StartsWith("cop:"))
+            it = Portapapeles.Obtener(hoverZ.Substring(4));
+        bool foto = it != null && (it.EsImagen || Portapapeles.EsFotoArchivo(it));
+        bool carpeta = it != null && it.EsArchivo && !Portapapeles.EsFotoArchivo(it);   // carpetas y archivos no-imagen muestran los botones Abrir / Copiar ruta
+        // Foto: tooltip transparente
+        if (foto) {
+            Bitmap pv = null; try { pv = Portapapeles.PreviewDe(it); } catch { }
+            if (pv != null) { try { if (vistaPrevia == null || vistaPrevia.IsDisposed) vistaPrevia = new VistaPrevia(); vistaPrevia.Mostrar(pv, Idioma.T("Imagen") + "  " + it.Texto, PointToScreen(cli)); } catch { } }
+            else try { if (vistaPrevia != null && !vistaPrevia.IsDisposed) vistaPrevia.Ocultar(); } catch { }
+        } else try { if (vistaPrevia != null && !vistaPrevia.IsDisposed) vistaPrevia.Ocultar(); } catch { }
+        // Carpeta: ventanita con botones (se oculta con retardo para poder llevar el mouse)
+        if (carpeta) { try { if (accionCarpeta == null || accionCarpeta.IsDisposed) accionCarpeta = new AccionCarpeta(); accionCarpeta.Mostrar(it.Archivo.Split('\n')[0], it.Texto, it.EsCarpeta, PointToScreen(cli)); } catch { } }
+        else try { if (accionCarpeta != null && !accionCarpeta.IsDisposed) accionCarpeta.PedirOcultar(); } catch { }
+    }
+    void OcultarVistaPrevia() {
+        try { if (vistaPrevia != null && !vistaPrevia.IsDisposed) vistaPrevia.Ocultar(); } catch { }
+        try { if (accionCarpeta != null && !accionCarpeta.IsDisposed) accionCarpeta.PedirOcultar(); } catch { }
     }
     void AnimarHover() {
         bool sigue = false;
@@ -1668,7 +1718,7 @@ public partial class NotchEscritorio : Form {
     }
     void AlternarBuscador() {
         if (buscando) { CerrarBuscador(); return; }
-        buscando = true; busqueda = ""; bandejaPag = 0; copPag = 0;
+        buscando = true; buscAbierta = DateTime.UtcNow; busqueda = ""; bandejaPag = 0; copPag = 0;
         ActualizarGrande(); Pintar();
         try { if (buscForm == null || buscForm.IsDisposed) buscForm = new BuscadorNotch(this); buscForm.Mostrar(); UbicarBuscador(); } catch { }
     }
@@ -1681,9 +1731,9 @@ public partial class NotchEscritorio : Form {
     }
     // Clic afuera: si estaba la búsqueda de archivos abierta, cerrar el notch (no dejarlo abierto sin usar)
     public void BusquedaPerdioFoco() {
-        if (!buscArch) return;
+        if (!buscArch && !buscando) return;   // cierra al perder el foco: búsqueda de archivos (Alt+Espacio) y lupa del portapapeles (Alt+S)
         if ((DateTime.UtcNow - buscAbierta).TotalMilliseconds < 350) return;
-        try { BeginInvoke((Action)(() => { if (!buscArch) return; CerrarBuscador(); porAtajo = false; fijado = false; tObjetivo = 0; IniciarAnim(); })); } catch { }
+        try { BeginInvoke((Action)(() => { if (!buscArch && !buscando) return; CerrarBuscador(); porAtajo = false; fijado = false; pendienteBuscar = false; pendienteLupa = false; tObjetivo = 0; IniciarAnim(); })); } catch { }
     }
     public void CerrarBuscador() {
         buscando = false; busqueda = ""; buscArch = false; busqArch = ""; archGen++;
@@ -2004,7 +2054,7 @@ public partial class NotchEscritorio : Form {
             new[] { "ventana", "\uE737", "Ventana", "Elegí cuál", "#2CC5B0" }, new[] { "texto", "\uE8D2", "Copiar texto", "OCR de una zona", "#4CD07D" },
             new[] { "editar", "\uE70F", "Editar última", "Abrir el editor", "#FF9F43" }, new[] { "carpeta", "\uE838", "Mis capturas", "Abrir la carpeta", "#F5C542" },
             new[] { "color", "\uEF3C", "Color", "Copiar un color", "#FF6FB1" },
-            Capturas.Grabando ? new[] { "grabar", "\uE71A", "Detener", "Terminar la grabación", "#FF4D4D" } : new[] { "grabar", "\uE7C8", "Grabar", "Toda la pantalla", "#FF4D4D" } };
+            Capturas.Grabando ? new[] { "grabar", "\uE71A", "Detener", "Terminar la grabación", "#FF4D4D" } : new[] { "grabar", "\uE7C8", "Grabar", "Pantalla o un área", "#FF4D4D" } };
         for (int i = 0; i < botones.Length; i++) {
             var bt = botones[i]; Color ac = ColorTranslator.FromHtml(bt[4]);
             var r = new RectangleF(xb + (i % 2) * (wb + 10), y + (i / 2) * (hb + 10), wb, hb);
@@ -2326,6 +2376,30 @@ public static class Capturas {
             };
             if (ContadorGrab != null) ContadorGrab(empezar);   // cuenta regresiva dentro del notch
             else ContadorGrabacion.Mostrar(empezar);           // respaldo: overlay centrado
+        });
+    }
+    // Grabar solo una parte de la pantalla: primero se elige el área, luego la cuenta regresiva y graba esa región
+    public static void GrabarArea() {
+        Luego(() => {
+            if (Grabadora.Grabando) { Grabadora.Detener(); return; }
+            try {
+                var v = SystemInformation.VirtualScreen;
+                var foto = Tomar(v);
+                var sel = new SeleccionArea(foto, v);
+                sel.FormClosed += (s, e) => {
+                    foto.Dispose();
+                    if (sel.Elegido.Width <= 6 || sel.Elegido.Height <= 6) return;   // cancelado o selección muy chica
+                    var region = new Rectangle(sel.Elegido.X + v.X, sel.Elegido.Y + v.Y, sel.Elegido.Width, sel.Elegido.Height);
+                    if (contandoGrab) return;
+                    contandoGrab = true;
+                    Action empezar = () => {
+                        contandoGrab = false;
+                        try { Grabadora.Empezar(region); } catch (Exception ex) { if (Avisar != null) Avisar(Idioma.T("No se pudo empezar a grabar") + ": " + ex.Message); }
+                    };
+                    if (ContadorGrab != null) ContadorGrab(empezar); else ContadorGrabacion.Mostrar(empezar);
+                };
+                sel.Show(); sel.Activate();
+            } catch (Exception e) { Log.Error("grabar área: " + e.Message); }
         });
     }
     public static void AbrirGrabaciones() {

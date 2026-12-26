@@ -64,14 +64,15 @@ public partial class NotchEscritorio {
     void DibujarCopiados(Graphics g, float x, float y, float w, float h) {
         if (copEditId != null) { DibujarCopiadosEdicion(g, x, y, w, h); return; }
         if (copEditForm != null && copEditForm.Visible) copEditForm.Ocultar();
+        Color cItem = Color.FromArgb(255, 46, 47, 53);   // fondo de los ítems, un poco más claro (como la solapa Sistema)
         var todas = Portapapeles.Lista();
         var l = Filtrar(todas, it => it.Texto);
         using (var f = F(13)) TextoC(g, todas.Count == 0 ? Idioma.T("Todavía no copiaste nada") : l.Count + " " + Idioma.T("copiados") + "  ·  " + Idioma.T("se guardan hasta") + " " + Portapapeles.Maximo, f, cGris, new RectangleF(x + 2, y, w - 360, 30), false);
         if (todas.Count > 0) using (var f = F(12.5f, true)) {
             float bw = g.MeasureString(Idioma.T("Borrar todo"), f).Width + 40;
-            var rb = new RectangleF(x + w - bw, y, bw, 30); Caja(g, rb, cCaja, 15);
+            var rb = new RectangleF(x + w - bw, y, bw, 30); Caja(g, rb, cItem, 15);
             Icono(g, "\uE74D", rb.X + 17, rb.Y + 15, 12, cGris); Texto(g, Idioma.T("Borrar todo"), f, Color.White, rb.X + 30, rb.Y + 7); Zona(rb, "cop_borrar");
-            var rz = new RectangleF(rb.X - 8 - 34, y, 34, 30); Caja(g, rz, buscando ? ColTab["copiados"] : cCaja, 15); Icono(g, "\uE721", rz.X + 17, rz.Y + 15, 13, Color.White); Zona(rz, "buscar_toggle");
+            var rz = new RectangleF(rb.X - 8 - 34, y, 34, 30); Caja(g, rz, buscando ? ColTab["copiados"] : cItem, 15); Icono(g, "\uE721", rz.X + 17, rz.Y + 15, 13, Color.White); Zona(rz, "buscar_toggle");
         }
         if (DateTime.UtcNow < destelloHasta) using (var f = F(12)) TextoC(g, "✓ " + Idioma.T(destello), f, ColorTranslator.FromHtml("#4CD07D"), new RectangleF(x + w - 500, y, 160, 30), false);
         float yc = y + 40, hc = h - 40;
@@ -84,23 +85,40 @@ public partial class NotchEscritorio {
             return;
         }
         // Dos columnas de renglones; la ruedita del mouse pasa de página
-        float rh = 64, gap = 7; int filas = Math.Max(1, (int)((hc - 30) / (rh + gap))), porPag = filas * 2;
+        float rh = 78, gap = 7; int filas = Math.Max(1, (int)((hc - 30) / (rh + gap))), porPag = filas * 2;
         int pags = (l.Count + porPag - 1) / porPag; copPag = Math.Max(0, Math.Min(copPag, pags - 1));
         float cw = (w - 10) / 2;
         var vis = l.Skip(copPag * porPag).Take(porPag).ToList();
         for (int i = 0; i < vis.Count; i++) {
             var it = vis[i]; var r = new RectangleF(x + (i / filas) * (cw + 10), yc + (i % filas) * (rh + gap), cw, rh);
-            Caja(g, r, cCaja, 3);
+            Caja(g, r, cItem, 3);
             var clItem = g.Clip; using (var formaIt = Redondo(new RectangleF(r.X * esc, r.Y * esc, r.Width * esc, r.Height * esc), 3 * esc)) g.SetClip(formaIt);   // nada se sale de la tarjeta
             float tx0 = r.X + 14;
             if (it.EsImagen) {
                 var mini = Portapapeles.MiniaturaDe(it);
-                var rim = new RectangleF(r.X + 8, r.Y + 8, 42, rh - 16);
+                var rim = new RectangleF(r.X + 8, r.Y + 8, 100, rh - 16);
                 if (mini != null) using (var p = Redondo(rim, 8)) { var cl = g.Clip; g.SetClip(p); float ka = Math.Max(rim.Width / mini.Width, rim.Height / mini.Height), iw = mini.Width * ka, ih = mini.Height * ka; g.DrawImage(mini, rim.X + (rim.Width - iw) / 2, rim.Y + (rim.Height - ih) / 2, iw, ih); g.Clip = cl; }
                 else { Caja(g, rim, cCaja2, 8); Icono(g, "\uEB9F", rim.X + rim.Width / 2, rim.Y + rim.Height / 2, 15, cGris); }
                 tx0 = rim.Right + 10;
             }
+            else if (it.EsArchivo) {
+                var miniA = Portapapeles.MiniaturaDe(it);   // si es un archivo de imagen, su miniatura real
+                if (miniA != null) {
+                    var rim = new RectangleF(r.X + 8, r.Y + 8, 100, rh - 16);
+                    using (var p = Redondo(rim, 8)) { var cl = g.Clip; g.SetClip(p); float ka = Math.Max(rim.Width / miniA.Width, rim.Height / miniA.Height), iw = miniA.Width * ka, ih = miniA.Height * ka; g.DrawImage(miniA, rim.X + (rim.Width - iw) / 2, rim.Y + (rim.Height - ih) / 2, iw, ih); g.Clip = cl; }
+                    tx0 = rim.Right + 10;
+                } else {
+                    var rib = new RectangleF(r.X + 8, r.Y + 8, 58, rh - 16);
+                    Caja(g, rib, cCaja2, 8);
+                    Icono(g, it.EsCarpeta ? "\uE8B7" : "\uE7C3", rib.X + rib.Width / 2, rib.Y + rib.Height / 2, 22, ColTab["copiados"]);
+                    tx0 = rib.Right + 10;
+                }
+            }
             if (it.EsImagen) { using (var f = F(13.5f, true)) TextoC(g, Idioma.T("Imagen") + "  " + it.Texto, f, Color.FromArgb(230, 232, 236), new RectangleF(tx0, r.Y, r.Width - (tx0 - r.X) - 70, rh), false); }
+            else if (it.EsArchivo) {
+                using (var f = F(13.5f, true)) TextoC(g, it.Texto, f, Color.FromArgb(230, 232, 236), new RectangleF(tx0, r.Y + 5, r.Width - (tx0 - r.X) - 70, rh - 28), false);
+                using (var f = F(10.5f)) TextoC(g, Idioma.T(it.EsCarpeta ? "Carpeta" : "Archivo"), f, cGris, new RectangleF(tx0, r.Y + rh - 25, r.Width - (tx0 - r.X) - 70, 18), false);
+            }
             else {
                 string txt = it.Texto.Replace("\r", "").Replace("\n", " \u23ce ").Replace("\t", " ");
                 if (txt.Length > 300) txt = txt.Substring(0, 300);
@@ -108,10 +126,12 @@ public partial class NotchEscritorio {
             }
             g.Clip = clItem;
             float bx0 = r.Right - 60;
-            if (!it.EsImagen) { var red = new RectangleF(r.Right - 90, r.Y + rh / 2 - 13, 26, 26); Icono(g, "\uE70F", red.X + 13, red.Y + 13, 12, cGris); Zona(red, "cop_editar:" + it.Id); }
+            bool esCarp = it.EsArchivo && it.EsCarpeta;
+            if (!it.EsImagen && !it.EsArchivo) { var red = new RectangleF(r.Right - 90, r.Y + rh / 2 - 13, 26, 26); Icono(g, "\uE70F", red.X + 13, red.Y + 13, 12, cGris); Zona(red, "cop_editar:" + it.Id); }
+            else if (!esCarp) { var rba = new RectangleF(r.Right - 90, r.Y + rh / 2 - 13, 26, 26); Icono(g, "\uE7B8", rba.X + 13, rba.Y + 13, 12, cGris); Zona(rba, "cop_bandeja:" + it.Id); }
             var rp = new RectangleF(r.Right - 60, r.Y + rh / 2 - 13, 26, 26); if (it.Fijado) Caja(g, rp, cCaja2, 9); Icono(g, "\uE840", rp.X + 13, rp.Y + 13, 12, it.Fijado ? ColTab["copiados"] : cGris); Zona(rp, "cop_fijar:" + it.Id);
             var rx = new RectangleF(r.Right - 30, r.Y + rh / 2 - 13, 24, 26); Icono(g, "\uE711", rx.X + 12, rx.Y + 13, 11, cGris); Zona(rx, "copx:" + it.Id);
-            Zona(new RectangleF(r.X, r.Y, r.Width - (it.EsImagen ? 66 : 96), rh), "cop:" + it.Id);
+            Zona(new RectangleF(r.X, r.Y, r.Width - (esCarp ? 66 : 96), rh), "cop:" + it.Id);
         }
         if (pags > 1) {
             float py = y + h - 24;
