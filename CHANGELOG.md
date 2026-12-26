@@ -1,0 +1,990 @@
+# Changelog — Radar PC (antes Monitor Overlay)
+
+## 2.0.0-beta.43
+- Sistema: nuevo botón Suspender (dormir la PC), además de Apagar y Reiniciar, en el apagado programado.
+- Widget: si el efecto de fondo (acrílico/mica) falla al capturarse, ahora mantiene el fondo anterior y reintenta, en vez de quedarse sin efecto.
+- Bandeja: el clic izquierdo en el ícono ahora SOLO muestra el panel (ya no lo oculta por accidente). Para ocultarlo, clic derecho → "Mostrar / ocultar".
+- Casa: quitada la configuración de Smart Life/Tuya (Access ID, Secret y región), que nunca funcionó. La solapa Casa y las luces WiZ siguen igual: se encuentran solas en el wifi, sin configurar nada.
+- Clima más fluido: el revelado al entrar a la solapa ahora se anima al ritmo del refresco (antes iba a 25fps) y la lluvia en vivo pasa a ~60fps mientras la solapa está abierta. Cuando no hay revelado ni lluvia, vuelve a 40fps para no gastar CPU.
+
+
+## 2.0.0-beta.42
+- Rendimiento: durante el cambio de solapa, la barra de iconos ahora se cachea y solo se mueve la píldora, en vez de redibujar los 9 iconos vectoriales en cada cuadro. Debería bajar el costo por cuadro de las transiciones.
+
+
+## 2.0.0-beta.41
+- Grabación: arreglado que tras cancelar la cuenta regresiva no se podía iniciar una nueva grabación (el candado interno no se liberaba).
+- Animación de solapas: ahora TODAS las solapas tienen transición. Las de distinto alto (Clima, Calendario, Copiados, Sistema) antes solo cambiaban de alto; ahora el contenido también entra deslizándose con un fundido, como el resto.
+
+
+## 2.0.0-beta.40
+- Rendimiento: el cuerpo y la sombra del notch ahora se reutilizan (caché) también durante el cambio de solapa, en vez de redibujar la sombra en cada cuadro. Debería bajar bastante el costo por cuadro de las transiciones.
+- Grabación: ya no aparece la notificación de "canción nueva" al empezar a grabar (el grabador registraba una sesión de media y la disparaba).
+
+
+## 2.0.0-beta.39
+- Icono de la bandeja del sistema: ahora es plano y blanco (un radar monocromático) para combinar con el resto de los iconos; el icono a color se mantiene en la barra de tareas.
+
+
+## 2.0.0-beta.38
+- Diagnóstico: nuevo medidor de rendimiento del notch (Configuración → Notch → "Medidor de rendimiento") que muestra el refresco detectado, los fps reales y los ms por cuadro, para ubicar el cuello de botella de las animaciones.
+
+
+## 2.0.0-beta.37
+- Animaciones: el ritmo ahora se ajusta al refresco real del monitor donde está el notch (170 Hz, 75 Hz, 60 Hz…), para aprovechar los monitores de alta tasa y reducir los micro-tirones. Tope prudente para no recargar la CPU.
+
+
+## 2.0.0-beta.36
+- Calendario: los feriados (ya cargados: todos los nacionales de Argentina) ahora muestran un puntito rojo debajo del día para verlos de un vistazo, además del número en rojo.
+
+
+## 2.0.0-beta.35
+- Apagado/reinicio programado: ahora se muestra en la barra colapsada del notch un anillo que se va completando a medida que pasa el tiempo, con el ícono de apagado/reinicio y el tiempo restante. El notch se ensancha para acomodarlo (animado) y vuelve a la normalidad al cancelar o terminar.
+
+
+## 2.0.0-beta.34
+- Arreglado un error de compilación (sintaxis out uint _ no soportada por el compilador).
+
+
+## 2.0.0-beta.33
+- Doble Alt: ahora sí enfoca la barra de CMD para escribir directo (se saltea el bloqueo de foco de Windows). Si el notch ya está abierto en Sistema, el doble Alt lo cierra.
+- Sistema: nuevo botón "Ver última captura" para abrir la captura tomada antes del último apagado/reinicio automático (persiste tras reiniciar).
+- Sistema: la captura previa al apagado abarca los 2 monitores (pantalla virtual completa).
+
+
+## 2.0.0-beta.32
+- Doble Alt: ahora el cursor queda directamente en la barra de comandos, listo para escribir (sin tener que hacer clic).
+- Capturas: arreglado el Esc en las ventanas de selección (Área, Ventana, Color) — ahora cancela de verdad.
+- Capturas: en vez de una barra fija de demora, al tocar Área/Ventana/Pantalla el notch pregunta la demora (Ahora / 3 s / 5 s).
+
+
+## 2.0.0-beta.31
+- Solapa Sistema: ya no abre el notch hasta la mitad de la pantalla (usa el alto normal).
+- Solapa Sistema: al ejecutar un comando se abre el CMD y el notch se cierra.
+- Nuevo: doble toque de Alt abre la solapa Sistema con la barra de CMD lista para escribir.
+- Solapa Inicio: selector de demora (Sin demora / 3 s / 5 s) para las capturas de Área, Ventana y Pantalla; muestra la cuenta regresiva dentro del notch antes de capturar.
+- Búsqueda de archivos (Alt+Espacio): se cierra con Escape o al hacer clic fuera del notch.
+
+
+## 2.0.0-beta.30
+- Nueva solapa Sistema (icono de engranaje): barra para ejecutar comandos de CMD con un tilde para correrlos como administrador, y un programador de apagado/reinicio de la PC (minutos a elección) con opción de tomar una captura de pantalla antes. Se puede ocultar desde Configuración → Notch.
+
+
+## 2.0.0-beta.29
+- Grabación: arreglado el botón Cancelar del contador, que no respondía al clic (el clic en ese tipo de aviso no se despachaba).
+
+
+## 2.0.0-beta.28
+- Nuevo atajo Alt+Espacio: abre el notch en la solapa Inicio con la barra de búsqueda lista para escribir.
+
+
+## 2.0.0-beta.27
+- Grabación: el contador previo ahora es más sutil (anillo chico), con el mensaje "Grabando en…", un botón Cancelar y se puede cancelar con Esc antes de empezar.
+- Buscador de archivos: arreglado que al abrirlo desde el icono de la bandeja aparecía una ventana negra que no respondía (ahora se activa y recibe el teclado).
+
+
+## 2.0.0-beta.26
+- Clima en el notch: fondos animados para todos los climas: sol con resplandor y rayos (despejado de día) y estrellas que titilan + luna (despejado de noche), además de la lluvia, nieve y nubes ya existentes.
+
+
+## 2.0.0-beta.25
+- Clima en el notch: arreglado el "trabado" de la animación. Ahora la animación coincide con el clima real: lluvia solo si llueve, nieve si nieva, y nubes que pasan si está nublado; el repintado continuo se activa justo para esos casos (antes dibujaba lluvia en días nublados sin repintar, y se veía congelada).
+
+
+## 2.0.0-beta.24
+- Editor: el globo de diálogo y su cola ahora se dibujan como una sola figura (sin la costura ni el hueco que se veían); la punta sale limpia hacia donde la arrastres.
+
+
+## 2.0.0-beta.23
+- Arreglado un cierre inesperado (NullReferenceException): la letra en el segundo monitor leía los datos de la música justo cuando el reproductor los liberaba. Ahora se captura el valor de forma segura.
+- Blindado el uso del notch y del editor ya liberados (evita ObjectDisposedException/ArgumentException que quedaban en el registro).
+- Editor: la flecha (cola) del globo de diálogo ahora se puede arrastrar a cualquier lado, como en Word.
+
+
+## 2.0.0-beta.22
+- Editor: arreglado el texto del globo (texto con fondo) que aparecía fuera del globo al estar con zoom/desplazamiento. Ahora se dibuja respetando la vista del lienzo.
+
+
+## 2.0.0-beta.21
+- Clima en el notch: la tarjeta del Sol ahora anima el arco trazándose de izquierda a derecha al abrir (se ve el movimiento también de noche, cuando el sol está al inicio del arco).
+
+
+## 2.0.0-beta.20
+- Clima en el notch: al abrir la solapa, las tarjetas se animan al aparecer: temperatura, viento (aguja + número), humedad (número + barra), presión, sol (recorre el arco), precipitación y UV (número + marcador).
+- Widget: la animación del fondo del clima vuelve a detenerse cada tanto (periódica, como antes) en vez de estar siempre activa.
+
+
+## 2.0.0-beta.19
+- Clima en el notch: lluvia y nieve animadas cayendo en el fondo de la tarjeta (al abrir la solapa Clima), con el toggle "Fondo del clima animado".
+- Widget: el fondo del clima (lluvia, nieve, sol, nubes, estrellas) ahora es continuo y fluido (reloj monótono, sin saltos), independiente de la animación de los íconos.
+
+
+## 2.0.0-beta.18
+- Editor: iconos de la barra ahora se dibujan como vector (nítidos, sin dientes).
+- Editor: "Borrar lo seleccionado" usa icono de goma de borrar para no repetir la papelera; la papelera roja queda solo para "Eliminar la imagen".
+
+
+## 2.0.0-beta.17
+- Editor: los botones Guardar / Copiar / Guardar como ahora son iconos planos con el mismo diseño que el resto de la barra.
+
+
+## 2.0.0-beta.16
+- Editor de capturas: se abre más ancho para que no se superpongan los botones.
+- Editor: los botones Guardar / Copiar / Guardar como ahora son iconos (con tooltip al pasar el mouse).
+- Al eliminar la imagen desde el editor ya no sale el aviso en el notch (Windows ya muestra el suyo; se evita la notificación duplicada).
+
+
+## 2.0.0-beta.15
+- Notch (estilo pegado al borde): se elimina una fina línea clara que aparecía en el borde superior al abrirlo (la fila de arriba ahora queda 100% opaca).
+
+
+## 2.0.0-beta.14
+- Editor de capturas: nuevo botón para eliminar la imagen (borra el archivo, pide confirmación y cierra el editor).
+
+
+## 2.0.0-beta.13
+- Íconos de las solapas: se devolvieron a su tamaño original. En beta.9, al centrarlos, habían quedado más grandes por error; ahora quedan del tamaño de antes, pero bien centrados.
+
+
+## 2.0.0-beta.12
+- Editor de capturas: al abrirlo (desde el aviso de captura o el notch) ahora se abre al frente, encima de las demás ventanas, en vez de quedar detrás.
+
+
+## 2.0.0-beta.11
+- Aviso de captura: ahora sí el título, el nombre del archivo y las etiquetas de los botones quedan centrados (había quedado la alineación a la izquierda por error).
+
+
+## 2.0.0-beta.10
+- Aviso de captura: el título y el nombre del archivo quedaron centrados, se quitaron los bordes de los botones y el aviso ahora dura unos 5 segundos.
+
+
+## 2.0.0-beta.9
+- Íconos centrados: los íconos de los botones (solapa Inicio, aviso de captura, etc.) ahora se centran exacto dentro de su círculo. Antes quedaban corridos hacia arriba y a la izquierda por cómo se dibujaba la fuente de íconos.
+- El aviso de "Captura lista" dentro del notch ahora dura más y no se cierra tan rápido al pasar el mouse por encima.
+
+
+## 2.0.0-beta.8
+- Aviso de captura en el notch: se rediseñó. Título más grande y suave ("¡Captura lista!"), nombre del archivo más legible, miniatura mejor encuadrada y botones más grandes (ícono en un círculo de color arriba y la etiqueta abajo), con más espacio y bordes sutiles.
+
+
+## 2.0.0-beta.7
+- Grabación: la cuenta regresiva ahora se muestra DENTRO del notch (se expande y muestra el contador con anillo), cuenta 4, 3, 2, 1 y al terminar el notch se oculta y arranca la grabación.
+- Grabación: ya no aparece la notificación de "Grabando" al empezar (así no sale en la grabación). El notch muestra "Detener" en rojo mientras grabás.
+- La cuenta regresiva termina en 1 (antes mostraba 0).
+- El aviso de "Captura guardada" (miniatura + Editar / Texto / Carpeta / Borrar) ahora se muestra dentro del notch, que se abre y cierra con animación, en vez de una ventana flotante aparte. Los botones tienen un borde sutil.
+- El contador de grabación ahora también cierra con animación antes de empezar a grabar.
+
+
+## 2.0.0-beta.6
+- Grabación de pantalla: ahora antes de empezar aparece una cuenta regresiva (4, 3, 2, 1, 0) en el centro de la pantalla; al llegar a 0 arranca la grabación (así tenés tiempo de prepararte). El contador no queda en el video.
+
+
+## 2.0.0-beta.5
+- Editor de capturas: se quitó el texto de ayuda ("Doble clic en un texto para editarlo…") que aparecía en la barra de propiedades.
+
+
+## 2.0.0-beta.4
+- Barra chica: la animación de ensanchar (cuando aparecen CPU/GPU) ya no rebota; solo rebota un poco al volver a su tamaño. La barra es un poco más ancha y la carátula y las barritas de sonido quedaron más separadas del contenido central.
+- Editor de capturas: se agregó ZOOM para editar detalles chicos. Zoom con la rueda del mouse (hacia el cursor), botones de acercar/alejar/ajustar en la barra y atajos Ctrl + / Ctrl - / Ctrl 0. Para moverte por la imagen ampliada: herramienta Mano, o mantené la barra espaciadora, o usá el botón central del mouse.
+
+
+## 2.0.0-beta.3
+- Barra chica adaptativa: ahora el cambio de ancho está animado. Cuando una ventana tapa el panel y aparecen las temperaturas de CPU/GPU, el notch crece de adentro hacia afuera con un pequeño rebote; al quitar la ventana, vuelve a su tamaño original con la misma animación. Es un animador aparte, no afecta las animaciones de las solapas.
+
+
+## 2.0.0-beta.2
+- Arreglo: la barra de progreso de la música saltaba (se iba al inicio) al dar play, en reproductores que reportan la posición a Windows (como Spotify). Era un error de zona horaria en el cálculo (se usaba la hora local contra una marca en UTC, metiendo el desfase de 3 horas). Ahora la barra avanza y se reanuda bien.
+
+
+## 2.0.0-beta.1
+- Primer salto a beta. Limpieza de código para dejar el proyecto más mantenible de cara a la beta:
+  - Se eliminó la sincronización con Google (ya no cumplía ninguna función sin Client ID): se quitó la llamada periódica y las funciones de Google quedan inertes, así no se llena el log de errores. El calendario sigue funcionando con los eventos locales.
+  - Se quitaron campos y variables muertos (restos de funciones removidas) y se bajaron los warnings del compilador. Sin cambios de comportamiento.
+  - Robustez: se acotó el caché de pinceles (antes crecía sin límite con las animaciones, filtrando memoria y handles GDI en sesiones largas). Ahora se recicla al llegar al tope.
+  - Orden interno: se dividió NotchEscritorio.cs (2.688 líneas) en varios archivos por tema (Letra, Bandeja, Copiados, Música, Avisos, Casa) usando partial class. El archivo principal bajó a ~1.988 líneas. Sin cambios de comportamiento (mismo binario, mismas animaciones).
+
+
+## 2.0.0-alpha.164
+- Letra en el notch (arreglo): en modo "sigue al mouse" con varios monitores, ahora hay un notch dedicado a la letra que aparece en el monitor que NO estás usando mientras suena música con letra (desde un reproductor, no navegador). Al mover el mouse al otro monitor, la letra se pasa sola. Antes, con un solo notch siguiendo al mouse, la letra casi nunca podía aparecer. Se esconde si ese monitor tiene una ventana maximizada o a pantalla completa, y no aparece jugando.
+
+
+## 2.0.0-alpha.163
+- Se quitó también el corazón de me gusta de la notificación de canción nueva, por el mismo motivo (no se puede guardar en los favoritos del reproductor desde Windows).
+
+
+## 2.0.0-alpha.162
+- Se quitó el corazón de me gusta del reproductor de Inicio: solo guardaba un favorito local de Radar y no se podía sincronizar con los favoritos de YouTube Music (los reproductores no exponen un comando de "me gusta" a Windows). Quedan los controles de anterior/reproducir/siguiente (y shuffle si el reproductor lo soporta).
+
+
+## 2.0.0-alpha.161
+- Barra chica: la velocidad de internet vuelve a mostrarse en MB/s (megabytes por segundo), como un gestor de descargas.
+
+
+## 2.0.0-alpha.160
+- Barra chica: la velocidad de internet ahora se muestra en Mb/s (megabits por segundo), igual que un test de velocidad, en vez de MB/s (megabytes). No había un error de medición: era solo una diferencia de unidades (8 megabits = 1 megabyte).
+
+
+## 2.0.0-alpha.159
+- Notch "sigue al mouse": si el monitor donde está el mouse queda tapado por una ventana maximizada, el notch ahora se muda al otro monitor que esté libre en vez de esconderse. Si todos los monitores están tapados, se esconde como antes. Al liberarse el monitor, vuelve a seguir al mouse.
+
+
+## 2.0.0-alpha.158
+- Barra chica: se agregaron pequeños separadores (un punto) entre el clima y la velocidad de internet, y entre internet y las temperaturas.
+
+
+## 2.0.0-alpha.157
+- Barra chica adaptativa (nuevo, por defecto): muestra el clima y la velocidad de bajada/subida de internet, y agrega las temperaturas de CPU y GPU solo cuando una ventana tapa el panel grande (y no estás jugando). Cuando el panel vuelve a verse, las temperaturas se ocultan. Se puede desactivar en Configuración (vuelve al comportamiento anterior con los interruptores de hora/clima/temperaturas).
+
+
+## 2.0.0-alpha.156
+- Nuevo: capturas de pantalla en el notch. Cuando Windows guarda una captura como archivo (Win+ImprPant, o la Herramienta de Recortes con autoguardado) en la carpeta Capturas de pantalla (incluida la de OneDrive), el notch muestra una miniatura con un botón para abrir la carpeta. Se activa/desactiva en Configuración → Avisos ("Mostrar capturas de pantalla en el notch"). Nota: Win+Shift+S que solo copia al portapapeles sigue mostrándose como "Imagen copiada".
+
+
+## 2.0.0-alpha.155
+- Shuffle (Inicio): el botón ahora queda oculto salvo que el reproductor sea compatible con el control de aleatorio desde Windows. Con Aeri o YouTube Music no aparece; con reproductores que lo exponen, se muestra y funciona. El corazón de me gusta sigue siempre disponible.
+
+
+## 2.0.0-alpha.154
+- Shuffle (Inicio): el botón vuelve a estar siempre visible. Como algunos clientes (p.ej. Aeri) cambian el aleatorio pero no reportan el estado a Windows, ahora el puntito se queda donde lo dejás (estado recordado por canción) y el comando igual se manda al reproductor. Al cambiar de canción se sincroniza con lo que reporte el reproductor.
+
+
+## 2.0.0-alpha.153
+- Shuffle (Inicio): el botón ahora solo aparece cuando el reproductor permite controlar el aleatorio desde Windows. Con reproductores que no lo soportan (como YouTube Music) no se muestra, para que no parezca que no funciona. El corazón de me gusta sigue siempre disponible.
+
+
+## 2.0.0-alpha.152
+- Shuffle (Inicio): el botón ahora da respuesta visual inmediata al tocarlo y manda el comando al reproductor. Nota: algunos reproductores (como YouTube Music) no permiten que apps externas cambien el aleatorio desde Windows; en esos casos el puntito vuelve a su estado porque el reproductor ignora el comando.
+
+
+## 2.0.0-alpha.151
+- Se quitó la solapa de Notificaciones.
+- Reproductor (Inicio): se agregaron el botón de aleatorio (shuffle, con punto cuando está activo) a la izquierda de los controles y el corazón de me gusta (con animación de pop) a la derecha.
+
+
+## 2.0.0-alpha.150
+- CORRECCIÓN IMPORTANTE: se arregló un error que rompía el dibujado de todas las solapas (quedaban en negro o cargaban con demora). El ajuste automático del tamaño de la letra descartaba por error una fuente compartida del cache, y a partir de ahí fallaba cualquier texto de la app. Ahora el notch vuelve a renderizar normal.
+
+
+## 2.0.0-alpha.149
+- Música: ahora se recuerda la última posición/duración conocida de la canción y se estima con el reloj local cuando el reproductor deja de reportarla (algo que pasa a veces con YouTube Music). Así la barra de progreso en Inicio y la letra en el notch dejan de desaparecer por momentos.
+
+
+## 2.0.0-alpha.148
+- Letra en el notch: las líneas largas ya no se cortan. El tamaño de la letra se ajusta automáticamente para que entre la línea completa.
+
+
+## 2.0.0-alpha.147
+- Reproductor (Inicio): la barra de progreso ahora es interactiva. Podés hacer clic o arrastrar el punto para adelantar o retroceder la canción (en los reproductores que lo soporten). Se confirma al soltar.
+- Letra en el notch: las líneas de la canción se ven un poco más grandes.
+
+
+## 2.0.0-alpha.146
+- Bandeja: los archivos que no son fotos ahora muestran el ícono de la aplicación asociada a su tipo (el logo que usa el Explorador) y una etiqueta con la extensión (PDF, DOCX, etc.). Las fotos siguen mostrando su miniatura.
+
+
+## 2.0.0-alpha.145
+- Bandeja: cada archivo ahora tiene un botón de carpeta que abre el Explorador con ese archivo seleccionado.
+
+
+## 2.0.0-alpha.144
+- El notch ahora se abre al instante al hacerle clic (antes solo se abría con el delay del hover). El delay al pasar el mouse por encima se mantiene igual.
+
+
+## 2.0.0-alpha.143
+- Letra en el notch: la detección de "ventana maximizada" ahora pide que la ventana esté realmente maximizada, no solo que ocupe la pantalla. Así, mods como Endless Desktop (de Windhawk), que agrandan las ventanas sin maximizarlas, ya no hacen que el notch se esconda de más.
+
+
+## 2.0.0-alpha.142
+- Letra en el notch: mientras suena una canción con letra activa en el monitor que no estás usando, el notch queda visible por encima de las ventanas normales que haya debajo (no se esconde). Solo se esconde si en ese monitor hay una ventana maximizada o a pantalla completa. Al cambiar de monitor, la letra pasa al notch del otro monitor con la misma regla. Cuando se corta la música, vuelve a esconderse como siempre.
+
+
+## 2.0.0-alpha.141
+- Letra en el notch: la línea actual se muestra más grande y debajo aparece en gris la línea que viene (previsualización). La barra se expande un poco más para las dos líneas.
+
+
+## 2.0.0-alpha.140
+- Nuevo: letra de la canción en el notch. Cuando escuchás música desde un reproductor (no desde el navegador), la barra chica se expande un poco y muestra la letra sincronizada, con animación (las líneas entran y salen con un fundido). Aparece solo en el monitor que NO estás usando y se pasa al otro notch cuando cambiás de monitor. Vuelve a la normalidad al pausar/cerrar la música. Se activa en Configuración → Música → Letras.
+
+
+## 2.0.0-alpha.139
+- Fluidez: durante la expansión/encogido del notch ya no se dibuja la sombra (varias capas grandes) ni el lavado de color con degradados en cada cuadro —eso era lo más pesado—. Quedan solo durante la animación un cuerpo plano + el contenido cacheado; la sombra y el color vuelven al terminar. Las transiciones de Copiados/Clima/Calendario deberían ir mucho más livianas.
+
+
+## 2.0.0-alpha.138
+- Fluidez (importante): las transiciones entre solapas de distinto alto (las que involucran Clima, Calendario o Copiados) ya no redimensionan la ventana del notch en cada cuadro —eso era lo que las laguéaba—. Ahora la ventana queda fija en el alto máximo y solo crece/encoge el cuerpo adentro, así quedan tan fluidas como el resto.
+
+
+## 2.0.0-alpha.137
+- Fluidez: se eliminó el doble render por cuadro durante las transiciones (antes dos timers —alto y píldora— repintaban por separado; ahora uno solo). Menos capas de sombra durante la animación. Las animaciones de cambio de solapa deberían ir bastante más fluidas.
+
+
+## 2.0.0-alpha.136
+- Solapas: se quitó la burbuja blanca al pasar el mouse. La solapa activa ahora se marca solo con un círculo de color debajo del texto (con un leve brillo), que se desliza al cambiar de solapa.
+
+
+## 2.0.0-alpha.135
+- Volvió la animación de expansión del notch al cambiar a una solapa más alta (Clima, Calendario, Copiados, Notificaciones): el notch crece/encoge y el contenido se revela, ahora de forma fluida (el contenido se cachea y cada cuadro es un blit barato, ~100 FPS).
+- La animación del editor de Copiados ahora corre a ~100 FPS (antes iba a tirones).
+
+
+## 2.0.0-alpha.134
+- Copiados: al entrar en modo edición, la tarjeta ahora se expande con animación (crece, muestra un adelanto del texto y los botones aparecen deslizándose); el campo de edición aparece al terminar.
+
+
+## 2.0.0-alpha.133
+- Copiados: la edición de un texto ahora es dentro de la misma solapa. Al tocar editar, la tarjeta se expande y aparece un campo de edición encima (sin abrir otra ventana), con botones Cancelar, Guardar y Guardar y copiar. Se puede leer y editar el texto completo; Ctrl+Enter guarda, Esc cancela.
+
+
+## 2.0.0-alpha.132
+- Copiados: cada texto tiene un botón para editarlo. Se abre una ventana con el texto completo (con scroll) para leerlo entero aunque sea largo, editarlo y guardarlo (o guardar y copiar la versión editada).
+
+
+## 2.0.0-alpha.131
+- Fluidez: al cambiar entre solapas de distinto alto, el contenido se cachea y solo se desliza la píldora encima (cuadros mucho más baratos), así la animación deja de verse a tirones.
+
+
+## 2.0.0-alpha.130
+- Se restauró la animación al cambiar de solapa: la píldora vuelve a deslizarse de una solapa a otra, incluso cuando cambia el alto (Clima, Calendario, Copiados, Notificaciones).
+
+
+## 2.0.0-alpha.129
+- Notificaciones: la solapa pasó a ser la última (al lado del clip) y ahora usa un ícono de campana. Recordatorios usa un ícono de despertador.
+
+
+## 2.0.0-alpha.128
+- Nuevo: centro de notificaciones. Los avisos de música, capturas, grabaciones y alertas se apilan en la solapa Notificaciones para volver a verlos, con entrada escalonada animada. Cada uno se puede borrar o se pueden borrar todos.
+
+
+## 2.0.0-alpha.127
+- Se retiró la segunda píldora de actividad.
+
+
+## 2.0.0-alpha.126
+- Se quitaron los accesos directos a apps de la solapa Inicio.
+- Segunda píldora: ahora queda anclada al costado del notch (pegada a su borde, con una pequeña separación, sin superponerse) y es más compacta (anillo + tiempo).
+
+
+## 2.0.0-alpha.125
+- Nuevo: segunda píldora (actividad viva). Cuando hay un temporizador o Pomodoro corriendo, aparece una cápsula al costado del notch con anillo de progreso y el tiempo restante, con animación de entrada/salida. Al tocarla se abre el notch en Recordatorios.
+- Copiados: se quitó la hora de copiado de cada elemento (el texto usa ahora todo el ancho).
+
+
+## 2.0.0-alpha.124
+- Solapas: la solapa activa ahora muestra su nombre (ícono + texto, ej. “Clima”); el resto queda solo con el ícono.
+- Clima: nuevo widget tipo panel — tarjeta de detalle a la izquierda, franja por hora/semana con botón Horas/Semana, y grilla de tarjetas (Viento con brújula, Humedad con barra y punto de rocío, Presión, Sol con arco, Precipitación, Índice UV con barra de color).
+- Calendario: más compacto y ordenado (se quitó el alto extra que dejaba espacios sin usar).
+
+
+## 2.0.0-alpha.123
+- Clima y Calendario vuelven a estar en solapas separadas. La solapa Clima es de nuevo un widget completo (tarjeta de detalle + pronóstico por hora + 7 días); el Calendario tiene su propia solapa con la agenda del día.
+- Accesos directos: se quita la flecha de “acceso directo” del ícono (si es un .lnk, se usa el ícono del programa de destino).
+
+
+## 2.0.0-alpha.122
+- Nuevo: accesos directos a apps en la solapa Inicio. Tocá “+” para agregar un programa; se abre con un clic y se quita con clic derecho.
+- Portapapeles: opción para borrar automáticamente los elementos no anclados pasado X días (Configuración → Notch). 0 = nunca.
+- Optimización: pinceles cacheados por color en el dibujo del notch (menos asignaciones por cuadro).
+- Mantenibilidad: la solapa Clima + Agenda se movió a su propio archivo (partial class), sin cambios de comportamiento.
+
+
+## 2.0.0-alpha.121
+- Agenda: el título del día (“Hoy · …”) ya no se desborda fuera del notch; ahora se acota al panel y se parte en dos líneas si hace falta.
+
+
+## 2.0.0-alpha.120
+- Transiciones de solapa más fluidas (glide más largo y suave, estilo isla dinámica).
+- Mantenibilidad: se separaron del archivo principal del notch los selectores (área, ventana, color) y el buscador a su propio archivo, sin cambios de comportamiento.
+
+
+## 2.0.0-alpha.119
+- Se retiró la integración con Google (Tareas y conexión de cuenta), que no se usaba. Con esto el secreto OAuth ya no se embebe nunca en el ejecutable (queda resuelto el tema de seguridad). La agenda sigue mostrando recordatorios y feriados, y se puede seguir leyendo Google Calendar con la “dirección iCal secreta” (solo lectura, sin iniciar sesión).
+
+
+## 2.0.0-alpha.118
+- Seguridad: el historial del portapapeles ahora respeta el marcador de “contenido sensible” de Windows en texto, imágenes y archivos (los gestores de contraseñas lo usan), así no se guardan contraseñas.
+- Optimización: el notch reutiliza fuentes y formatos de texto (menos asignaciones por cuadro) para animaciones más fluidas y menos uso de CPU.
+- Estabilidad: el diccionario de traducciones ya no puede crashear por una clave repetida.
+
+
+- Temporizador estilo isla dinámica: cuando hay uno activo, la barra compacta del notch muestra un anillo de progreso + el tiempo restante.
+- La notificación de canción nueva ahora se puede tocar para abrir/enfocar la app con la que estás escuchando, y tiene un corazón de "me gusta" (favoritos guardados).
+
+
+Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versionado: [SemVer](https://semver.org/lang/es/) (`MAYOR.MENOR.PARCHE+build`).
+El número de build es `AAAAMMDD.n` (fecha y número de build de ese día).
+
+## 2.0.0-alpha.117
+- Ahora se pueden arrastrar los archivos de la Bandeja hacia afuera (al Explorador de Windows, a Claude o a cualquier ventana que acepte archivos): mantené presionado un ítem y arrastralo fuera del notch.
+- Portapapeles: "Borrar todo" ahora mantiene los ítems anclados (solo borra los no anclados). Ítems más grandes, esquinas menos redondeadas (estilo Windows 11) y el texto largo ya no se sale del recuadro.
+- El saludo "Hola" ahora se dibuja como una línea que recorre las letras sobre un trazo guía, más suave.
+- Ahora hay transición al entrar y salir de la solapa Clima: el notch crece/encoge de alto suavemente en vez de saltar.
+- En la solapa del clima, la franja de abajo ahora se puede tocar para alternar entre pronóstico por hora y por día (7 días con mín/máx).
+- Temporizador: se agregaron 15 min y 30 min (ahora: 5, 10, 15, 30 min y Pomodoro).
+- La luz circular del notch ahora llega solo hasta la mitad y es más sutil.
+- El saludo de bienvenida ahora aparece DENTRO del notch (ya no en una ventana aparte): el notch se abre, escribe “Hola” a mano y se cierra solo. Se quitó el nombre del usuario del saludo.
+- El color del notch ahora es una luz circular que nace en la base y sube (más intensa abajo, se apaga hacia arriba), en vez de un degradé plano. Cambia de color al cambiar de solapa, como en el video de referencia.
+
+## 2.0.0-alpha.116
+- Saludo de bienvenida al abrir Radar PC: un "Hola, <tu nombre>" (o "Hello," en inglés) que se escribe solo en cursiva y se desvanece. El nombre se toma de Configuración → General → "Tu nombre"; si está vacío, usa el de tu cuenta de Windows.
+- La solapa "Clima y agenda" vuelve a mostrar el pronóstico por horas (abajo del clima y el calendario); esa solapa se abre un poco más alta para que entre todo.
+
+## 2.0.0-alpha.115
+- Se juntaron las solapas Clima y Calendario en una sola ("Clima y agenda"): a la izquierda el clima resumido con todos sus datos (temperatura, estado, sensación, humedad, viento con dirección, índice UV, mínima/máxima y amanecer/atardecer) y a la derecha el calendario con el mes y el detalle del día. Una solapa menos.
+
+## 2.0.0-alpha.114
+- Nueva opción de estilo del notch (Configuración → Notch → "Estilo del notch"): "Notch" (pegado al borde de arriba, con las puntas curvas, como hasta ahora) o "Isla" (un recuadro flotante redondeado, separado del borde, estilo Dynamic Island). Por defecto queda en Notch.
+
+## 2.0.0-alpha.113
+- Colores de las solapas más limpios y apagados (menos chillones): azul, celeste, rojo, naranja, amarillo, verde, violeta, verde agua y rosa, todos en tonos suaves.
+
+## 2.0.0-alpha.112
+- El fondo de color del notch quedó más suave (tinte tenue hacia abajo) para que no sea tan fuerte. Se activa/desactiva en Configuración → Notch → "Fondo de color animado en el notch".
+
+## 2.0.0-alpha.111
+- El cuerpo del notch ahora toma el color de la solapa y cambia con una transición suave cada vez que cambiás de solapa (Inicio azul, Clima celeste, Calendario rojo, Recordatorios naranja, Notas amarillo, Tareas verde, Copiados violeta, Bandeja verde agua, Casa rosa). Se puede apagar en Configuración → Notch ("Fondo de color animado").
+- Alt+S cierra el portapapeles con animación (antes se cerraba de golpe).
+
+## 2.0.0-alpha.110
+- Portapapeles: al recopiar un item ya no aparece la notificación (ventana de 1,5 s que ignora el aviso de la propia copia), así Alt+S vuelve a abrirlo al instante.
+- Alt+S ahora es interruptor: si el portapapeles ya está abierto, Alt+S lo cierra. Y si había una notificación abierta, Alt+S la descarta y abre igual.
+- Barra de búsqueda de Inicio: se quitó el recuadro oscuro que aparecía dentro (el fondo de la barra coincide con el del campo de texto) y la barra activa se marca con un borde azul fino.
+- Resultados de búsqueda: cada archivo muestra su ícono real según el tipo, y las fotos muestran su miniatura.
+
+## 2.0.0-alpha.109
+- La búsqueda de archivos ahora está arriba de todo en la solapa Inicio: tocás la barra, escribís y el notch se agranda mostrando los resultados. Tocás un archivo y se abre (o abrís su carpeta).
+- La búsqueda ahora incluye el disco D: (y las demás unidades fijas además de C:), no solo las carpetas del usuario.
+- Al copiar un item del portapapeles ya no sale la notificación de "copiado", así podés volver a abrir el portapapeles enseguida sin esperar.
+
+## 2.0.0-alpha.108
+- Nuevo buscador de archivos (tipo Spotlight): se abre con Ctrl+Alt+F o desde el menú de la bandeja ("Buscar archivos…"). Escribís un nombre y muestra los archivos que coinciden en tus carpetas (Escritorio, Documentos, Descargas, Imágenes, Videos, Música y OneDrive). Enter o clic abre el archivo; también tenés un botón para abrir su carpeta. Se cierra con Esc o al perder el foco.
+
+## 2.0.0-alpha.107
+- Se quitó el "Estante" del notch de arrastre (se solapaba con la Bandeja). Quedan tres opciones: Bandeja, Compartir por Wi-Fi y Herramientas de imagen.
+
+## 2.0.0-alpha.106
+- Copiados: al tocar un item se copia y el notch se cierra enseguida.
+
+## 2.0.0-alpha.105
+- Limpieza: se quitó todo el código de la Caja fuerte (cifrado, PIN, ventanas) que ya no se usa. El archivo src/CajaFuerte.cs quedó vacío y se puede borrar.
+
+## 2.0.0-alpha.104
+- Alt+S ahora sí abre el portapapeles: usa un enganche de teclado de bajo nivel (RegisterHotKey no tomaba Alt+S de forma confiable).
+- Arreglada la solapa Bandeja que había desaparecido: si tenías activada la vieja "Caja fuerte", la Bandeja se activa sola. También se puede prender en Configuración → Bandeja.
+
+## 2.0.0-alpha.103
+- Nuevo atajo Alt+S: abre el notch directamente en la solapa Copiados (el portapapeles), desde cualquier programa.
+
+## 2.0.0-alpha.102
+- La solapa "Caja fuerte" ahora se llama "Bandeja" y no tiene PIN ni cifrado: es para guardar los archivos y fotos que más usás. Se activa en Configuración → Bandeja.
+- Guardás archivos arrastrándolos al notch y eligiendo "Bandeja" (también con el botón Agregar…). Las fotos muestran miniatura; cada una tiene Guardar como… y borrar.
+- El estante temporal del notch de arrastre (juntar y volver a arrastrar) pasó a llamarse "Estante", para no confundirlo con la Bandeja.
+- Copiados: texto más grande y legible.
+- Si copiás una foto, aparece en Copiados con su miniatura y la podés volver a copiar.
+- Podés fijar (chincheta) cualquier copiado para que quede siempre arriba y encontrarlo rápido.
+
+## 2.0.0-alpha.101
+- La barra de solapas del notch ahora muestra solo los íconos (sin los nombres). La solapa activa se marca con el puntito azul.
+
+## 2.0.0-alpha.100
+- Ahora podés arrastrar cualquier archivo a la Caja fuerte aunque esté bloqueada: se guarda cifrado al instante y el PIN se pide solo cuando querés abrir/ver la caja. (La caja que ya tenías: abrila una vez con el PIN y desde ahí guarda sin abrir.)
+- Cambio técnico: el contenido se cifra con una clave maestra protegida por tu cuenta de Windows y por el PIN, lo que permite guardar sin desbloquear.
+- Teclado del PIN sin demora: el tamaño y las posiciones de las solapas se calculan una sola vez en vez de medir el texto en cada toque.
+
+## 2.0.0-alpha.99
+- El notch de arrastrar archivos ahora tiene 4 opciones que funcionan de verdad (ya no dicen "muy pronto"):
+  - Caja fuerte: guarda el archivo cifrado (hay que tener la caja abierta; si no, avisa y ofrece abrirla).
+  - Bandeja: junta archivos en una ventanita para después arrastrarlos todos juntos, copiarlos o vaciarla.
+  - Compartir por Wi-Fi: levanta un servidor local y te da un link para abrir los archivos desde otro dispositivo de tu red (con botón Copiar link y Dejar de compartir).
+  - Herramientas de imagen: abre la imagen en el editor de capturas.
+
+## 2.0.0-alpha.98
+- El aviso de cambio de canción ya no aparece cuando el reproductor es un navegador (videos de YouTube, TikTok, etc.).
+
+## 2.0.0-alpha.97
+- La Caja fuerte ahora guarda, además de contraseñas, notas seguras y archivos (fotos, documentos, lo que sea), todo cifrado en tu PC.
+- Selector Claves / Notas / Archivos arriba de la Caja fuerte.
+- Notas: título y texto, con botón Ver/editar y copiar.
+- Archivos: se guardan cifrados (AES) en la carpeta de la caja. Botón Abrir (los descifra a una carpeta temporal y los abre con el programa que corresponda) y Guardar… (los exporta a donde quieras).
+- Administrar: botones + Clave, + Nota y + Archivo (podés elegir varios archivos a la vez). El buscador filtra todo.
+
+## 2.0.0-alpha.96
+- Calendario con textos más grandes y la grilla más ancha, aprovechando el espacio que quedaba libre.
+- El agrandado de Copiados y de la búsqueda ahora crece con una animación fluida en vez de saltar.
+
+## 2.0.0-alpha.95
+- Copiados ahora se abre siempre grande (a la mitad del monitor), no solo al buscar.
+
+## 2.0.0-alpha.94
+- PIN más rápido: al tocar un dígito ya no se recalcula la sombra del notch en cada toque (se cachea el cuerpo mientras está quieto), así se escribe al instante.
+- Buscador con lupa en Caja fuerte y en Copiados: tocás la lupa, escribís (por ejemplo "google.com") y aparecen solo las que coinciden. Varias palabras filtran por todas.
+- Mientras buscás, el notch se agranda hacia abajo hasta la mitad del monitor para ver más cosas. Se vuelve al tamaño normal al cerrar la búsqueda.
+
+## 2.0.0-alpha.93
+- Nueva solapa "Caja fuerte" (se activa en Configuración → Caja fuerte).
+- Al entrar pide un PIN de 4 dígitos con teclado dentro del notch. La primera vez lo crea (pidiéndolo dos veces).
+- Guarda sitio, usuario, contraseña y nota, todo cifrado en tu PC (AES con clave derivada del PIN + DPAPI de tu cuenta de Windows).
+- Lista con buscador, botón para copiar usuario o contraseña y ojo para mostrar/ocultar. La contraseña copiada se borra del portapapeles a los 25 segundos.
+- Ventana Administrar: agregar, editar, borrar y cambiar el PIN.
+- Importar: leés un CSV que vos exportás del navegador (Edge/Chrome → Configuración → Contraseñas → Exportar). Si una ya existe y cambió la clave, se actualiza.
+- La caja se bloquea sola cada vez que se cierra el notch. No lee las contraseñas guardadas de los navegadores por detrás (eso sería inseguro); todo entra a mano o por el CSV que exportás vos.
+
+## 2.0.0-alpha.92
+- Texto del notch con ClearType (el mismo suavizado nítido de Windows) en vez del suavizado de GDI+, que lo hacía ver grueso y borroso. Durante las animaciones se sigue usando el suavizado común.
+
+## 2.0.0-alpha.91
+- Texto más suave en todo el programa (notch, barra de juego, panel, editor y configuración): suavizado sin ajuste a la grilla de píxeles.
+
+## 2.0.0-alpha.90
+- Al copiar una imagen (o un archivo de imagen) el aviso del notch muestra una miniatura.
+- Texto de los avisos más grande y aviso un poco más amplio.
+
+## 2.0.0-alpha.89
+- Avisos de texto y archivos copiados: duran 2 segundos y ya no muestran la barrita de cuenta regresiva (tampoco los demás avisos de Radar PC).
+
+## 2.0.0-alpha.88
+- Inicio del notch: la carátula de la canción rellena todo el cuadro de música, con el título abajo a la izquierda, los botones a la derecha y la barra de progreso abajo.
+
+## 2.0.0-alpha.87
+- Al copiar un texto aparece un aviso en el notch durante 1,5 segundos con el comienzo de lo copiado (lo que copian los administradores de contraseñas no se muestra).
+
+## 2.0.0-alpha.86
+- Se quitaron los colores por solapa: todo el notch usa un mismo estilo neutro (íconos grises, la solapa elegida en blanco con un puntito azul).
+
+## 2.0.0-alpha.85
+- Desinstalar: acceso "Desinstalar Radar PC" en el menú Inicio, enlace en Configuración › Acerca de, y registro en Agregar o quitar programas también para el usuario si la PC no deja escribir en HKLM.
+- Configuración: si la ventana quedó oculta, minimizada o fuera de pantalla, se trae al frente; si falla al abrirse, muestra el error y lo guarda en error-configuracion.txt.
+- Editor de capturas nuevo (estilo ShareX): todo lo agregado se puede seleccionar, mover, cambiar de tamaño, de color y borrar; doble clic edita un texto. Nuevas herramientas: elipse, línea, texto con fondo y pasos numerados 1, 2, 3… Barra de propiedades con color, relleno, grosor, tamaño de letra y negrita.
+- Notch más plano, estilo Android: tarjetas de color parejo y bien redondeadas, sin degradés ni brillos; la solapa elegida se marca con un puntito.
+- Arrastrar archivos al notch abre un notch chico con Bandeja, Compartir por Wi-Fi y Herramientas de imagen (por ahora avisan "muy pronto").
+- Al copiar o cortar archivos aparece un aviso en el notch durante 1,5 segundos.
+- Grabación de pantalla propia (MP4, sin la Xbox Game Bar): graba el monitor donde está el mouse con el puntero; Ctrl+Alt+R empieza y termina. Al terminar avisa dónde se guardó (Videos\Radar PC) con un botón para abrir la carpeta.
+
+## 2.0.0-alpha.84
+- Aviso de canción: botones anterior/pausa/siguiente dibujados a mano (derechos y centrados), sin aro blanco y con separación pareja.
+
+## 2.0.0-alpha.83
+- Solapa elegida sin cuadro: ahora se marca con un resplandor suave de su color.
+- Se quitó la línea horizontal bajo las solapas y los bordes de todos los botones y tarjetas.
+- Los colores de cada solapa se notan más (fondo, tarjetas, íconos y nombres).
+
+## 2.0.0-alpha.82
+- Animaciones del notch mucho más fluidas: las mezclas (abrir, cerrar, cambiar de solapa) las hace Windows con AlphaBlend en vez de GDI+, el temporizador corre con resolución de 1 ms mientras anima y la sombra usa menos capas en movimiento.
+- Sombra más notable y alargada hacia abajo, como si el notch flotara.
+- Solapas: todas muestran su nombre (se ajustan el espacio y la letra para que entren) y sin la franja que las encerraba.
+- Colores del sistema de Apple, bien distintos: Inicio azul, Clima celeste, Calendario rojo, Recordatorios naranja, Notas amarillo, Tareas verde, Copiados violeta, Casa rosa.
+
+## 2.0.0-alpha.81
+- Notch rehecho más parecido a macOS: fondo negro, esquinas de abajo más redondeadas (30 px) y sin el rectángulo de color que pintaba las esquinas; resplandor de la solapa muy sutil y recortado a la forma del notch; sin el borde de color; tarjetas casi negras con borde finito blanco; sombra más visible debajo.
+- Solapas: las no elegidas en gris (solo la elegida lleva su color); píldora más discreta.
+- Botones de captura: cuadradito oscuro con el ícono en color, en vez del cuadrado de color lleno.
+- El resplandor se guarda dibujado, así no frena las animaciones al cambiar de solapa.
+
+## 2.0.0-alpha.80
+- Notch estilo macOS (etapa 1 de la vista previa):
+  - Cada solapa tiene su color (Inicio azul, Clima celeste, Calendario rojo, Recordatorios coral, Notas amarillo, Tareas verde, Copiados turquesa, Casa violeta) y tiñe el notch abierto: resplandor desde arriba, borde finito, tarjetas y línea bajo las solapas.
+  - Solapas como control segmentado: la elegida muestra su nombre y las demás su ícono en su color.
+  - Sombra muy suave debajo del notch, en la barra chica y abierto.
+
+## 2.0.0-alpha.79
+- Aviso de canción: sin la barra de cuenta regresiva; botones nuevos con el color de la carátula (el de pausa/reproducir relleno con brillo, los otros de vidrio teñido).
+
+## 2.0.0-alpha.78
+- Aviso de canción nueva en el notch: 5 segundos con la carátula de fondo, nombre, artista y botones anterior / pausa / siguiente (Configuración → Notch).
+- Solapa nueva "Copiados": historial del portapapeles (solo texto), hasta 1000 elementos (configurable de 10 a 10.000). Tocá uno para volver a copiarlo, ✕ para quitarlo, ruedita para pasar de página. Se guarda cifrado; lo que copian los administradores de contraseñas no se guarda.
+
+## 2.0.0-alpha.77
+- Barra de juego nueva, estilo "tira": franja negra con FPS, CPU, GPU (uso y temperatura), RAM con barritas, bajada/subida en B/s, KB/s o MB/s y la hora a la derecha. La GPU se pone roja al máximo. El estilo anterior sigue disponible en Panel → En juegos → Estilo de la barra de juego.
+
+## 2.0.0-alpha.76
+- Con una ventana debajo (notch escondido), tocar el borde de arriba muestra primero la barrita chica; se despliega solo si dejás el mouse 1 segundo. Si te vas, se vuelve a esconder.
+
+## 2.0.0-alpha.75
+- Configuración reordenada: General (inicio, idioma, atajos, esquina activa, copia de seguridad), Panel nuevo (cuándo se muestra, ubicación, tamaño, en juegos), Apariencia (tema, fondo, colores) y Notch nuevo (notch de escritorio, barra chica, Google y capturas, Casa).
+- Notch en todos los monitores: opción "Todos los monitores" en Notch → Monitor del notch de escritorio (un notch fijo en cada pantalla; los avisos de Windows salen solo en el principal).
+- La ventana de Configuración siempre es sólida (clara u oscura según el tema); se quitó la opción de acrílico/mica.
+- El notch se despliega después de dejar el mouse 1 segundo encima (ajustable de 0 a 2000 ms en Notch → Barra chica), así se pueden mirar las temperaturas sin abrirlo.
+
+## 2.0.0-alpha.74
+- Asistente: Bindi habla con un globo de diálogo: "¡Hola! Soy Bindi y desde ahora voy a cuidar tu PC."
+
+## 2.0.0-alpha.73
+- Asistente: Bindi en caricatura (dibujada con vectores, se ve nítida en cualquier escala) saluda en el primer paso y parpadea cada tanto.
+
+## 2.0.0-alpha.72
+- Optimización:
+  - Panel principal: las ~30 fuentes que se creaban en cada cuadro ahora se crean una vez; la animación del clima corre a 30 cuadros por segundo (antes 60), con la mitad de procesador.
+  - Notch: un solo lienzo reutilizado en vez de un bitmap nuevo por cuadro.
+  - La memoria se devuelve a Windows cada 5 minutos y nunca con el notch abierto (antes cada 30 segundos, lo que provocaba tirones en las animaciones).
+
+## 2.0.0-alpha.71
+- Notch más fluido: las fuentes se crean una sola vez (antes, una por cada texto en cada cuadro); el brillo del mouse se dibuja sobre un cuadro guardado en vez de redibujar todo el notch; con el notch abierto y quieto se repinta 2 veces por segundo en vez de 16.
+- Texto del notch abierto con el mismo suavizado que la barra chica (más lleno y parejo).
+
+## 2.0.0-alpha.70
+- Prueba de primer uso:
+  - Asistente con un 4.º paso "Tu notch" (activar el notch y la esquina activa, atajos principales). El botón del último paso dice "¡Listo!" y los textos ya no se cortan.
+  - Configuración: los botones y cuadros anchos ya no se superponen con el nombre de la fila (Copia de seguridad, Google, Smart Life).
+  - "Cuenta de Google", "Dirección secreta de Google Calendar" y "Carpeta de capturas" pasaron de Apariencia a General → "Google y capturas".
+  - Textos actualizados (el notch ya no muestra la hora por defecto) y traducciones al inglés que faltaban.
+
+## 2.0.0-alpha.69
+- Casa: el violeta lleva más rojo (210,0,255); en las WiZ se veía azul.
+
+## 2.0.0-alpha.68
+- Casa: los colores se mandan puros (rojo 255,0,0, etc.); antes las luces mezclaban blanco y quedaban rosadas o pálidas.
+
+## 2.0.0-alpha.67
+- Barra chica del notch: el texto se dibuja con suavizado en escala de grises (se veía finito y pixelado en Windows).
+
+## 2.0.0-alpha.66
+- Barra chica del notch: por defecto muestra clima, CPU y GPU (sin hora). Más espacio entre "CPU"/"GPU" y la temperatura.
+
+## 2.0.0-alpha.65
+- Barra chica del notch: se puede quitar la hora o el clima y mostrar la temperatura de CPU y GPU (naranja desde 70°, rojo desde 85°). Configuración → Apariencia, junto a las opciones del notch.
+
+## 2.0.0-alpha.64
+- Casa: barra de brillo más grande, con perilla y que se puede arrastrar.
+- Casa: los grupos ocupan el doble de ancho, con borde y fondo azul-violeta, etiqueta "GRUPO" y colores más grandes.
+
+## 2.0.0-alpha.63
+- Esquina activa: dejar el mouse un instante en una esquina (de cualquier monitor) abre la vista de tareas de Windows (Win+Tab). Se elige en Configuración → General; en instalaciones limpias viene desactivada.
+
+## 2.0.0-alpha.62
+- La solapa Casa solo viene apagada en instalaciones limpias; en las PCs que ya tenían Radar PC queda activada.
+- Las opciones de Casa pasaron a Configuración → General (estaban en Apariencia).
+
+## 2.0.0-alpha.61
+- La solapa Casa viene apagada por defecto. Se activa en Configuración → General → Casa → "Solapa Casa en el notch".
+
+## 2.0.0-alpha.60
+- Casa: cada grupo tiene "Al prender el grupo" (por defecto 100% blanco frío), así las luces no vuelven a la escena tenue anterior. Los blancos mantienen el brillo elegido.
+
+## 2.0.0-alpha.59
+- Casa: grupos de luces (botón "+ Grupo"; clic derecho en un grupo para editarlo o borrarlo). Prender, brillo y color se aplican a todas las luces del grupo.
+- WiZ: los colores ahora apagan los LED blancos (antes solo cambiaba entre blancos); se detecta el modelo y las luces que solo tienen blancos no muestran colores.
+- Smart Life: regiones América Este y Europa Oeste.
+- Arreglado: la solapa Casa no se abría.
+
+## 2.0.0-alpha.58
+- Nueva solapa "Casa" en el notch: luces WiZ (se encuentran solas en el wifi, sin cuenta) y dispositivos Smart Life / Tuya (con un proyecto gratis de Tuya). Prender y apagar, brillo, colores y blancos cálido/neutro/frío, "Apagar todo" y renombrar con clic derecho.
+- Configuración → General → Casa: Access ID, Access Secret (cifrado) y región de Smart Life.
+
+## 2.0.0-alpha.57
+- El notch sube y se funde al esconderse cuando una ventana pasa por debajo, y baja con un fundido al volver.
+
+## 2.0.0-alpha.56
+- OCR: después de copiar un texto, el notch se abre en Inicio con el texto y el botón "Traducir al español" o "Traducir al inglés" según el idioma detectado (también en la ventana "Texto reconocido"). Usa el traductor gratuito MyMemory.
+- El notch se esconde cuando cualquier ventana (maximizada o no) queda debajo, y vuelve cuando se va.
+- Notificaciones de Windows (descargas, mensajes…) aparecen en el notch unos segundos con una barrita de tiempo y se esconden solas. Opción en Configuración.
+- Interfaz: la píldora de las solapas se desliza, el contenido entra de costado con fundido, brillo al pasar el mouse y al tocar, cursor de mano y línea divisoria suave.
+
+## 2.0.0-alpha.55
+- Selector de color: botón "Color" en el notch y Ctrl+Alt+C. Congela la pantalla con una lupa y copia el color (#RRGGBB).
+- Grabar pantalla: botón "Grabar" en el notch (usa la grabadora de Windows, Win+Alt+R; los videos van a Videos\Capturas).
+- Compilar.bat firma los .exe si hay un certificado en privado\firma.pfx.
+- Política de privacidad (politica-privacidad.html) lista para publicar la app de Google.
+
+## 2.0.0-alpha.54
+- Atajos de teclado globales: Ctrl+Alt+A captura un área, Ctrl+Alt+W una ventana, Ctrl+Alt+T copia el texto de una zona (OCR) y Ctrl+Alt+N abre el notch (General → Atajos de teclado).
+- Copia de seguridad: exportar e importar la configuración, notas y recordatorios a un archivo (General → Copia de seguridad). La cuenta de Google no se incluye. Al importar se guarda una copia de la configuración anterior.
+- Seguridad: la dirección secreta de Google Calendar se guarda cifrada (antes quedaba a la vista en config.json).
+- Privacidad: el registro de errores ya no anota los títulos de lo que estás escuchando o mirando.
+
+## 2.0.0-alpha.53
+- Las tareas que completás o borrás en el celular desaparecen de Radar PC enseguida: con la solapa Tareas abierta se sincroniza cada 20 s; el resto del tiempo, cada 2 min (antes 5 min).
+
+## 2.0.0-alpha.52
+- Vuelta atrás de la alpha.51: las tareas de Google (y los recordatorios de Google Nest) se ven solo en la solapa Tareas, no en Recordatorios ni en el Calendario. Al abrir Tareas se sincroniza con Google enseguida.
+
+## 2.0.0-alpha.51
+- Las tareas de Google Tasks (incluidos los recordatorios que se crean con Google Nest o el Asistente) aparecen también en Recordatorios (con "Google Tasks" en naranja, y se completan con el círculo) y en el Calendario (puntito naranja en el día de vencimiento).
+- Al abrir Calendario, Recordatorios o Tareas se sincroniza con Google enseguida.
+
+## 2.0.0-alpha.50
+- Cada nota nueva toma un color al azar distinto al de la última (se puede cambiar, pero no hace falta elegirlo).
+
+## 2.0.0-alpha.49
+- Arreglado: a veces el clima no aparecía al abrir Radar PC (el servicio tardaba más de 4 s y se reintentaba recién a los 5 min). Ahora espera hasta 12 s y, si falla al abrir, reintenta a los 20 s.
+- Arreglado: el promedio de los 4 modelos del clima nunca se aplicaba (error al leer la hora).
+- Arreglado: mientras el clima cargaba, el panel mostraba todas las métricas como si estuvieras jugando. Ahora respeta el modo "solo clima" y muestra "Clima · cargando…".
+
+## 2.0.0-alpha.48
+- La clave de Google pasó a privado\ClaveGoogle.cs (fuera del código, ignorada por GitHub con .gitignore). Sin ese archivo se compila igual, sin conexión con Google.
+- Nuevo PROYECTO.md: respaldo de todo el proyecto (cómo compilar, archivos, funciones, Google Cloud, antivirus, pendientes y cómo seguir).
+
+## 2.0.0-alpha.47
+- Conexión con la cuenta de Google de cada usuario (proyecto "Radar PC" en Google Cloud): botón "Conectar con Google" en el notch y en Configuración (buscá "Google"). Se abre el navegador para iniciar sesión; el permiso queda guardado cifrado y solo lo puede leer tu usuario de Windows.
+- Calendario: con la cuenta conectada se ven los eventos de todos tus calendarios y "Evento Google" crea el evento directamente en Google Calendar.
+- Nueva solapa Tareas: tus tareas pendientes de Google Tasks (con fecha y vencidas en rojo); tocá el círculo para completarla y + Nueva para crear una. Se sincroniza cada 5 minutos o con el botón de actualizar.
+
+## 2.0.0-alpha.46
+- Notas: toda la tarjeta toma el color de la nota (como un post-it), dentro del borde redondeado; texto oscuro y la hora del recordatorio en una pastilla.
+
+## 2.0.0-alpha.45
+- Notch: solapa Notas con tarjetitas de colores. Se crean con + Nueva nota, se editan tocándolas y se borran con la papelera. Cada nota puede tener un recordatorio (día y hora) que avisa con sonido y notificación.
+
+## 2.0.0-alpha.44
+- Notch: solapa Calendario con el mes (feriados en rojo, puntito azul en días con recordatorios y verde con eventos de Google), lo del día elegido y botones para crear un recordatorio, un evento en Google o abrir Google Calendar.
+- Notch: solapa Recordatorios con los próximos (se borran con la papelera), botón + Nuevo y temporizador rápido (5 min, 10 min, Pomodoro 25/5). Con el temporizador activo, la barra chica muestra la cuenta regresiva.
+- Los recordatorios avisan a su hora con sonido, notificación y un cartel en el panel.
+- Google Calendar: pegando la "Dirección secreta en formato iCal" en Configuración (Apariencia → Barra notch) se ven tus eventos, incluidos los que se repiten.
+
+## 2.0.0-alpha.43
+- Animación del notch mucho más fluida: el contenido se dibuja una sola vez al empezar y durante la animación solo se mueve y se funde; el volumen y la salida de audio se leen dos veces por segundo en vez de en cada cuadro; se reutiliza el mismo bitmap de Windows en cada cuadro.
+
+## 2.0.0-alpha.42
+- Animaciones del notch más suaves: abre con calma y un pequeño rebote (como un resorte), primero se ensancha y después baja; el contenido entra con un fundido deslizándose apenas; la barra chica se desvanece al abrir y reaparece al cerrar.
+- La temperatura de la CPU aparece más rápido al abrir Radar PC (durante el primer minuto se reintenta cada segundo mientras arranca LibreHardwareMonitor, antes esperaba 10 s).
+
+## 2.0.0-alpha.41
+- Con una ventana maximizada o en pantalla completa (navegador, video, etc.) el notch queda escondido, pero al llevar el mouse al borde de arriba aparece y se abre entero. Al sacar el mouse se cierra y vuelve a esconderse. En los juegos no aparece.
+
+## 2.0.0-alpha.40
+- El notch aparece en el monitor donde está el mouse (se muda solo cuando está cerrado). Se puede fijar a un monitor en Apariencia → Barra notch.
+- Captura de Ventana: ahora te deja elegir cuál. La pantalla queda congelada, se resalta la ventana bajo el mouse con su título y un clic la captura (aunque esté tapada por otra).
+- Las capturas se guardan en Imágenes\Radar PC de la PC, no en la carpeta de OneDrive. Se puede elegir otra carpeta en Apariencia → Barra notch → Carpeta de capturas.
+
+## 2.0.0-alpha.39
+- El notch de escritorio se esconde cuando la ventana que estás usando está maximizada en su monitor, y vuelve al salir de ella o al restaurarla (opción en Apariencia → Barra notch).
+
+## 2.0.0-alpha.38
+- Notch con letras más suaves: ClearType (el suavizado de Windows) y la fuente Segoe UI Variable de Windows 11 (en Windows 10 sigue Segoe UI).
+
+## 2.0.0-alpha.37
+- Después de cada captura aparece un aviso con la miniatura y botones para Editar, Copiar el texto (OCR), abrir la Carpeta o Borrar.
+- Editor de capturas: flecha, rectángulo, lápiz, resaltador, texto, pixelar (para tapar datos) y recortar; 7 colores, grosor, deshacer (Ctrl+Z), copiar, guardar y guardar como.
+- OCR: "Copiar texto" en el notch lee el texto de la zona que elijas con el reconocimiento de Windows (sin instalar nada) y lo deja copiado.
+- Nuevas capturas: Ventana (la que estás usando) y Editar última.
+- Arreglado: el reproductor del notch decía "No hay nada sonando" si la música estaba apagada en el panel o si sonaba en el navegador.
+- Notch más lindo: recuadros con borde y degradé sobre negro, botones con íconos de color y descripción, pestaña activa con color, nombre de la app que suena.
+
+## 2.0.0-alpha.36
+- Arreglado: las temperaturas de CPU y GPU no aparecían fuera de los juegos (modo solo clima) aunque la opción estaba activada.
+
+## 2.0.0-alpha.35
+- Notch de escritorio totalmente negro.
+- Fondo del clima animado también con sol (resplandor y rayos que giran), nubes que pasan y estrellas que titilan de noche, además de lluvia y nieve.
+
+## 2.0.0-alpha.34
+- Notch de escritorio (etapa 1): fuera de los juegos, una barrita negra arriba de la pantalla con la portada, la hora, el clima y barritas de sonido. Al pasar el mouse (o tocar el borde de arriba) se despliega:
+  - Inicio: reproductor con portada, progreso y controles; volumen y salida de audio; capturas de un área o de la pantalla completa (se guardan en Imágenes\Radar PC y se copian al portapapeles).
+  - Clima: tarjeta grande, pronóstico por hora con milímetros de lluvia, viento, humedad y presión, salida y puesta del sol, índice UV y lluvia del día.
+  - Se puede fijar abierto con el alfiler. Se esconde solo en juegos y videos en pantalla completa. Se apaga desde el menú de la bandeja o en Apariencia → Barra notch, donde también se elige el monitor. El panel de siempre sigue igual.
+
+## 2.0.0-alpha.33
+- Fuera de juegos (modo solo clima) también se ven las temperaturas de CPU y GPU (General → "…y también la temperatura de CPU y GPU").
+
+## 2.0.0-alpha.32
+- Nuevo estilo "Paneles (como OCCT)" en Apariencia → Estilo del panel: barra de título roja, cada métrica en un recuadro con encabezado de color (azul temperaturas, magenta uso, rojo red y FPS, verde discos, violeta calendario), gráficos con escala de a dos por fila. El estilo Clásico sigue igual.
+
+## 2.0.0-alpha.31
+- Clima más preciso: la temperatura actual es el promedio de 4 modelos (ICON, GFS, ECMWF y Météo-France) y solo dice lluvia/llovizna si de verdad está lloviendo; si no, el cielo se calcula según la nubosidad.
+- Arreglado: un video en pantalla completa en Edge, Chrome, VLC, etc. activaba el modo juego. Nueva opción "Contar juegos del navegador" (apagada) para quien juegue en el navegador.
+
+## 2.0.0-alpha.30
+- Arreglado: con la barra de tareas oculta (por ejemplo con WacOS), cualquier ventana maximizada (Edge, Explorador, etc.) se tomaba como un juego y el panel mostraba todas las métricas. Ahora una ventana maximizada con barra de título no cuenta como juego.
+
+## 2.0.0-alpha.29
+- "Programas que más consumen" y "Volumen y salida de audio" aparecen solo mientras jugás y se ocultan al cerrar el juego (se puede cambiar en Métricas → Juegos).
+
+## 2.0.0-alpha.28
+- Buscador en Configuración: escribí una palabra (por ejemplo "compacto") y aparecen las opciones que coinciden, con la página y sección donde están. Al tocar una, te lleva ahí y la marca con un destello. Busca también en los textos de ayuda y no importan las tildes. Esc borra la búsqueda.
+
+## 2.0.0-alpha.27
+- Al jugar vuelve a verse como antes: el clima arriba y todas tus métricas (CPU, GPU, temperaturas…). Al cerrar el juego vuelve al modo de solo clima.
+- El modo juego compacto ahora es opcional y viene apagado (Métricas → Juegos).
+- Gráficos más finos: menos brillo y relleno más suave, para que las líneas planas no parezcan barras.
+
+## 2.0.0-alpha.26
+- Configuración: listas desplegables nuevas, redondeadas y con el texto completo (antes se cortaba la primera letra).
+- Tema automático: "Auto (como Windows)" sigue el modo claro/oscuro de Windows; "Auto (según el fondo)" elige según lo claro u oscuro que sea tu fondo de pantalla. Cambia solo, sin reiniciar.
+- Gráficos del panel más lindos: curva suave con degradé, brillo y un punto en el valor actual.
+
+## 2.0.0-alpha.25
+- Arreglado: WacOS (y otros programas que cambian el escritorio, como Rainmeter, Wallpaper Engine, Lively, Seelen o TranslucentTB) se confundían con un juego y el panel cambiaba solo.
+- Nueva opción "No son juegos" (Métricas → Juegos) para excluir cualquier otro programa por su nombre.
+
+## 2.0.0-alpha.24
+- Fuera de juegos (modo solo clima) también se pueden ver la fecha y el próximo feriado (General → "…y también la fecha y el próximo feriado").
+- Ordenar arrastrando: en Métricas cada fila (métricas y separadores) se agarra de la manija ⠿ o de su nombre y se suelta donde quieras.
+- Separadores: en Métricas → "+ Agregar separador", con 7 estilos (línea, punteada, degradé, línea de color, doble, tres puntos o solo espacio). Se borran con ✕. Opción para apagar los separadores automáticos.
+- Arreglado: elegir una Posición no movía el panel si antes lo habías arrastrado.
+- Arreglado: el cuadrado negro detrás de los interruptores en Configuración.
+
+## 2.0.0-alpha.23
+- Orden de las métricas: flechas ▲▼ en Configuración → Métricas para subir o bajar cada una. La VRAM pasa a estar junto a la GPU.
+- Historial: tocá CPU, GPU, temperaturas, RAM, red o ping en el panel (o menú → Historial…) y ves el gráfico de la última hora o de las últimas 24 h, con mínimo, promedio y máximo.
+- Temporizador, recordatorios y Pomodoro 25/5 (menú → Temporizador…). Al terminar avisa con sonido, notificación y un cartel en el panel. Mientras corre se ve la cuenta regresiva.
+- Fecha de hoy y próximo feriado de Argentina (métrica "Fecha y próximo feriado").
+- Volumen y salida de audio: la rueda del mouse sobre la fila sube o baja el volumen; un clic abre la lista para cambiar entre auriculares, parlantes, etc., o silenciar.
+- Programas que más consumen: un clic sobre uno pregunta si lo querés cerrar (los de Windows están protegidos).
+- Asistente de inicio la primera vez (qué mostrar, colores y ciudad del clima). También desde el menú.
+- Idioma inglés (Configuración → General → Idioma).
+- Lluvia y nieve animadas detrás del clima.
+
+## 2.0.0-alpha.22
+- Temas de colores listos (Apariencia → Colores del panel): Bindi, Neón, Minimal, Océano y Atardecer.
+- El panel aparece con un fundido suave (se puede apagar).
+- Los ojos de Bindi en la barra notch: parpadean cada tanto y se ponen naranjas y preocupados si algo está muy caliente o hay una alarma.
+- Con "solo clima fuera de juegos" ahora también se ven Ping, Batería, Discos y Programas si están activados.
+
+## 2.0.0-alpha.21
+- Modo juego: dentro de un juego el panel muestra solo FPS, CPU, GPU, temperaturas y ping; al salir vuelve a la normalidad (se puede apagar en Métricas → Juegos).
+- Nuevas métricas (Métricas → Qué mostrar): Ping, Batería (notebooks, con tiempo restante o "cargando"), Espacio en los discos (con aviso en color si queda poco) y Programas que más consumen (los 3 que más procesador usan, con su RAM).
+
+## 2.0.0-alpha.20
+- Más fluido: la parte fija del panel (sombra, vidrio, desenfoque, relieve) se arma una vez y se reutiliza; antes se rehacía en cada cuadro.
+- Se reutiliza el mismo bitmap de Windows para mostrar el panel en vez de crear y copiar uno nuevo cada vez.
+- Animación del clima a 60 cuadros por segundo (antes 30).
+- El Acrílico se vuelve a capturar cada 5 s (antes 3 s): menos tirones.
+- Configuración sin parpadeos: la ventana se dibuja entera en memoria antes de mostrarse, y al cambiar de página ya no queda vacía por un instante.
+
+## [2.0.0-alpha.19] — 2026-12-17
+### Agregado
+- Texto oscuro sobre fondos claros (Apariencia → "Texto oscuro sobre fondos claros"): si detrás del panel hay un fondo blanco o muy claro, el vidrio se aclara y las letras pasan a oscuras. Vuelve solo al cambiar el fondo.
+
+## [2.0.0-alpha.18] — 2026-12-17
+### Corregido
+- Acrílico y Mica casi no desenfocaban: ahora el desenfoque es suave y fuerte de verdad (varias pasadas), también en los bordes.
+### Cambiado
+- Textos del clima y etiquetas de los gráficos más claros y fáciles de leer.
+
+## [2.0.0-alpha.17] — 2026-12-17
+### Corregido
+- Acrílico y Mica: los bordes del panel quedaban nítidos. Ahora el desenfoque cubre también la zona de la sombra y se desvanece suave hacia afuera.
+
+## [2.0.0-alpha.16] — 2026-12-17
+### Agregado
+- El panel muestra el modelo del procesador y de la placa de video de cada PC al lado de CPU y GPU (Métricas → "Mostrar el modelo de CPU y GPU").
+
+## [2.0.0-alpha.15] — 2026-12-17
+### Agregado
+- Tocar el clima muestra el pronóstico de las próximas horas (ícono, temperatura y probabilidad de lluvia); otro toque vuelve a la semana (también vuelve solo a los 30 s).
+### Cambiado
+- "Hoy" ya no aparece resaltado en el pronóstico semanal.
+
+## [2.0.0-alpha.14] — 2026-12-17
+### Agregado
+- Instalador RadarPCSetup.exe (un solo archivo): instala en Archivos de programa, incluye LibreHardwareMonitor y PresentMon, crea la tarea de sensores y el permiso de FPS, accesos directos, inicio con Windows y entrada en "Agregar o quitar programas" con desinstalador. Opción para reemplazar Monitor Overlay.
+- Compilar.bat genera RadarPC.exe (portable) y RadarPCSetup.exe.
+
+## [2.0.0-alpha.13] — 2026-12-17
+### Agregado
+- Manifiesto de aplicación (permisos normales, compatible con Windows 10/11, DPI) para compilar con el compilador de Microsoft (Compilar.bat) y reducir falsos positivos de antivirus.
+
+## [2.0.0-alpha.12] — 2026-12-17
+### Cambiado
+- El clima viene apagado de fábrica. Al activarlo se abre una ventanita que pregunta en qué ciudad vivís (con sugerencias); si no elegís ninguna, queda apagado.
+
+## [2.0.0-alpha.11] — 2026-12-17
+### Cambiado
+- Valores de fábrica = configuración actual de Ricardo (Villa de Mayo, acrílico, opacidades, etc.).
+- Configuración rediseñada: secciones en tarjetas redondeadas con separadores, menú lateral con íconos y botones redondeados.
+### Mejorado
+- Menos RAM: se devuelve la memoria sin usar cada 30 s y al cerrar Configuración; contadores de GPU y sensor térmico se consultan con menos frecuencia.
+
+## [2.0.0-alpha.10] — 2026-12-17
+### Agregado
+- Memoria RAM que usa Radar PC, en Acerca de y en el cartelito de la bandeja.
+### Cambiado
+- Acerca de rediseñada: tarjeta con degradé, foto con aro, letras más grandes y botones redondeados con degradé.
+- Borde del relieve más fino.
+### Corregido
+- Al sacar una captura (Recortes, etc.) el panel pasaba a "modo juego" y mostraba todo: ahora se ignoran las herramientas de captura y el menú Inicio, y un juego tiene que estar 2 s en pantalla completa.
+
+## [2.0.0-alpha.9] — 2026-12-17
+### Corregido
+- El panel desaparecía de las capturas de pantalla con el efecto Acrílico: ahora se oculta solo durante el instante en que toma el fondo.
+- Relieve: línea de luz del borde superior más visible.
+
+## [2.0.0-alpha.8] — 2026-12-17
+### Agregado
+- Efecto en relieve del panel: brillo arriba, sombra abajo, borde biselado y sombra exterior más marcada (Apariencia → "Efecto en relieve").
+
+## [2.0.0-alpha.7] — 2026-12-17
+### Agregado
+- Intensidad del desenfoque (Acrílico y Mica) configurable.
+- Botón "Restablecer valores de fábrica" (guarda una copia en config.anterior.json).
+
+## [2.0.0-alpha.6] — 2026-12-17
+### Agregado
+- Efecto del panel: Acrílico (desenfoca lo que hay detrás, cada 3 s y al moverlo), Mica (fondo de pantalla desenfocado) o solo transparencia.
+- Versión visible en Propiedades → Detalles del archivo.
+### Cambiado
+- Vuelven Aplicar y Cancelar. Los cambios se ven al instante y Cancelar los deshace.
+
+## [2.0.0-alpha.5] — 2026-12-17
+### Cambiado
+- La configuración se aplica al instante, sin botón Aplicar (el botón Listo cierra la ventana).
+### Corregido
+- Mica y Acrílico seguían sin verse: el fondo de la ventana se pintaba opaco encima del efecto.
+
+## [2.0.0-alpha.4] — 2026-12-17
+### Agregado
+- Opacidad propia para la barra notch; borde del panel y de la barra se pueden activar o quitar.
+### Corregido
+- Mica y Acrílico no se aplicaban: el programa no detectaba Windows 11. Soporte de Mica también en Windows 11 21H2.
+
+## [2.0.0-alpha.3] — 2026-12-16
+### Agregado
+- Efecto de la ventana de Configuración a elección: Mica, Acrílico o sin efecto (Apariencia → "Efecto de esta ventana"). En Windows 11 con tema oscuro cubre toda la ventana.
+
+## [2.0.0-alpha.2] — 2026-12-16
+### Agregado
+- Ventana de Configuración (doble clic en el ícono de la bandeja o menú → Configuración…): General, Apariencia, Métricas, Música, Clima (buscador de ciudad), Alarmas y Acerca de (Bindi, correo, donaciones, sugerencias). Barra de título con Mica en Windows 11 y tema claro/oscuro.
+- Música: carátula, controles (anterior, pausa, siguiente, aleatorio, repetir) y letras sincronizadas.
+- Clima con pronóstico de 7 días e íconos animados; colores según el fondo de pantalla.
+- Iniciar con Windows (entrada propia "RadarPC").
+
+## [2.0.0-alpha.1] — 2026-12-16
+### Cambiado
+- Reescrito en C# como un único `RadarPC.exe` (sin PowerShell). Nuevo nombre: Radar PC, con el logo de los ojitos de Bindi.
+- Los sensores se leen en un hilo aparte: el panel ya no se traba.
+### Incluido en esta etapa
+- Panel de vidrio con CPU, GPU, RAM, VRAM, temperaturas, red y totales; FPS en juegos; alarmas; modo notch con ping; bandeja.
+### Pendiente
+- Clima, música y letras, ventana de configuración (con Mica), instalador.
+
+## [1.6.0] — 2026-12-16 · build 20261216.6
+### Agregado
+- Ping en la barra del modo notch (medido en segundo plano contra `ping_host`, por defecto 1.1.1.1).
+- Número de versión visible en "Acerca de" y en el ícono de la bandeja; archivos `VERSION` y `CHANGELOG.md`.
+### Cambiado
+- Etiquetas de la barra notch en celeste fijo.
+
+## [1.5.1] — 2026-12-16 · build 20261216.5
+### Corregido
+- La barra notch no se dibujaba (error de tipos al calcular los niveles de alerta).
+- Línea naranja en el borde de la barra; etiquetas poco legibles; fondo de la barra más sólido.
+- Opción "Modo notch" movida al principio de la pestaña General.
+
+## [1.5.0] — 2026-12-16 · build 20261216.4
+### Agregado
+- Modo notch: barra horizontal arriba de la pantalla mientras se juega (un solo monitor); los clics la atraviesan y vuelve al panel normal al cerrar el juego.
+### Corregido
+- El panel no se ocultaba al cerrar un juego (con "mostrar siempre" apagado).
+
+## [1.4.0] — 2026-12-16 · build 20261216.3
+### Agregado
+- Pestaña "Acerca de" con creador, foto de Bindi, correo, donaciones (Mercado Pago / Cafecito) y botón para enviar sugerencias.
+- Sombra del panel corrida a la derecha, estilo macOS.
+
+## [1.3.0] — 2026-12-16 · build 20261216.2
+### Agregado
+- Sombra opcional del panel; tema claro/oscuro también en la ventana de Configuración.
+- Portadas desde Deezer cuando el reproductor e iTunes no las tienen.
+### Corregido
+- "Siempre encima" no funcionaba; separador clima/red invisible; fuente del clima.
+
+## [1.2.0] — 2026-12-16 · build 20261216.1
+### Agregado
+- Tema claro/oscuro; red y totales junto al clima fuera de los juegos.
+- Instalador y desinstalador; correcciones de seguridad (LibreHardwareMonitor solo en 127.0.0.1).
+
+## [1.1.0]
+### Agregado
+- Tarjeta de música con carátula, controles y letras sincronizadas; clima con íconos animados; colores según el fondo de pantalla; ventana de Configuración.
+
+## [1.0.0]
+### Agregado
+- Primera versión: CPU, GPU, RAM, temperaturas, red, totales de sesión, FPS en juegos y alarmas, en el segundo monitor.

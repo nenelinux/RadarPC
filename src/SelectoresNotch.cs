@@ -1,0 +1,413 @@
+// Radar PC — selectores del notch (área, ventana, color) y buscador. Movidos desde NotchEscritorio.cs.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+public class SeleccionArea : Form {
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    Bitmap foto; Point ini; bool arrastrando, soloTexto; public Rectangle Elegido = Rectangle.Empty; Rectangle actual = Rectangle.Empty;
+    protected override void OnShown(EventArgs e) { base.OnShown(e); try { Activate(); SetForegroundWindow(Handle); Focus(); } catch { } }
+    public SeleccionArea(Bitmap foto, Rectangle v, bool soloTexto = false) {
+        this.foto = foto; this.soloTexto = soloTexto;
+        FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Bounds = v; TopMost = true; ShowInTaskbar = false;
+        Cursor = Cursors.Cross; DoubleBuffered = true; KeyPreview = true;
+        KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
+        MouseDown += (s, e) => { if (e.Button == MouseButtons.Right) { Close(); return; } ini = e.Location; arrastrando = true; };
+        MouseMove += (s, e) => { if (!arrastrando) return; actual = Rect(ini, e.Location); Invalidate(); };
+        MouseUp += (s, e) => { if (!arrastrando) return; arrastrando = false; Elegido = Rect(ini, e.Location); Close(); };
+    }
+    static Rectangle Rect(Point a, Point b) { return new Rectangle(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y)); }
+    protected override void OnPaint(PaintEventArgs e) {
+        var g = e.Graphics;
+        g.DrawImageUnscaled(foto, 0, 0);
+        using (var b = new SolidBrush(Color.FromArgb(120, 0, 0, 0))) {
+            using (var reg = new Region(ClientRectangle)) { if (actual.Width > 0) reg.Exclude(actual); g.FillRegion(b, reg); }
+        }
+        if (actual.Width > 0) {
+            using (var p = new Pen(Color.White, 2)) g.DrawRectangle(p, actual);
+            string tam = actual.Width + " × " + actual.Height;
+            using (var f = new Font("Segoe UI Semibold", 10f)) using (var bg = new SolidBrush(Color.FromArgb(200, 20, 20, 22))) using (var bt = new SolidBrush(Color.White)) {
+                var sz = g.MeasureString(tam, f); var r = new RectangleF(actual.X, Math.Max(0, actual.Y - sz.Height - 8), sz.Width + 12, sz.Height + 4);
+                g.FillRectangle(bg, r); g.DrawString(tam, f, bt, r.X + 6, r.Y + 2);
+            }
+        } else {
+            string msg = Idioma.T(soloTexto ? "Arrastrá sobre el texto que querés copiar  ·  Esc para cancelar" : "Arrastrá para elegir la zona a capturar  ·  Esc para cancelar");
+            using (var f = new Font("Segoe UI Semibold", 13f)) using (var bg = new SolidBrush(Color.FromArgb(210, 20, 20, 22))) using (var bt = new SolidBrush(Color.White)) {
+                var sz = g.MeasureString(msg, f); var pr = Screen.PrimaryScreen.Bounds;
+                var r = new RectangleF(pr.X - Bounds.X + (pr.Width - sz.Width) / 2 - 16, pr.Y - Bounds.Y + 60, sz.Width + 32, sz.Height + 16);
+                g.FillRectangle(bg, r); g.DrawString(msg, f, bt, r.X + 16, r.Y + 8);
+            }
+        }
+    }
+}
+
+
+// Elegir una ventana: la pantalla queda congelada, se resalta la ventana bajo el mouse y un clic la captura
+public class SeleccionVentana : Form {
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+    class Ven { public IntPtr H; public Rectangle R; public string Titulo; }
+
+    Bitmap foto; Rectangle virt; List<Ven> ventanas = new List<Ven>(); Ven encima;
+    public IntPtr Elegida = IntPtr.Zero; public Rectangle Rect;
+    protected override void OnShown(EventArgs e) { base.OnShown(e); try { Activate(); SetForegroundWindow(Handle); Focus(); } catch { } }
+    public SeleccionVentana(Bitmap foto, Rectangle v) {
+        this.foto = foto; virt = v;
+        FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Bounds = v; TopMost = true; ShowInTaskbar = false;
+        Cursor = Cursors.Hand; DoubleBuffered = true; KeyPreview = true;
+        Listar();
+        KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
+        MouseMove += (s, e) => { var p = new Point(e.X + virt.X, e.Y + virt.Y); var n = ventanas.FirstOrDefault(w => w.R.Contains(p)); if (n != encima) { encima = n; Invalidate(); } };
+        MouseDown += (s, e) => {
+            if (e.Button == MouseButtons.Right) { Close(); return; }
+            if (encima != null) { Elegida = encima.H; Rect = encima.R; Close(); }
+        };
+    }
+    void Listar() {
+        uint yo = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+        EnumWindows((h, l) => {
+            try {
+                if (!IsWindowVisible(h) || IsIconic(h)) return true;
+                uint pid; GetWindowThreadProcessId(h, out pid); if (pid == yo) return true;
+                int ex = GetWindowLong(h, -20); if ((ex & 0x80) != 0) return true;           // ventanas de herramientas
+                int oculta; if (DwmGetWindowAttribute(h, 14, out oculta, 4) == 0 && oculta != 0) return true;   // ocultas por Windows
+                var sb = new System.Text.StringBuilder(256); GetWindowText(h, sb, 256); string tit = sb.ToString();
+                if (tit == "" || tit == "Program Manager") return true;
+                RECT r; if (DwmGetWindowAttribute(h, 9, out r, Marshal.SizeOf(typeof(RECT))) != 0) GetWindowRect(h, out r);
+                var rc = Rectangle.FromLTRB(r.L, r.T, r.R, r.B);
+                if (rc.Width < 40 || rc.Height < 30) return true;
+                ventanas.Add(new Ven { H = h, R = rc, Titulo = tit });
+            } catch { }
+            return true;   // en orden: la de arriba primero
+        }, IntPtr.Zero);
+    }
+    // Intenta capturar la ventana completa aunque esté tapada; si no se puede, recorta de la pantalla
+    public static Bitmap CapturarVentana(IntPtr h, Rectangle r, Bitmap foto, Rectangle virt) {
+        try {
+            RECT wr; GetWindowRect(h, out wr);
+            var completa = Rectangle.FromLTRB(wr.L, wr.T, wr.R, wr.B);
+            using (var b = new Bitmap(completa.Width, completa.Height, PixelFormat.Format32bppArgb)) {
+                using (var g = Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); bool ok = PrintWindow(h, dc, 2); g.ReleaseHdc(dc); if (!ok) throw new Exception(); }
+                // Sacar el borde invisible: queda solo la ventana que se ve
+                var rec = new Rectangle(r.X - completa.X, r.Y - completa.Y, r.Width, r.Height); rec.Intersect(new Rectangle(0, 0, b.Width, b.Height));
+                var res = b.Clone(rec, PixelFormat.Format32bppArgb);
+                // Si salió toda negra (algunas apps con aceleración), usar la pantalla
+                var c1 = res.GetPixel(res.Width / 2, res.Height / 2); var c2 = res.GetPixel(res.Width / 3, res.Height / 3);
+                if (c1.ToArgb() == Color.Black.ToArgb() && c2.ToArgb() == Color.Black.ToArgb()) { res.Dispose(); throw new Exception(); }
+                return res;
+            }
+        } catch {
+            var rc = new Rectangle(r.X - virt.X, r.Y - virt.Y, r.Width, r.Height); rc.Intersect(new Rectangle(0, 0, foto.Width, foto.Height));
+            return rc.Width > 0 && rc.Height > 0 ? foto.Clone(rc, foto.PixelFormat) : null;
+        }
+    }
+    protected override void OnPaint(PaintEventArgs e) {
+        var g = e.Graphics;
+        g.DrawImageUnscaled(foto, 0, 0);
+        var resaltada = encima == null ? Rectangle.Empty : new Rectangle(encima.R.X - virt.X, encima.R.Y - virt.Y, encima.R.Width, encima.R.Height);
+        using (var b = new SolidBrush(Color.FromArgb(130, 0, 0, 0)))
+        using (var reg = new Region(ClientRectangle)) { if (!resaltada.IsEmpty) reg.Exclude(resaltada); g.FillRegion(b, reg); }
+        if (encima != null) {
+            using (var p = new Pen(Color.FromArgb(80, 170, 255), 3)) g.DrawRectangle(p, resaltada);
+            using (var f = new Font("Segoe UI Semibold", 10.5f)) using (var bg = new SolidBrush(Color.FromArgb(220, 15, 15, 18))) using (var bt = new SolidBrush(Color.White)) {
+                string t = encima.Titulo.Length > 70 ? encima.Titulo.Substring(0, 70) + "…" : encima.Titulo;
+                var sz = g.MeasureString(t, f); var r = new RectangleF(resaltada.X + 8, resaltada.Y + 8, sz.Width + 16, sz.Height + 8);
+                g.FillRectangle(bg, r); g.DrawString(t, f, bt, r.X + 8, r.Y + 4);
+            }
+        }
+        string msg = Idioma.T("Hacé clic en la ventana que querés capturar  ·  Esc para cancelar");
+        using (var f = new Font("Segoe UI Semibold", 13f)) using (var bg = new SolidBrush(Color.FromArgb(220, 15, 15, 18))) using (var bt = new SolidBrush(Color.White)) {
+            var sz = g.MeasureString(msg, f); var pr = Screen.FromPoint(Cursor.Position).Bounds;
+            var r = new RectangleF(pr.X - virt.X + (pr.Width - sz.Width) / 2 - 16, pr.Bottom - virt.Y - 90, sz.Width + 32, sz.Height + 16);
+            g.FillRectangle(bg, r); g.DrawString(msg, f, bt, r.X + 16, r.Y + 8);
+        }
+    }
+}
+
+
+// Selector de color con lupa
+public class SeleccionColor : Form {
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    Bitmap foto; Point raton; public Color? Elegido;
+    protected override void OnShown(EventArgs e) { base.OnShown(e); try { Activate(); SetForegroundWindow(Handle); Focus(); } catch { } }
+    public SeleccionColor(Bitmap foto, Rectangle v) {
+        this.foto = foto;
+        FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; Bounds = v; TopMost = true; ShowInTaskbar = false;
+        Cursor = Cursors.Cross; DoubleBuffered = true; KeyPreview = true;
+        KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
+        MouseMove += (s, e) => { var ant = raton; raton = e.Location; Invalidate(new Rectangle(ant.X - 10, ant.Y - 10, 220, 240)); Invalidate(new Rectangle(raton.X - 10, raton.Y - 10, 220, 240)); };
+        MouseDown += (s, e) => {
+            if (e.Button == MouseButtons.Right) { Close(); return; }
+            if (raton.X >= 0 && raton.Y >= 0 && raton.X < foto.Width && raton.Y < foto.Height) Elegido = foto.GetPixel(raton.X, raton.Y);
+            Close();
+        };
+    }
+    protected override void OnPaint(PaintEventArgs e) {
+        var g = e.Graphics;
+        g.DrawImage(foto, e.ClipRectangle, e.ClipRectangle, GraphicsUnit.Pixel);
+        // Lupa: 15×15 píxeles alrededor del mouse, agrandados 10 veces
+        int z = 10, n = 15; var lupa = new Rectangle(raton.X + 22, raton.Y + 22, n * z, n * z);
+        if (lupa.Right > Width) lupa.X = raton.X - 22 - lupa.Width; if (lupa.Bottom + 40 > Height) lupa.Y = raton.Y - 22 - lupa.Height - 40;
+        g.InterpolationMode = InterpolationMode.NearestNeighbor; g.PixelOffsetMode = PixelOffsetMode.Half;
+        g.DrawImage(foto, lupa, new Rectangle(raton.X - n / 2, raton.Y - n / 2, n, n), GraphicsUnit.Pixel);
+        g.PixelOffsetMode = PixelOffsetMode.Default;
+        using (var p = new Pen(Color.White, 2)) g.DrawRectangle(p, lupa);
+        using (var p = new Pen(Color.FromArgb(220, 0, 0, 0), 1)) g.DrawRectangle(p, lupa.X + (n / 2) * z, lupa.Y + (n / 2) * z, z, z);
+        Color c = raton.X >= 0 && raton.Y >= 0 && raton.X < foto.Width && raton.Y < foto.Height ? foto.GetPixel(raton.X, raton.Y) : Color.Black;
+        string hex = "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2");
+        var rt = new Rectangle(lupa.X, lupa.Bottom + 4, lupa.Width, 34);
+        using (var b = new SolidBrush(Color.FromArgb(235, 14, 14, 16))) g.FillRectangle(b, rt);
+        using (var b = new SolidBrush(c)) g.FillRectangle(b, rt.X + 6, rt.Y + 7, 20, 20);
+        using (var p = new Pen(Color.FromArgb(120, 255, 255, 255))) g.DrawRectangle(p, rt.X + 6, rt.Y + 7, 20, 20);
+        using (var f = new Font("Segoe UI Semibold", 11f)) using (var b = new SolidBrush(Color.White)) g.DrawString(hex, f, b, rt.X + 32, rt.Y + 6);
+    }
+}
+
+
+// ============================================================ ¿hay una ventana debajo del notch?
+public static class Debajo {
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern int GetWindowTextLength(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder sb, int n);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RC r);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RC v, int n);
+    [StructLayout(LayoutKind.Sequential)] struct RC { public int L, T, R, B; }
+    static uint pidPropio = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+    static readonly string[] Ignorar = { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland", "XamlExplorerHostIslandWindow" };
+    public static bool Hay(Rectangle zona, IntPtr propio) {
+        bool hay = false;
+        EnumProc f = (h, l) => {
+            if (h == propio || !IsWindowVisible(h) || IsIconic(h)) return true;
+            uint pid; GetWindowThreadProcessId(h, out pid); if (pid == pidPropio) return true;
+            int ex = GetWindowLong(h, -20);
+            if ((ex & 0x80) != 0 || (ex & 0x20) != 0) return true;   // herramientas y ventanas "fantasma" (overlays)
+            int cl; if (DwmGetWindowAttribute(h, 14, out cl, 4) == 0 && cl != 0) return true;   // ocultas por Windows (otras apps de la tienda, otros escritorios)
+            if (GetWindowTextLength(h) == 0) return true;
+            var sb = new System.Text.StringBuilder(64); GetClassName(h, sb, 64);
+            if (Ignorar.Contains(sb.ToString())) return true;
+            RC r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0 && !GetWindowRect(h, out r)) return true;
+            if (r.R - r.L < 60 || r.B - r.T < 40) return true;
+            if (new Rectangle(r.L, r.T, r.R - r.L, r.B - r.T).IntersectsWith(zona)) { hay = true; return false; }
+            return true;
+        };
+        try { EnumWindows(f, IntPtr.Zero); } catch { }
+        GC.KeepAlive(f);
+        return hay;
+    }
+    // ¿Hay una ventana MAXIMIZADA (o a pantalla completa) que llene este monitor?
+    public static bool HayMaximizada(Rectangle mon, IntPtr propio) {
+        bool hay = false;
+        EnumProc f = (h, l) => {
+            if (h == propio || !IsWindowVisible(h) || IsIconic(h)) return true;
+            uint pid; GetWindowThreadProcessId(h, out pid); if (pid == pidPropio) return true;
+            int ex = GetWindowLong(h, -20);
+            if ((ex & 0x80) != 0 || (ex & 0x20) != 0) return true;
+            int cl; if (DwmGetWindowAttribute(h, 14, out cl, 4) == 0 && cl != 0) return true;
+            if (GetWindowTextLength(h) == 0) return true;
+            var sb = new System.Text.StringBuilder(64); GetClassName(h, sb, 64);
+            if (Ignorar.Contains(sb.ToString())) return true;
+            if (!IsZoomed(h)) return true;   // debe estar realmente maximizada (mods como Endless Desktop solo agrandan la ventana, no la maximizan)
+            RC r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0 && !GetWindowRect(h, out r)) return true;
+            int ww = r.R - r.L, hh = r.B - r.T;
+            if (ww < mon.Width * 0.95 || hh < mon.Height * 0.90) return true;   // no llena el monitor
+            var inter = Rectangle.Intersect(new Rectangle(r.L, r.T, ww, hh), mon);
+            if ((long)inter.Width * inter.Height >= (long)(mon.Width * (long)mon.Height * 0.90)) { hay = true; return false; }
+            return true;
+        };
+        try { EnumWindows(f, IntPtr.Zero); } catch { }
+        GC.KeepAlive(f);
+        return hay;
+    }
+}
+
+// ============================================================ notificaciones de Windows (se leen con la accesibilidad de Windows)
+public static class AvisosWindows {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr padre, IntPtr despues, string clase, string titulo);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder sb, int n);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
+    static readonly string[] Titulos = { "Nueva notificación", "New notification", "Nouvelle notification", "Nova notificação", "Neue Benachrichtigung", "Nuova notifica" };
+    public static IntPtr Buscar() {
+        IntPtr h = IntPtr.Zero;
+        for (int i = 0; i < 40; i++) {
+            h = FindWindowEx(IntPtr.Zero, h, "Windows.UI.Core.CoreWindow", null);
+            if (h == IntPtr.Zero) break;
+            var sb = new System.Text.StringBuilder(64); GetWindowText(h, sb, 64);
+            if (!Titulos.Contains(sb.ToString()) || !IsWindowVisible(h)) continue;
+            int cl; if (DwmGetWindowAttribute(h, 14, out cl, 4) == 0 && cl != 0) continue;
+            return h;
+        }
+        return IntPtr.Zero;
+    }
+    static System.Reflection.Assembly uiaC, uiaT;
+    // Devuelve los textos del aviso en orden: app, título, cuerpo…
+    public static List<string> Leer(IntPtr h) {
+        var res = new List<string>();
+        try {
+            if (uiaC == null) {
+                uiaC = System.Reflection.Assembly.Load("UIAutomationClient, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35");
+                uiaT = System.Reflection.Assembly.Load("UIAutomationTypes, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35");
+            }
+            var tAE = uiaC.GetType("System.Windows.Automation.AutomationElement");
+            object el = tAE.GetMethod("FromHandle").Invoke(null, new object[] { h });
+            object verdad = uiaC.GetType("System.Windows.Automation.Condition").GetField("TrueCondition").GetValue(null);
+            object desc = Enum.ToObject(uiaT.GetType("System.Windows.Automation.TreeScope"), 4);
+            var lista = (System.Collections.IEnumerable)tAE.GetMethod("FindAll").Invoke(el, new[] { desc, verdad });
+            var otros = new List<string>();
+            foreach (var e in lista) {
+                object cur = tAE.GetProperty("Current").GetValue(e, null);
+                string nom = cur.GetType().GetProperty("Name").GetValue(cur, null) as string;
+                object ct = cur.GetType().GetProperty("ControlType").GetValue(cur, null);
+                string tipo = ct == null ? "" : (ct.GetType().GetProperty("ProgrammaticName").GetValue(ct, null) as string ?? "");
+                if (string.IsNullOrWhiteSpace(nom)) continue;
+                nom = nom.Trim();
+                if (tipo == "ControlType.Text") { if (!res.Contains(nom)) res.Add(nom); }
+                else if (tipo != "ControlType.Button" && tipo != "ControlType.Window" && !otros.Contains(nom)) otros.Add(nom);
+            }
+            if (res.Count == 0) res = otros;
+        } catch (Exception ex) { Log.Error("avisos de Windows: " + (ex.InnerException ?? ex).Message); }
+        return res.Where(z => z.Length < 400).Take(5).ToList();
+    }
+}
+
+// ============================================================ traductor (MyMemory, gratis y sin cuenta)
+public static class Traductor {
+    static readonly string[] Es = { " el ", " la ", " los ", " las ", " de ", " que ", " y ", " en ", " por ", " para ", " con ", " una ", " es ", " del ", " se ", " no ", " lo ", " como ", " más ", " pero " };
+    static readonly string[] En = { " the ", " and ", " of ", " to ", " is ", " you ", " that ", " it ", " for ", " with ", " this ", " on ", " are ", " be ", " your ", " in ", " not ", " have ", " from ", " or " };
+    public static string Detectar(string s) {
+        string t = " " + System.Text.RegularExpressions.Regex.Replace(s.ToLowerInvariant(), @"[^\p{L}]+", " ") + " ";
+        int es = 0, en = 0;
+        foreach (var w in Es) es += Contar(t, w);
+        foreach (var w in En) en += Contar(t, w);
+        foreach (char c in s) if ("áéíóúñ¿¡".IndexOf(char.ToLowerInvariant(c)) >= 0) es += 2;
+        return es > en ? "es" : "en";
+    }
+    static int Contar(string t, string w) { int n = 0, i = 0; while ((i = t.IndexOf(w, i, StringComparison.Ordinal)) >= 0) { n++; i += w.Length - 1; } return n; }
+    // Parte el texto en pedazos de menos de 480 letras (el límite del servicio), cortando en frases
+    static List<string> Partes(string s) {
+        var l = new List<string>(); var sb = new System.Text.StringBuilder();
+        foreach (var frase in System.Text.RegularExpressions.Regex.Split(s, @"(?<=[\.\!\?\n])")) {
+            string f = frase;
+            while (f.Length > 470) { if (sb.Length > 0) { l.Add(sb.ToString()); sb.Clear(); } l.Add(f.Substring(0, 470)); f = f.Substring(470); }
+            if (sb.Length + f.Length > 470) { l.Add(sb.ToString()); sb.Clear(); }
+            sb.Append(f);
+        }
+        if (sb.Length > 0) l.Add(sb.ToString());
+        return l.Where(z => z.Trim().Length > 0).ToList();
+    }
+    public static void Traducir(string texto, string de, string a, Action<string, string> fin) {
+        System.Threading.ThreadPool.QueueUserWorkItem(_ => {
+            try {
+                var sb = new System.Text.StringBuilder();
+                var js = new System.Web.Script.Serialization.JavaScriptSerializer();
+                foreach (var parte in Partes(texto)) {
+                    string url = "https://api.mymemory.translated.net/get?q=" + Uri.EscapeDataString(parte) + "&langpair=" + de + "|" + a;
+                    using (var wc = new System.Net.WebClient { Encoding = System.Text.Encoding.UTF8 }) {
+                        var d = js.Deserialize<Dictionary<string, object>>(wc.DownloadString(url));
+                        var rd = d["responseData"] as Dictionary<string, object>;
+                        string tr = rd != null ? rd["translatedText"] as string : null;
+                        if (string.IsNullOrEmpty(tr) || tr.Contains("MYMEMORY WARNING")) throw new Exception(tr ?? "sin respuesta");
+                        sb.Append(System.Net.WebUtility.HtmlDecode(tr));
+                        if (!parte.EndsWith("\n") && !tr.EndsWith(" ")) sb.Append(parte.EndsWith("\n") ? "\n" : " ");
+                    }
+                }
+                fin(sb.ToString().Trim(), null);
+            } catch (Exception e) { fin(null, e.Message); }
+        });
+    }
+}
+
+
+// Pregunta sencilla con un cuadro de texto (para renombrar)
+public static class Pregunta {
+    public static string Texto(string titulo, string valor) {
+        using (var f = new Form { Text = titulo, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterScreen, ClientSize = new Size(360, 110), MaximizeBox = false, MinimizeBox = false, TopMost = true, BackColor = Color.FromArgb(24, 24, 27), ForeColor = Color.White }) {
+            var tb = new TextBox { Text = valor, Location = new Point(14, 16), Width = 332, BackColor = Color.FromArgb(37, 38, 43), ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 11f) };
+            var ok = new Button { Text = Idioma.T("Guardar"), DialogResult = DialogResult.OK, Location = new Point(176, 64), Size = new Size(82, 32), FlatStyle = FlatStyle.Flat };
+            var no = new Button { Text = Idioma.T("Cancelar"), DialogResult = DialogResult.Cancel, Location = new Point(264, 64), Size = new Size(82, 32), FlatStyle = FlatStyle.Flat };
+            f.Controls.Add(tb); f.Controls.Add(ok); f.Controls.Add(no); f.AcceptButton = ok; f.CancelButton = no;
+            return f.ShowDialog() == DialogResult.OK ? tb.Text : null;
+        }
+    }
+}
+
+
+// Cuadro de texto con foco que se pone sobre la barra de búsqueda del notch (el notch no recibe teclado por sí mismo)
+public class BuscadorNotch : Form {
+    NotchEscritorio notch; TextBox tb;
+    protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x8; return cp; } }   // sin borde en la barra
+    protected override bool ShowWithoutActivation { get { return false; } }
+    public BuscadorNotch(NotchEscritorio n) {
+        notch = n; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; BackColor = Color.FromArgb(24, 24, 27);
+        tb = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.FromArgb(24, 24, 27), ForeColor = Color.White, Font = new Font("Segoe UI", 12f) };
+        tb.TextChanged += (s, e) => { try { notch.TextoBusqueda(tb.Text); } catch { } };
+        tb.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; try { notch.EscBusqueda(); } catch { } } };
+        Deactivate += (s, e) => { try { notch.BusquedaPerdioFoco(); } catch { } };   // clic afuera cierra el notch (búsqueda de archivos)
+        Controls.Add(tb);
+    }
+    public void Mostrar() { tb.Text = ""; if (!Visible) Show(); BringToFront(); try { Activate(); tb.Focus(); } catch { } }
+    public void Ocultar() { tb.Text = ""; if (Visible) Hide(); }
+}
+
+// Barra para escribir un comando de CMD en la solapa Sistema (Enter ejecuta, Esc limpia/cierra).
+public class CmdNotch : Form {
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool f);
+    [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr h);
+    [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+    NotchEscritorio notch; TextBox tb;
+    protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x8; return cp; } }
+    // Trae la ventana al frente aunque la llamada venga de un hook global (salta el bloqueo de foreground de Windows)
+    void ForzarFoco() {
+        try {
+            uint pidTmp; IntPtr fg = GetForegroundWindow(); uint tidFg = GetWindowThreadProcessId(fg, out pidTmp); uint mio = GetCurrentThreadId();
+            if (tidFg != mio) AttachThreadInput(mio, tidFg, true);
+            try { BringWindowToTop(Handle); SetForegroundWindow(Handle); Activate(); SetFocus(Handle); tb.Focus(); tb.SelectionStart = tb.TextLength; }
+            finally { if (tidFg != mio) AttachThreadInput(mio, tidFg, false); }
+        } catch { }
+    }
+    public CmdNotch(NotchEscritorio n) {
+        notch = n; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; BackColor = Color.FromArgb(24, 24, 27);
+        tb = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.FromArgb(24, 24, 27), ForeColor = Color.White, Font = new Font("Cascadia Mono, Consolas", 12f) };
+        tb.TextChanged += (s, e) => { try { notch.CmdTextoCambio(tb.Text); } catch { } };
+        tb.KeyDown += (s, e) => {
+            if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; try { notch.EjecutarCmd(); tb.Text = ""; } catch { } }
+            else if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; try { tb.Text = ""; notch.OcultarCmd(); } catch { } }
+        };
+        Controls.Add(tb);
+    }
+    public void Mostrar() {
+        if (!Visible) Show(); BringToFront();
+        ForzarFoco();
+        try { BeginInvoke((Action)ForzarFoco); } catch { }   // de nuevo tras procesar los mensajes pendientes
+    }
+    public void Ocultar() { if (Visible) Hide(); }
+    public void Limpiar() { tb.Text = ""; }
+}

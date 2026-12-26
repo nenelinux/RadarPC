@@ -1,0 +1,17 @@
+# Claves privadas de Radar PC (nunca subir)
+privado/
+
+# Notas internas (no publicar)
+PROYECTO.md
+
+# Artefactos de compilación
+build/
+bin/
+obj/
+*.exe
+*.pdb
+*.user
+*.suo
+
+# Archivos sueltos
+Nuevo Documento de texto.txt

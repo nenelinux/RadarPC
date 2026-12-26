@@ -1,0 +1,7 @@
+Programas de terceros que se incluyen en el instalador de Radar PC
+==================================================================
+- LibreHardwareMonitor (carpeta lhm): lee las temperaturas. Licencia MPL 2.0.
+  https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+  Configurado para que su servidor web solo escuche en 127.0.0.1 (este equipo).
+- PresentMon (carpeta presentmon): mide los FPS en juegos. Licencia MIT.
+  https://github.com/GameTechDev/PresentMon

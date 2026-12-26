@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notch de Radar PC — vista previa</title>
+<meta name="claude:search" content="Vista previa interactiva de un notch tipo isla dinámica para el escritorio de Windows. Se pasa el mouse para desplegarlo, se arrastran archivos encima para ver herramientas para imágenes o enviarlos al celular, y se prueban avisos de música y una mascota. Se ve como un escritorio con fondo azul y una cápsula negra arriba.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f4f5f7;--gris:#9a9ea8;--caja:#17181c;--caja2:#222329;--ac:#3d8bff;--ac2:#7c6cff;--ok:#38d47f;--spring:cubic-bezier(.2,1.28,.32,1);--suave:cubic-bezier(.4,0,.2,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:15px/1.5 -apple-system,"SF Pro Text",Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;color:var(--ink);background:#0b1730;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+</style>
+</head>
+<body>
+
+<style>
+#escena{position:relative;height:min(760px,100vh);min-height:560px;overflow:hidden;
+ background:radial-gradient(120% 90% at 70% 110%,#1d6bff 0%,#0f3fae 35%,#0a2463 60%,#081733 100%)}
+#escena::before{content:"";position:absolute;inset:auto -10% -40% 20%;height:90%;border-radius:50%;
+ background:radial-gradient(closest-side,#5aa8ff66,transparent);filter:blur(20px)}
+.icono{position:absolute;left:22px;width:84px;text-align:center;font-size:12px;color:#fff;cursor:grab;user-select:none;padding:6px;border-radius:8px}
+.icono:hover{background:#ffffff1f}
+.icono i{display:block;width:44px;height:54px;margin:0 auto 4px;border-radius:6px;background:#fff;position:relative;box-shadow:0 4px 12px #0005}
+.icono i b{position:absolute;left:-6px;bottom:8px;padding:1px 5px;border-radius:4px;font:800 10px Inter;color:#fff}
+.icono i.img{background:linear-gradient(160deg,#ffb36b,#ff5e7e 60%,#7a3cff)}
+.etq{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:12px;color:#ffffffb0;white-space:nowrap}
+</style>
+<section id="escena" aria-label="Escritorio de ejemplo">
+  <div class="icono" draggable="true" data-n="vacaciones.jpg" data-t="img" data-s="2,4 MB" style="top:120px"><i class="img"></i>vacaciones.jpg</div>
+  <div class="icono" draggable="true" data-n="contrato.pdf" data-t="pdf" data-s="380 KB" style="top:220px"><i><b style="background:#e5484d">PDF</b></i>contrato.pdf</div>
+  <div class="icono" draggable="true" data-n="informe.docx" data-t="doc" data-s="96 KB" style="top:320px"><i><b style="background:#2f6fe4">DOC</b></i>informe.docx</div>
+  <div class="icono" draggable="true" data-n="captura.png" data-t="img" data-s="1,1 MB" style="top:420px"><i class="img" style="background:linear-gradient(160deg,#59d6ff,#2b6dff)"></i>captura.png</div>
+
+<style>
+#notch{position:absolute;top:0;left:50%;transform:translateX(-50%);background:#000;color:var(--ink);overflow:hidden;z-index:5;
+ width:340px;height:38px;border-radius:0 0 19px 19px;
+ box-shadow:0 3px 10px #00000038,0 1px 2px #00000030,inset 0 -0.5px 0 #ffffff14;
+ transition:width .55s var(--spring),height .55s var(--spring),border-radius .45s var(--suave),box-shadow .45s var(--suave)}
+#notch.abierto{width:min(780px,96vw);height:392px;border-radius:0 0 30px 30px}
+#notch.abierto,#notch.drop,#notch.aviso{box-shadow:0 22px 48px #00000047,0 6px 14px #0000002e,inset 0 -0.5px 0 #ffffff14}
+#notch.drop{width:min(760px,96vw);height:214px;border-radius:0 0 30px 30px}
+#notch.aviso{width:min(480px,94vw);height:128px;border-radius:0 0 28px 28px}
+#notch.chip{width:300px}
+.capa{position:absolute;inset:0;opacity:0;filter:blur(6px);transform:scale(.96) translateY(-6px);pointer-events:none;
+ transition:opacity .25s var(--suave),filter .3s var(--suave),transform .45s var(--spring)}
+.capa.ver{opacity:1;filter:none;transform:none;pointer-events:auto;transition-delay:.12s}
+/* barra chica */
+#chica{display:flex;align-items:center;justify-content:center;gap:18px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+#chica small{color:var(--gris);font-weight:600;font-size:11px;margin-right:4px}
+#chica .por{position:absolute;left:12px;width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#ff9f43,#ff5e7e)}
+#chica .eq{position:absolute;right:14px;display:flex;gap:2px;align-items:center;height:16px}
+#chica .eq span{width:3px;border-radius:2px;background:#ff5a5a;animation:eq 1s ease-in-out infinite}
+@keyframes eq{0%,100%{height:4px}50%{height:15px}}
+#cargando{position:absolute;bottom:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:2px}
+#chip{display:flex;align-items:center;gap:10px;padding:0 16px;font-weight:700;font-size:14px}
+#chip .bola{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd0dc,#ff8fb0);animation:respira 3s ease-in-out infinite}
+@keyframes respira{50%{transform:scale(.88)}}
+#chip time{margin-left:auto;color:var(--gris);font-variant-numeric:tabular-nums}
+</style>
+  <div id="notch" aria-live="polite">
+    <div id="cargando"></div>
+    <div class="capa ver" id="chica">
+      <span class="por"></span>
+      <span>☀ 24°</span><span><small>CPU</small>46°</span><span><small>GPU</small>58°</span>
+      <span class="eq"><span style="animation-delay:-.2s"></span><span style="animation-delay:-.5s"></span><span style="animation-delay:-.1s"></span><span style="animation-delay:-.7s"></span></span>
+    </div>
+    <div class="capa" id="chip"><span class="bola"></span><span>Bindi está durmiendo</span><time id="hora"></time></div>
+
+<style>
+#grande{padding:12px 22px 18px}
+.tabs{display:flex;gap:4px;align-items:center;margin-bottom:14px;position:relative}
+.tabs{background:#ffffff0d;border-radius:12px;padding:3px;width:max-content;max-width:100%}
+.tabs button{display:flex;align-items:center;gap:7px;padding:6px 13px;border-radius:9px;font-weight:600;font-size:13px;color:var(--gris);position:relative;z-index:1;transition:color .3s}
+.tabs button svg{width:16px;height:16px;transition:transform .35s var(--spring)}
+.tabs button.on{color:var(--c)}
+.tabs button.on svg{transform:scale(1.12)}
+.tabs button:hover:not(.on){color:#d8dbe2}
+#pill{position:absolute;top:3px;height:calc(100% - 6px);border-radius:9px;background:color-mix(in srgb,var(--tc) 20%,#1c1d22);box-shadow:0 1px 3px #0006,inset 0 0 0 .5px color-mix(in srgb,var(--tc) 55%,transparent);transition:left .45s var(--spring),width .45s var(--spring),background .35s,box-shadow .35s}
+#notch{--tc:#3d8bff}
+/* El color de la solapa tiñe todo el notch: un resplandor desde arriba, el borde y las tarjetas */
+#notch::before{content:"";position:absolute;inset:0;pointer-events:none;color:var(--tc);opacity:0;
+ background:radial-gradient(90% 70% at 50% -12%,color-mix(in srgb,currentColor 34%,transparent),transparent 70%),linear-gradient(180deg,transparent 55%,color-mix(in srgb,currentColor 12%,transparent));
+ transition:opacity .45s var(--suave),color .5s var(--suave)}
+#notch.abierto::before{opacity:1}
+#notch.abierto{box-shadow:0 22px 48px #00000047,0 6px 14px #0000002e,inset 0 0 0 1px color-mix(in srgb,var(--tc) 30%,transparent)!important;transition:width .55s var(--spring),height .55s var(--spring),border-radius .45s var(--suave),box-shadow .5s var(--suave)}
+#grande .caja{background:color-mix(in srgb,var(--tc) 9%,var(--caja));border-color:color-mix(in srgb,var(--tc) 20%,transparent);transition:transform .2s var(--spring),background .45s,border-color .45s}
+#grande .caja:hover{background:color-mix(in srgb,var(--tc) 18%,var(--caja2));border-color:color-mix(in srgb,var(--tc) 45%,transparent)}
+#grande .prog i,#grande .ctrl .play{background:var(--tc);color:#fff;transition:background .45s}
+#grande .prog{background:color-mix(in srgb,var(--tc) 25%,#ffffff14)}
+#grande .ctrl button:not(.play){background:color-mix(in srgb,var(--tc) 22%,#ffffff10)}
+#grande .acc button span,#grande .cop button span,#grande .arch small{color:color-mix(in srgb,var(--tc) 55%,var(--gris))}
+#grande .tabs{background:color-mix(in srgb,var(--tc) 10%,#ffffff0a);transition:background .45s}
+#grande h3,#bEstado{transition:color .45s}#p-bindi h3{color:var(--tc)}
+#linea{height:1px;margin:-6px 0 14px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--tc) 60%,transparent),transparent);transition:background .4s}
+.panel{display:none;animation:entra .45s var(--spring)}
+.panel.on{display:block}
+@keyframes entra{from{opacity:0;transform:translateX(var(--dx,24px));filter:blur(4px)}}
+.caja{background:var(--caja);border:1px solid #ffffff10;border-radius:18px;transition:transform .2s var(--spring),background .2s}
+.caja:hover{background:var(--caja2)}
+.caja:active{transform:scale(.97)}
+.fila{display:grid;gap:12px}
+</style>
+    <div class="capa" id="grande">
+      <div class="tabs" id="tabs">
+        <span id="pill"></span>
+        <button data-p="inicio" style="--c:#3d8bff" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>Inicio</button><button data-p="bandeja" style="--c:#a78bfa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>Bandeja</button><button data-p="herr" style="--c:#ff9f43"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Herramientas</button><button data-p="copiados" style="--c:#34c77b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6M9 16h4"/></svg>Copiados</button><button data-p="bindi" style="--c:#ff6fa8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l2.5 5M19 4l-2.5 5"/><path d="M12 21c-4.4 0-8-2.9-8-6.5 0-3 1.4-5 3.5-5.5h9c2.1.5 3.5 2.5 3.5 5.5 0 3.6-3.6 6.5-8 6.5z"/><path d="M9 14h.01M15 14h.01M11 17h2"/></svg>Bindi</button>
+      </div>
+      <div id="linea"></div>
+
+<style>
+#p-inicio .fila{grid-template-columns:1.4fr 1fr}
+.musica{display:flex;gap:16px;padding:16px;align-items:center;position:relative;overflow:hidden}
+.musica .cov{width:108px;height:108px;border-radius:14px;flex:none;background:linear-gradient(135deg,#ff9f43,#ff5e7e 55%,#7a3cff);box-shadow:0 10px 30px #ff5e7e55}
+.musica h3{margin:0;font-size:18px;line-height:1.2}.musica p{margin:2px 0 10px;color:var(--gris)}
+.prog{height:5px;border-radius:3px;background:#ffffff22;overflow:hidden}.prog i{display:block;height:100%;width:38%;background:#fff;border-radius:3px;transition:width 1s linear}
+.ctrl{display:flex;gap:10px;margin-top:12px}
+.ctrl button{width:38px;height:38px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;transition:transform .2s var(--spring),background .2s}
+.ctrl button:hover{background:#ffffff26;transform:scale(1.08)}
+.ctrl .play{background:#fff;color:#000;width:44px;height:44px}
+.acc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acc button{padding:12px;text-align:left;font-weight:700;font-size:13px}
+.acc button span{display:block;color:var(--gris);font-weight:600;font-size:11.5px}
+</style>
+      <div class="panel on" id="p-inicio"><div class="fila">
+        <div class="caja musica"><div class="cov"></div><div style="flex:1">
+          <h3 id="tit">Blinding Lights</h3><p id="art">The Weeknd</p>
+          <div class="prog"><i id="barra"></i></div>
+          <div class="ctrl"><button aria-label="Anterior">⏮</button><button class="play" id="play" aria-label="Pausa">⏸</button><button aria-label="Siguiente" id="sig">⏭</button></div>
+        </div></div>
+        <div class="acc">
+          <button class="caja">Capturar área<span>Ctrl+Alt+A</span></button><button class="caja">Copiar texto<span>OCR</span></button>
+          <button class="caja">Color<span>Ctrl+Alt+C</span></button><button class="caja">Grabar<span>La ventana activa</span></button>
+          <button class="caja">Editar última<span>Flechas y texto</span></button><button class="caja">Mis capturas<span>Abrir carpeta</span></button>
+        </div>
+      </div></div>
+
+<style>
+.vacia{display:grid;place-items:center;height:250px;border:1.5px dashed #ffffff2a;border-radius:18px;color:var(--gris);text-align:center}
+.archivos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;max-height:262px;overflow:auto}
+.arch{padding:12px;text-align:center;font-size:12px;animation:pop .5s var(--spring) both}
+@keyframes pop{from{opacity:0;transform:scale(.6) translateY(-20px)}}
+.arch .mini{height:64px;border-radius:10px;margin-bottom:8px;background:#fff;display:grid;place-items:center;font:800 12px Inter;color:#fff;background-size:cover;background-position:center}
+.arch small{display:block;color:var(--gris)}
+</style>
+      <div class="panel" id="p-bandeja">
+        <div class="vacia" id="vacia"><div><b style="color:#fff;font-size:16px">La bandeja está vacía</b><br>Arrastrá archivos del escritorio (o de tu PC) hasta el notch.<br>Quedan acá a mano para arrastrarlos a otro programa.</div></div>
+        <div class="archivos" id="archivos"></div>
+      </div>
+
+<style>
+.herr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.herr button{min-height:150px}
+.herr button{padding:16px 14px;text-align:left;font-weight:700;min-height:118px;display:flex;flex-direction:column;gap:6px}
+.herr .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+.herr .ic svg,.opt svg{width:20px;height:20px}
+.herr button{transition:transform .25s var(--spring),background .2s,border-color .2s}.herr button:hover{transform:translateY(-2px)}
+.herr span{color:var(--gris);font-weight:600;font-size:12px}
+@media(max-width:640px){.herr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+      <div class="panel" id="p-herr"><div class="herr" id="herr"></div></div>
+
+<style>
+.cop{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cop button{padding:10px 14px;text-align:left;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:8px}
+.cop button span{margin-left:auto;color:var(--gris);font-size:11px}
+</style>
+      <div class="panel" id="p-copiados"><div class="cop" id="cop"></div></div>
+
+<style>
+.mascota{display:flex;gap:24px;align-items:center;padding:20px}
+.mascota svg{width:150px;flex:none}
+.mascota h3{margin:0 0 4px;font-size:20px}
+.barras{display:grid;gap:10px;margin-top:12px}
+.barras div{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;font-size:13px;color:var(--gris)}
+.barras i{height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden}.barras i b{display:block;height:100%;border-radius:4px;transition:width .6s var(--spring)}
+.mascota .btns{display:flex;gap:8px;margin-top:14px}
+.mascota .btns button{padding:8px 14px;border-radius:14px;background:#ffffff14;font-weight:700;font-size:13px}
+#ojos{transition:transform .2s}
+</style>
+      <div class="panel" id="p-bindi"><div class="caja mascota">
+        <svg viewBox="0 0 120 120" aria-label="Bindi">
+          <path d="M22 44 L30 8 L50 34Z M98 44 L90 8 L70 34Z" fill="#2e241f"/><path d="M28 38 L32 18 L44 33Z M92 38 L88 18 L76 33Z" fill="#f096a0"/>
+          <ellipse cx="60" cy="58" rx="44" ry="38" fill="#2e241f"/><path d="M52 22 Q62 36 58 60 Q48 46 52 22Z" fill="#e28c3a"/><ellipse cx="88" cy="70" rx="18" ry="18" fill="#e28c3a"/>
+          <ellipse cx="60" cy="76" rx="17" ry="13" fill="#faf6f0"/>
+          <g id="ojos"><ellipse cx="42" cy="56" rx="10" ry="11" fill="#d8c55a"/><ellipse cx="78" cy="56" rx="10" ry="11" fill="#d8c55a"/><ellipse cx="42" cy="57" rx="4" ry="8" fill="#141010"/><ellipse cx="78" cy="57" rx="4" ry="8" fill="#141010"/></g>
+          <path d="M56 70 L64 70 L60 75Z" fill="#f096a0"/>
+          <ellipse cx="60" cy="112" rx="34" ry="12" fill="#3e2f27"/>
+        </svg>
+        <div style="flex:1"><h3 id="bEstado">Bindi está durmiendo</h3><span style="color:var(--gris)">Se despierta si tu PC se calienta o cuando le das de comer.</span>
+          <div class="barras"><div>Comida<i><b id="bc" style="width:60%;background:#ff9f43"></b></i></div><div>Ánimo<i><b id="ba" style="width:80%;background:#ff7fb0"></b></i></div><div>Energía<i><b id="be" style="width:35%;background:#5fc8ff"></b></i></div></div>
+          <div class="btns"><button id="bComer">Darle de comer</button><button id="bJugar">Jugar</button><button id="bDormir">Dormir</button></div>
+        </div>
+      </div></div>
+    </div>
+
+<style>
+#drop{padding:16px 20px}
+#drop h4{margin:0 0 12px;display:flex;font-size:15px}#drop h4 span{margin-left:auto;color:var(--gris);font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.opt{padding:14px 10px;text-align:center;font-weight:700;font-size:13px;min-height:132px;transition:transform .25s var(--spring),background .2s,border-color .2s}
+.opt.sobre{background:#253150;border-color:#7fa8ff;transform:scale(1.05)}
+.opt div{width:40px;height:40px;margin:0 auto 8px;border-radius:12px;display:grid;place-items:center;background:#ffffff12}.opt span{display:block;color:var(--gris);font-weight:600;font-size:11px;margin-top:4px}
+@media(max-width:700px){.opts{grid-template-columns:repeat(3,minmax(0,1fr))}.opt{min-height:0}}
+</style>
+    <div class="capa" id="drop">
+      <h4 id="dropTit">Soltá para enviar · 1 archivo<span id="dropTam"></span></h4>
+      <div class="opts" id="opts"></div>
+    </div>
+
+<style>
+#aviso{display:flex;align-items:center;gap:16px;padding:0 24px;background-size:cover;background-position:center}
+#aviso::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000d,#0006)}
+#aviso>*{position:relative}
+#aviso small{color:#ffffffc0;font-weight:700;font-size:11.5px}#aviso h3{margin:0;font-size:19px;line-height:1.2}#aviso p{margin:0;color:#ffffffd8}
+#aviso .ctrl{margin:0 0 0 auto;align-items:center}
+#aviso .ctrl .play{background:var(--cov,#ff8a3d);color:#fff;box-shadow:0 0 22px var(--cov,#ff8a3d)}
+#aviso .ctrl button:not(.play){background:color-mix(in srgb,var(--cov,#ff8a3d) 35%,#ffffff30)}
+</style>
+    <div class="capa" id="aviso"><div><small>Reproduciendo ahora · Spotify</small><h3 id="avT"></h3><p id="avA"></p></div>
+      <div class="ctrl"><button aria-label="Anterior">⏮</button><button class="play" aria-label="Pausa">⏸</button><button aria-label="Siguiente">⏭</button></div></div>
+  </div>
+  <div class="etq">Pasá el mouse 1 segundo sobre el notch · arrastrá un archivo encima</div>
+</section>
+
+<style>
+#prueba{max-width:1240px;margin:0 auto;padding:26px 18px 40px;display:grid;grid-template-columns:1.1fr 1fr;gap:28px}
+#prueba h1{font-size:34px;line-height:1.05;margin:0 0 10px;font-weight:800}
+#prueba p{color:#c9cfdb;margin:0 0 14px;max-width:62ch}
+.acciones{display:flex;flex-wrap:wrap;gap:10px}
+.acciones button{min-height:44px;padding:10px 16px;border-radius:14px;background:#1b2a4d;border:1px solid #ffffff1a;font-weight:700}
+.acciones button:hover{background:#24376a}
+.acciones button:focus-visible,.tabs button:focus-visible{outline:2px solid #7fa8ff;outline-offset:2px}
+ul.lista{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+ul.lista li{background:#101d3a;border-radius:12px;padding:10px 14px;color:#c9cfdb}ul.lista b{color:#fff}
+.nota{font-size:13px;color:#8d99b3}
+@media(max-width:820px){#prueba{grid-template-columns:1fr}}
+</style>
+<section id="prueba">
+  <div>
+    <h1>Probá el notch antes de compilar</h1>
+    <p>Esta página imita el notch de Radar PC con las ideas del video (bandeja de archivos, herramientas para imágenes, envío al celular y una mascota) y con animaciones con rebote. Si te gusta como se siente, lo paso a la app.</p>
+    <div class="acciones">
+      <button id="aCancion">Simular canción nueva</button><button id="aChip">Mostrar a Bindi en la barra</button><button id="aAbrir">Abrir el notch</button><button id="aCerrar">Cerrar</button>
+    </div>
+    <p class="nota" style="margin-top:12px">Vista previa: las conversiones y envíos son de mentira; los archivos que soltás solo se muestran, no se suben a ningún lado.</p>
+  </div>
+  <ul class="lista">
+    <li><b>Abrir:</b> el mouse 1 segundo encima → se estira con rebote y el contenido aparece desenfocándose.</li>
+    <li><b>Soltar archivos:</b> al arrastrar algo encima, el notch se abre en el panel de destinos.</li>
+    <li><b>Bandeja:</b> los archivos quedan guardados para usarlos después.</li>
+    <li><b>Herramientas:</b> comprimir, convertir y cambiar el tamaño de imágenes, y copiar el texto de una imagen.</li>
+    <li><b>Bindi:</b> mascota que duerme, come y se preocupa si la PC se calienta.</li>
+  </ul>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const notch = $('notch');
+const capas = { chica: $('chica'), chip: $('chip'), grande: $('grande'), drop: $('drop'), aviso: $('aviso') };
+let modo = 'chica', timerAbrir = null, timerAviso = null, bandeja = [], arrastrando = [];
+
+function ver(m) {
+  modo = m;
+  notch.className = m === 'grande' ? 'abierto' : m === 'drop' ? 'drop' : m === 'aviso' ? 'aviso' : m === 'chip' ? 'chip' : '';
+  for (const k in capas) capas[k].classList.toggle('ver', k === m);
+  if (m === 'grande') moverPill();
+}
+
+// ---- abrir con el mouse después de 1 segundo (con una barrita que se llena mientras tanto)
+const carga = $('cargando');
+notch.addEventListener('mouseenter', () => {
+  if (modo !== 'chica' && modo !== 'chip') return;
+  carga.style.transition = 'width 1s linear'; carga.style.width = '100%';
+  timerAbrir = setTimeout(() => ver('grande'), 1000);
+});
+notch.addEventListener('mouseleave', () => {
+  clearTimeout(timerAbrir); carga.style.transition = 'width .2s'; carga.style.width = '0';
+  if (modo === 'grande') timerAbrir = setTimeout(() => ver('chica'), 450);
+});
+notch.addEventListener('mouseenter', () => { if (modo === 'grande') clearTimeout(timerAbrir); });
+
+// ---- solapas con píldora que se desliza y contenido que entra de costado
+const tabs = [...document.querySelectorAll('#tabs button')];
+let idx = 0;
+function moverPill() { const b = tabs[idx], p = $('pill'); p.style.left = b.offsetLeft + 'px'; p.style.width = b.offsetWidth + 'px'; notch.style.setProperty('--tc', b.style.getPropertyValue('--c')); }
+tabs.forEach((b, i) => b.addEventListener('click', () => {
+  const dir = i > idx ? 1 : -1; idx = i;
+  tabs.forEach(t => t.classList.toggle('on', t === b));
+  document.querySelectorAll('.panel').forEach(p => { const on = p.id === 'p-' + b.dataset.p; p.classList.toggle('on', on); if (on) p.style.setProperty('--dx', dir * 28 + 'px'); });
+  moverPill();
+}));
+addEventListener('resize', moverPill);
+
+const SV = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const IC = {
+  img: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  unir: '<path d="M15 2H9a2 2 0 0 0-2 2v2"/><rect x="3" y="6" width="12" height="16" rx="2"/><path d="M17 6h2a2 2 0 0 1 2 2v10"/><path d="M7 14h4M9 12v4"/>',
+  tijera: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/>',
+  firma: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  word: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13l1.5 5 2.5-4 2.5 4 1.5-5"/>',
+  comp: '<path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/>',
+  ocr: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h10M7 12h10M7 16h6"/>',
+  conv: '<path d="M21 2v6h-6M3 22v-6h6"/><path d="M20 13a8 8 0 0 1-14.6 4.5M4 11a8 8 0 0 1 14.6-4.5"/>',
+  nube: '<path d="M12 13v8M8 17l4-4 4 4"/><path d="M20.4 15.5A5 5 0 0 0 18 6h-1.3A8 8 0 1 0 4 14.3"/>',
+  red: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  cel: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  bandeja: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'
+};
+// ---- herramientas
+const HERR = [
+  ['comp', '#34c77b', 'Comprimir imagen', 'Achica fotos para mandarlas'],
+  ['ocr', '#a78bfa', 'Copiar texto', 'Lee el texto de una imagen'],
+  ['conv', '#ff6fa8', 'Convertir imagen', 'PNG, JPG o WebP'],
+  ['img', '#ff9f43', 'Cambiar tamaño', 'Ancho y alto en píxeles'],
+];
+$('herr').innerHTML = HERR.map(h => `<button class="caja"><i class="ic" style="background:${h[1]}26;color:${h[1]}">${SV(IC[h[0]])}</i>${h[2]}<span>${h[3]}</span></button>`).join('');
+$('herr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const s = b.querySelector('span'), t = s.textContent; s.textContent = 'Procesando…'; setTimeout(() => { s.textContent = '✓ Listo (simulado)'; setTimeout(() => s.textContent = t, 1600); }, 900); });
+
+// ---- copiados de ejemplo
+const COP = [['https://github.com/nenelinux/RadarPC', 'ahora'], ['Reunión mañana 10:30', '4 min'], ['ejemplo@correo.com', '12 min'], ['C:\\Users\\Usuario\\Downloads', '30 min'], ['192.168.1.100', '1 h'], ['Gracias por todo!', '2 h']];
+$('cop').innerHTML = COP.map(c => `<button class="caja">${c[0]}<span>${c[1]}</span></button>`).join('');
+
+// ---- destinos al soltar archivos
+const OPTS = [['nube', 'Compartir con código', 'Hasta 100 MB', '#3d8bff'], ['red', 'Enviar en esta red', '2 PCs cerca', '#34c77b'], ['cel', 'Mi celular', 'Por Wi-Fi', '#ff9f43'], ['bandeja', 'Guardar en la bandeja', 'Para después', '#a78bfa'], ['conv', 'Convertir imagen', 'PNG, JPG o WebP', '#ff6fa8'], ['link', 'Copiar la ruta', 'Al portapapeles', '#ff6fa8']];
+$('opts').innerHTML = OPTS.map((o, i) => `<div class="caja opt" data-i="${i}"><div style="background:${o[3]}26;color:${o[3]}">${SV(IC[o[0]])}</div>${o[1]}<span>${o[2]}</span></div>`).join('');
+const optEls = [...document.querySelectorAll('.opt')];
+
+function archivosDe(dt) {
+  if (dt && dt.files && dt.files.length) return [...dt.files].map(f => ({ n: f.name, s: tam(f.size), t: f.type.startsWith('image') ? 'img' : f.name.endsWith('.pdf') ? 'pdf' : 'doc', f }));
+  return arrastrando;
+}
+function tam(b) { return b > 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+document.querySelectorAll('.icono').forEach(ic => ic.addEventListener('dragstart', e => {
+  arrastrando = [{ n: ic.dataset.n, s: ic.dataset.s, t: ic.dataset.t }];
+  e.dataTransfer.setData('text/plain', ic.dataset.n);
+}));
+let dentroDrop = 0;
+notch.addEventListener('dragenter', e => { e.preventDefault(); dentroDrop++; if (modo !== 'drop') { $('dropTit').firstChild.textContent = 'Soltá para enviar · ' + Math.max(1, e.dataTransfer.items ? e.dataTransfer.items.length : 1) + ' archivo(s)'; ver('drop'); } });
+notch.addEventListener('dragover', e => { e.preventDefault(); const o = e.target.closest('.opt'); optEls.forEach(x => x.classList.toggle('sobre', x === o)); });
+notch.addEventListener('dragleave', () => { if (--dentroDrop <= 0) { dentroDrop = 0; optEls.forEach(x => x.classList.remove('sobre')); setTimeout(() => { if (!dentroDrop && modo === 'drop') ver('chica'); }, 120); } });
+notch.addEventListener('drop', e => {
+  e.preventDefault(); dentroDrop = 0;
+  const lista = archivosDe(e.dataTransfer), o = e.target.closest('.opt'), i = o ? +o.dataset.i : 3;
+  optEls.forEach(x => x.classList.remove('sobre'));
+  if (i === 3) { lista.forEach(a => bandeja.unshift(a)); pintarBandeja(); idx = 1; ver('grande'); tabs[1].click(); return; }
+  const span = o.querySelector('span'), t = span.textContent; span.textContent = 'Enviando…';
+  setTimeout(() => { span.textContent = '✓ Hecho (simulado)'; setTimeout(() => { span.textContent = t; ver('chica'); }, 1300); }, 900);
+});
+function pintarBandeja() {
+  $('vacia').style.display = bandeja.length ? 'none' : '';
+  $('archivos').innerHTML = bandeja.map((a, i) => `<div class="caja arch" style="animation-delay:${i * 40}ms"><div class="mini" data-k="${i}" style="${a.t === 'img' ? 'background:linear-gradient(160deg,#ffb36b,#ff5e7e 60%,#7a3cff)' : 'background:' + (a.t === 'pdf' ? '#e5484d' : '#2f6fe4')}">${a.t === 'img' ? '' : a.t.toUpperCase()}</div><span></span><small>${a.s}</small></div>`).join('');
+  [...document.querySelectorAll('.arch')].forEach((el, i) => {
+    el.querySelector('span').textContent = bandeja[i].n;
+    const f = bandeja[i].f; if (f && f.type.startsWith('image')) el.querySelector('.mini').style.backgroundImage = `url(${URL.createObjectURL(f)})`;
+  });
+}
+
+// ---- aviso de canción nueva
+const CANC = [['Blinding Lights', 'The Weeknd', 'linear-gradient(135deg,#ff9f43,#ff5e7e 55%,#7a3cff)', '#ff6a4d'], ['Levitating', 'Dua Lipa', 'linear-gradient(135deg,#55e0ff,#3d6bff 60%,#1b1f6b)', '#3d8bff'], ['Flowers', 'Miley Cyrus', 'linear-gradient(135deg,#ffe28a,#ff9fc1 60%,#c05bff)', '#ff7fb0']];
+let ci = 0;
+function cancionNueva() {
+  ci = (ci + 1) % CANC.length; const c = CANC[ci];
+  $('tit').textContent = $('avT').textContent = c[0]; $('art').textContent = $('avA').textContent = c[1];
+  document.querySelector('.musica .cov').style.background = c[2];
+  $('aviso').style.backgroundImage = c[2]; $('aviso').style.setProperty('--cov', c[3]);
+  if (modo === 'grande') return;
+  ver('aviso'); clearTimeout(timerAviso); timerAviso = setTimeout(() => ver('chica'), 5000);
+}
+$('aCancion').addEventListener('click', cancionNueva); $('sig').addEventListener('click', cancionNueva);
+$('play').addEventListener('click', e => { const b = e.currentTarget; b.textContent = b.textContent === '⏸' ? '▶' : '⏸'; });
+$('aChip').addEventListener('click', () => { ver('chip'); setTimeout(() => { if (modo === 'chip') ver('chica'); }, 4000); });
+$('aAbrir').addEventListener('click', () => ver('grande')); $('aCerrar').addEventListener('click', () => ver('chica'));
+
+// ---- Bindi
+const est = { c: 60, a: 80, e: 35 };
+function pintarBindi(txt) { $('bc').style.width = est.c + '%'; $('ba').style.width = est.a + '%'; $('be').style.width = est.e + '%'; $('bEstado').textContent = txt; }
+$('bComer').addEventListener('click', () => { est.c = Math.min(100, est.c + 25); est.a = Math.min(100, est.a + 5); pintarBindi('¡Ñam! Bindi comió'); });
+$('bJugar').addEventListener('click', () => { est.a = Math.min(100, est.a + 20); est.e = Math.max(0, est.e - 15); pintarBindi('Bindi está jugando'); });
+$('bDormir').addEventListener('click', () => { est.e = Math.min(100, est.e + 40); pintarBindi('Bindi está durmiendo'); });
+setInterval(() => { const o = $('ojos'); o.style.transform = 'scaleY(.1)'; o.style.transformOrigin = '60px 56px'; setTimeout(() => o.style.transform = '', 160); }, 3800);
+
+// ---- reloj y progreso de la canción
+function reloj() { const d = new Date(); $('hora').textContent = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); }
+reloj(); setInterval(reloj, 15000);
+let pr = 38; setInterval(() => { if ($('play').textContent === '⏸') { pr = (pr + 0.6) % 100; $('barra').style.width = pr + '%'; } }, 1000);
+}
+</script>
+</body>
+</html>
