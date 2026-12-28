@@ -23,6 +23,11 @@ Un panel translúcido (efecto acrílico/mica) que muestra en tiempo real:
 
 Se puede mostrar **siempre** o **solo al jugar**, y se adapta si una ventana lo tapa.
 
+### 🎮 Widgets separados al jugar
+Al abrir un juego en pantalla completa, el panel se puede **separar en widgets chicos e independientes** (CPU, GPU, FPS, Red, Clima y Discos) con una animación; al cerrar el juego se vuelven a unir en uno solo. Cada widget se **arrastra por separado** y recuerda su lugar, tiene **barra de historial (sparkline)** y **fondo acrílico/mica**. Es opcional (se activa en *Widget de escritorio → Al jugar*).
+
+![Widgets separados al jugar](docs/img/widgets-separados.png)
+
 ### 🔔 El notch (barra superior estilo Mac)
 Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrada puede mostrar hora, clima y temperaturas. Al abrirse tiene solapas:
 

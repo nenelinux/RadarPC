@@ -1,5 +1,188 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.96
+- Animaciones del notch mas fluidas: la curva de expansion/contraccion (Copiados, Clima, Sistema) ahora es ease-in-out (sin arranque brusco) y se limita el paso de tiempo por cuadro para que un cuadro lento no haga saltar la animacion.
+
+
+## 2.0.0-beta.95
+- Notificaciones del notch mas chicas (430x98 en vez de 490x112).
+- Autoescalado del notch un poco mas agresivo en monitores chicos (tope 42% del ancho / 55% del alto) para que no se vea tan grande.
+- Widgets separados: fondo acrilico un poco mas transparente (se ve mas el desenfoque de atras).
+
+
+## 2.0.0-beta.94
+- Widget FPS (separado): ahora muestra el numero de FPS (lo toma del historial, ya que el valor no estaba disponible en el lugar que leia).
+- Clima: arreglado definitivamente el borde. La animacion llena del todo y se redibuja el borde del panel por encima, asi el borde superior y las esquinas quedan limpias, sin hueco ni borde tapado.
+
+
+## 2.0.0-beta.93
+- Widgets separados al jugar: se agregaron widgets de FPS y Clima. CPU, GPU, FPS y Red ahora muestran una barra de historial (sparkline) que transcurre, como el widget grande. Clima muestra icono + temperatura + estado.
+- Widgets separados: ahora tienen fondo acrilico/mica (desenfoque de lo que hay detras), segun el efecto configurado en Apariencia. Cada widget captura su propio fondo.
+
+
+## 2.0.0-beta.92
+- Clima: corregido el borde superior del panel que habia quedado tapado en beta.91. Ahora el fondo animado llena casi hasta el borde pero respeta el borde/esquinas del panel.
+- Widgets separados: Abrir() mas robusto (pinta al instante, fuerza traer al frente) y registra errores para diagnosticar.
+
+
+## 2.0.0-beta.91
+- Clima (widget de escritorio): el fondo animado (sol, nubes, lluvia, estrellas) ahora llena de borde a borde dentro del panel, recortado a las esquinas redondeadas. Antes quedaba un margen interno que se veia como un borde y la animacion no se veia completa.
+
+
+## 2.0.0-beta.90
+- Widgets separados al jugar (opcional, apagado por defecto): al abrir un juego en pantalla completa, el panel se separa en widgets chicos e independientes (CPU, GPU, red, discos) con animacion; al cerrar el juego se vuelven a unir en uno. Cada widget se arrastra y recuerda su lugar. Se activa en Widget de escritorio -> Al jugar.
+
+
+## 2.0.0-beta.89
+- Widget de escritorio: autoescalado segun el monitor (ademas de la escala manual). En pantallas chicas el panel se achica solo. Se puede desactivar en Widget de escritorio -> Tamano.
+
+
+## 2.0.0-beta.88
+- Notch: nuevo autoescalado segun el monitor. En pantallas chicas o de baja resolucion (14", 1366x768, etc.) el notch se achica solo para no verse enorme, y se adapta al conectar/desconectar un monitor. En pantallas grandes no cambia. Se puede desactivar en Notch -> "Adaptar el tamano al monitor".
+
+
+## 2.0.0-beta.87
+- Portapapeles (Alt+S) tipo Ditto: ahora se puede navegar los items copiados con las flechas (arriba/abajo y tambien izquierda/derecha entre columnas) y elegir el item con Enter. Al abrir con Alt+S queda preseleccionado el primero.
+
+
+## 2.0.0-beta.86
+- Musica: si pausas una cancion, ahora se mantiene en el notch mientras el reproductor siga abierto, sin importar el tiempo (antes se ocultaba al minuto). Solo desaparece al cerrar el reproductor. Se puede volver al comportamiento anterior en Musica - Reproductor.
+
+
+## 2.0.0-beta.85
+- Arreglo: la animacion de alto del panel (abrir/cerrar juego) se veia con tirones cuando estaba activo el efecto de vidrio (acrilico/mica). Pasaba porque se recapturaba y desenfocaba la pantalla en cada cuadro. Ahora el fondo se captura una sola vez al alto final y se reusa durante la animacion, asi queda fluida.
+
+
+## 2.0.0-beta.84
+- Animaciones del widget de escritorio: ahora el panel crece/encoge de a poco cuando se abre o se cierra un juego (los items de juego aparecen/desaparecen con una animacion de alto). Al abrir la app, ademas del fundido, el panel crece suavemente. Se puede desactivar junto con "Aparecer suavemente".
+
+
+## 2.0.0-beta.83
+- Contraste automatico segun el fondo: ahora tambien oscurece/aclara las lineas de los graficos (antes solo el texto). La opcion paso a llamarse "Ajustar texto y graficos segun el fondo" (Widget de escritorio - Apariencia). Depende de la transparencia del panel: con panel opaco casi no cambia.
+
+
+## 2.0.0-beta.82
+- Barra de juego (modo notch al jugar): se elimina la fina linea clara que aparecia en el borde de arriba (la primera fila ahora queda pareja/opaca, igual que el arreglo que ya se habia hecho en el notch del escritorio). Aplica a los dos estilos de barra.
+
+
+## 2.0.0-beta.81
+- Widget de escritorio: nueva opcion "Anclar widget" (click derecho en el widget) para evitar moverlo por accidente. Anclado no se puede arrastrar; se destilda desde el mismo menu.
+
+
+## 2.0.0-beta.80
+- Arreglo: la barra de juego automatica (beta.79) podia prender/apagar muy rapido y hacer que el widget saltara entre monitores. Ahora la condicion tiene que mantenerse ~1,5 s antes de prender o apagar, y vuelve enseguida a la normalidad al dejar de jugar.
+
+
+## 2.0.0-beta.79
+- Juegos: si estas jugando y una ventana tapa el widget de escritorio en el otro monitor, la barra fina de juego aparece sola arriba del juego (y vuelve a la normalidad al destaparse). Se puede desactivar en Widget de escritorio - En juegos.
+
+
+## 2.0.0-beta.78
+- Portapapeles: al abrirlo con Alt+S, ahora ESC cierra todo el notch (antes solo cerraba la barra de busqueda).
+
+
+## 2.0.0-beta.77
+- Configuracion reordenada: nuevo apartado "Widget de escritorio" que junta sus ajustes, apariencia y metricas; el notch queda en su propio apartado; el tema (afecta a ambos), el clima y la musica quedan como estaban.
+- Panel: se quito la opcion "Mostrar encabezado con hora".
+- Widget de escritorio: sombra mas sutil y difusa (antes parecia otro panel detras).
+- Portapapeles: al pasar el mouse por una imagen copiada, ahora aparece una previsualizacion grande con boton para abrir la carpeta de destino.
+
+
+## 2.0.0-beta.76
+- Grabacion: el contador regresivo, la ventanita de control y el aviso de "grabacion guardada" ahora aparecen en el monitor donde estas grabando (antes, con varios monitores, salian en el principal).
+
+
+## 2.0.0-beta.75
+- Grabacion: la ventanita de control ahora aparece abajo al centro, es mas chica y se puede arrastrar para moverla.
+
+
+## 2.0.0-beta.74
+- Grabacion de pantalla: ahora aparece una ventanita con el tiempo, un boton "Terminar" (guarda) y "Esc para cancelar" (descarta). Esa ventanita se excluye de la captura (SetWindowDisplayAffinity), asi que no sale en el video.
+
+
+## 2.0.0-beta.73
+- Portapapeles: al elegir un archivo, la ventanita de acciones (y la vista previa) ahora se cierran al instante junto con el notch, en vez de quedar unos segundos mas.
+
+
+## 2.0.0-beta.72
+- Portapapeles: la vista previa de fotos y la ventanita de acciones de archivos ahora aparecen con un retardo de ~1.5s (no se abren de golpe al pasar el mouse).
+
+
+## 2.0.0-beta.71
+- Portapapeles: al elegir un item ahora la solapa se cierra con animacion (antes se cerraba de golpe).
+- Portapapeles: la ventanita de acciones de un archivo suma el boton "Abrir carpeta" (abre la carpeta contenedora y selecciona el archivo). Para las fotos (archivos de imagen) ahora tambien aparece, con una miniatura arriba y los botones Abrir archivo / Abrir carpeta / Copiar ruta.
+
+
+## 2.0.0-beta.70
+- Arreglo definitivo: el portapapeles abierto con Alt+S ya no se cierra solo. El cuadro de busqueda del portapapeles dejo de cerrar la solapa al perder el foco (lo que fallaba al venir del atajo global). Se cierra con Alt+S de nuevo, Esc o tocando otra solapa.
+
+
+## 2.0.0-beta.69
+- Arreglado: al abrir el portapapeles con Alt+S la solapa se cerraba sola (el cuadro de busqueda recibia un "perdio el foco" espurio al venir del atajo global). Se amplio el margen de gracia para ignorar ese rebote.
+
+
+## 2.0.0-beta.68
+- Solapa Sistema: se quitaron la luz nocturna y los controles de brillo/monitor. Queda solo el boton para cambiar el tema de Windows (claro/oscuro), prolijo bajo "Pantalla".
+
+
+## 2.0.0-beta.67
+- Luz nocturna: el boton ahora abre la pantalla de Luz nocturna de Windows (el metodo por registro no era confiable). Asi funciona en cualquier PC.
+- Brillo: nuevo selector de monitor (Todos / Monitor 1 / Monitor 2...) para ajustar el brillo de un monitor en especifico.
+
+
+## 2.0.0-beta.66
+- Solapa Sistema: nueva seccion "Pantalla" con un boton para cambiar el tema de Windows (claro/oscuro), un boton para la luz nocturna, una barra para su intensidad y una barra para el brillo del monitor.
+- Nota: el brillo funciona si el monitor soporta DDC/CI (o en portatiles por WMI); la luz nocturna se maneja por registro y puede variar segun la version de Windows.
+
+
+## 2.0.0-beta.65
+- Configuracion: las opciones del color de los botones del notch se movieron a la pagina "Notch", en una seccion propia "Colores de los botones" (antes estaban escondidas en Apariencia). Ahi se activa/desactiva el color segun el wallpaper y se elige un color fijo.
+
+
+## 2.0.0-beta.64
+- Se restaura el icono original de Radar PC (los ojitos de Bindi) para la app, el acceso directo y el instalador. El icono de la bandeja sigue siendo el velocimetro.
+
+
+## 2.0.0-beta.63
+- El cuadro de texto del CMD (solapa Sistema) ahora se tine igual que los botones (color del wallpaper o color fijo). Antes quedaba gris oscuro y desentonaba.
+
+
+## 2.0.0-beta.62
+- Configuracion: nueva opcion "Color fijo de los botones" para elegir a mano el color de los fondos de los botones del notch (con boton "Auto" para volver al color del wallpaper).
+- Icono de Radar PC ahora llena casi todo el cuadro (se veia chico en el acceso directo).
+- Icono de la bandeja (el velocimetro) un poco mas grande, parecido al de red.
+
+
+## 2.0.0-beta.61
+- Los fondos de los botones del notch ahora se tiñen con el color que resalta de tu fondo de pantalla, en todas las solapas (igual que el acento del widget de escritorio). Viene activado por defecto y se puede apagar en Configuracion -> "Botones del notch segun el fondo de pantalla".
+
+
+## 2.0.0-beta.60
+- Icono de la bandeja: ahora es un velocimetro (combina con el icono de la app) en vez de las tiles, que parecian una caja de regalo. Sigue siendo plano y se adapta al tema de Windows.
+
+
+## 2.0.0-beta.59
+- El icono de Radar PC ahora llena todo el espacio (antes se veia chico en el acceso directo por el margen). Mismo tamaño visual que el resto de los iconos, en la app, el instalador y el acceso directo.
+
+
+## 2.0.0-beta.58
+- Nuevo ícono de Radar PC: cuadrado azul con el notch arriba y las funciones del widget en tiles (reemplaza el anterior).
+- Ícono de la bandeja del sistema: versión plana y simple del mismo (el notch y 4 tiles), en blanco o negro según el tema de Windows. Se descartaron los ojitos de Bindi.
+
+
+## 2.0.0-beta.57
+- "Debajo de todo" ahora viene activado de fábrica: el widget arranca detrás de todas las ventanas (se puede desactivar en el menú de la bandeja).
+- Nuevo ícono de la bandeja del sistema: los ojitos de Bindi, planos, en blanco o negro según el tema (claro/oscuro) de Windows; se actualizan solos si cambiás el tema.
+
+
+## 2.0.0-beta.56
+- Widget de escritorio: nuevo modo "Debajo de todo" (en el menú de la bandeja). Deja el panel detrás de todas las ventanas, como un gadget de escritorio, en vez de aparecer al frente. Se puede combinar: o "Siempre encima" o "Debajo de todo".
+
+
+## 2.0.0-beta.55
+- Portapapeles: se arregló que el notch se cerrara solo al mover la rueda del mouse dentro de la solapa Copiados o al pasar por las ventanitas de vista previa y de acciones.
+
+
 ## 2.0.0-beta.54
 - Copiados: cada archivo o imagen del historial tiene un botón de Bandeja (el ícono al lado del pin) para mandarlo a la solapa Bandeja con un clic. Las carpetas no (la Bandeja guarda archivos).
 
