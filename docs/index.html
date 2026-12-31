@@ -59,7 +59,7 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 <svg class="paisaje" viewBox="0 0 1440 420" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--loma1)" d="M0 130C260 40 520 20 800 90s460 70 640 10v320H0z"/><path fill="var(--loma2)" d="M0 260C300 130 560 110 860 175s420 90 580 55v190H0z"/><path fill="var(--suelo)" d="M0 372C320 318 700 322 1000 352s320 32 440 14v54H0z"/></svg>
 <button class="notch" id="notch" aria-expanded="false" aria-label="Abrir o cerrar el notch de ejemplo"><img class="cerrado" data-img="barra" src="img/barra-gris.webp" width="460" height="70" alt=""><img class="abierto" data-img="inicio" src="img/inicio-gris.webp" width="804" height="416" alt=""></button>
 <span class="pista">Pasá el mouse por el notch</span>
-<div class="menu"><a class="marca" href="#inicio"><img src="img/icono.png" alt="">Radar PC</a><nav aria-label="Principal"><a href="#notch-solapas">Funciones</a><a href="#instalar">Instalar</a><a href="#preguntas">Preguntas</a></nav></div>
+<div class="menu"><a class="marca" href="#inicio"><img src="img/icono.png" alt="">Radar PC</a><nav aria-label="Principal"><a href="#notch-solapas">Funciones</a><a href="#instalar">Instalar</a><a href="#preguntas">Preguntas</a><a href="#bindi">Donar</a></nav></div>
 <main>
 <div>
 <h1>Mirá cómo está tu PC sin abrir nada</h1>
@@ -191,6 +191,17 @@ footer{background:var(--suelo2);padding:44px max(5vw,20px)}footer .caja{display:
 <li>Los 10 programas que más procesador y memoria usan, con opción de cerrarlos.</li>
 <li>Temas Horizonte también en el notch.</li>
 </ul></div>
+</div></section>
+<style>
+.bindi{background:var(--suelo2)}.bindi .caja{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(28px,6vw,80px);align-items:center;max-width:980px}.bindi img{width:clamp(180px,24vw,256px);border-radius:50%;box-shadow:0 0 0 8px var(--suelo),0 0 0 11px var(--boton)}.bindi p{margin-top:16px;color:var(--suave);font-size:18px}.bindi .accion{margin-top:26px}
+@media(max-width:640px){.bindi .caja{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="banda bindi" id="bindi"><div class="caja">
+<img loading="lazy" src="img/bindi.jpg" width="256" height="256" alt="Bindi, una gata carey de pecho blanco, mirando a la cámara">
+<div><h2>Gracias a Bindi, que supervisó todo</h2>
+<p>Bindi es la gata de la casa y la mascota de Radar PC. Los ojitos que parpadean en la barra de juego son los de ella, y ponen cara de preocupación cuando tu PC se calienta.</p>
+<p>Radar PC es gratis. Si te sirve, podés invitar un cafecito para que el proyecto siga.</p>
+<div class="accion"><a class="bajar" href="https://cafecito.app/nenelinux">Hacer una donación</a><small>Por Cafecito, el monto lo elegís vos</small></div></div>
 </div></section>
 <footer><div class="caja"><p>Radar PC, hecho en Argentina por Ricardo Rueda.<br>Las imágenes usan datos, canciones y archivos de ejemplo.</p><nav aria-label="Pie"><a href="https://cafecito.app/nenelinux">Invitar un café</a><a href="https://github.com/nenelinux/RadarPC">GitHub</a><a href="privacidad.html">Privacidad</a><a href="licencias.html">Licencias</a></nav></div></footer>
 <script>
