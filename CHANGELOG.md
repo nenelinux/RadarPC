@@ -1,5 +1,23 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.144
+- Inicio: el lapiz para editar queda al lado del alfiler, y Bindi se sienta a su izquierda.
+
+
+## 2.0.0-beta.143
+- Los temas Horizonte vuelven a verse como antes: el paisaje ya no cambia con la hora ni con la musica. En el tema Negro clasico el color de la musica sigue, y el fondo segun la hora queda apagado (se prende en Configuracion > Notch).
+- Recortador de video: boton "Copiar video" (Ctrl+C) para pegarlo directo en un chat o un mail sin guardar otro archivo. Al guardar o copiar aparece un aviso claro con lo que paso. Tambien se puede borrar la grabacion.
+- Recortador: si no cortaste nada, la copia es inmediata y sin perder calidad, y los recortes ya no pesan mas que el original.
+- Inicio es mas alto: la musica tiene mas lugar.
+
+
+## 2.0.0-beta.142
+- Notas mas facil de entender: arriba se elige Notas, Recordatorios o Temporizador, y se ve una sola cosa por vez. Los recordatorios se crean en pasos (que, cuando y crear) y los botones dicen lo que hacen.
+- Temporizador: se puede elegir cualquier cantidad de minutos.
+- El paisaje del notch toma el color de la caratula mientras suena una cancion. Se apaga en Configuracion > Notch.
+- Inicio a tu gusto: con el lapiz de arriba elegis que bloques van, en que orden, y que botones y datos mostrar.
+
+
 ## 2.0.0-beta.141
 - Bandeja: enviar al celular con un QR. Escaneas con la camara y se abre una pagina con lo que mandaste: textos para copiar y archivos para descargar, de cualquier tamano. Va directo por el Wi-Fi, sin internet y sin instalar nada. Mientras la pagina siga abierta, lo proximo aparece solo.
 - Se puede mandar un texto, lo que tengas copiado, cualquier archivo de la Bandeja o uno soltado sobre el notch. Reemplaza a Compartir por Wi-Fi.

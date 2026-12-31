@@ -6,21 +6,64 @@ using System.Drawing.Drawing2D;
 using System.Linq;
 
 public partial class NotchEscritorio {
+    // ---- Inicio a gusto: qué bloques van, en qué orden, y qué herramientas y datos muestran
+    static readonly string[] BLOQUES = { "buscador", "musica", "resumen", "herramientas" }; bool editaInicio;
+    List<string> Csv(string k) { return cfg.S(k).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).ToList(); }
+    List<string> OrdenInicio() { var l = Csv("inicio_orden").Where(z => BLOQUES.Contains(z)).Distinct().ToList(); foreach (var b in BLOQUES) if (!l.Contains(b)) l.Add(b); return l; }
+    void Alternar(string k, string v) { var l = Csv(k); if (!l.Remove(v)) l.Add(v); cfg.SetVarios(new Dictionary<string, object> { { k, string.Join(",", l.ToArray()) } }); Pintar(); }
+    bool AccionInicio(string a) {
+        if (a == "ini_editar") { editaInicio = !editaInicio; Pintar(); }
+        else if (a == "ini_original") cfg.SetVarios(new Dictionary<string, object> { { "inicio_orden", "" }, { "inicio_ocultos", "" }, { "inicio_tools_no", "" }, { "inicio_datos_no", "" } });
+        else if (a.StartsWith("ini_ver:")) Alternar("inicio_ocultos", a.Substring(8)); else if (a.StartsWith("ini_tool:")) Alternar("inicio_tools_no", a.Substring(9)); else if (a.StartsWith("ini_dato:")) Alternar("inicio_datos_no", a.Substring(9));
+        else if (a.StartsWith("ini_sube:") || a.StartsWith("ini_baja:")) { var l = OrdenInicio(); int i = l.IndexOf(a.Substring(9)), k = i + (a[4] == 's' ? -1 : 1); if (i >= 0 && k >= 0 && k < l.Count) { var q = l[i]; l[i] = l[k]; l[k] = q; cfg.SetVarios(new Dictionary<string, object> { { "inicio_orden", string.Join(",", l.ToArray()) } }); } }
+        else return false; Pintar(); return true;
+    }
+    void BotonEditarInicio(Graphics g, float W) {
+        var r = new RectangleF(W - OREJA - 18 - 76 - 38, 12, 34, 34); if (editaInicio) Boton(g, r, TabCol, 17); Icono(g, editaInicio ? "\uE73E" : "\uE70F", r.X + 17, r.Y + 17, 14, editaInicio ? Color.White : cGris); Zona(r, "ini_editar");
+    }
     void DibujarInicio(Graphics g, float x, float y, float w, float h) {
-        // Barra de búsqueda de archivos arriba
+        if (buscArch) { BarraBuscar(g, x, y, w); DibujarResultadosArch(g, x, y + 48, w, h - 48); return; }
+        if (editaInicio) { DibujarEditarInicio(g, x, y, w, h); return; }
+        var no = Csv("inicio_ocultos"); var l = OrdenInicio().Where(z => !no.Contains(z) || (z == "musica" && ocrTxt != null)).ToList(); bool mu = l.Contains("musica"), re = l.Contains("resumen");
+        if (l.Count == 0) { using (var f = F(14)) TextoC(g, Idioma.T("Inicio está vacío. Tocá el lápiz de arriba para elegir qué mostrar."), f, cGris, new RectangleF(x, y, w, h)); return; }
+        // Música y resumen comparten renglón y se quedan con el alto que sobra
+        string prim = l.FirstOrDefault(z => z == "musica" || z == "resumen"); float fijo = (l.Contains("buscador") ? 40 : 0) + (l.Contains("herramientas") ? 66 : 0); int filas = l.Count - (mu && re ? 1 : 0); float libre = h - fijo - (filas - 1) * 9, yy = y;
+        foreach (var b in l) {
+            if (b == "buscador") { BarraBuscar(g, x, yy, w); yy += 49; }
+            else if (b == "herramientas") { float ht = prim == null ? Math.Min(110, libre + 66) : 66; DibujarHerramientas(g, new RectangleF(x, yy, w, ht)); yy += ht + 9; }
+            else if (b == prim) {
+                if (mu && re) { float wm = w * 0.6f, wr = w - wm - 12; bool izq = prim == "musica"; DibujarMusicaInicio(g, new RectangleF(izq ? x : x + wr + 12, yy, wm, libre)); DibujarResumen(g, new RectangleF(izq ? x + wm + 12 : x, yy, wr, libre)); }
+                else if (mu) DibujarMusicaInicio(g, new RectangleF(x, yy, w, libre)); else DibujarResumen(g, new RectangleF(x, yy, w, libre)); yy += libre + 9;
+            }
+        }
+    }
+    void DibujarEditarInicio(Graphics g, float x, float y, float w, float h) {
+        using (var f = F(17, true)) Texto(g, Idioma.T("Armá tu Inicio"), f, Color.White, x + 4, y + 3); float bx; using (var f = F(12.5f, true)) { string s = Idioma.T("Listo"); float bw = g.MeasureString(s, f).Width + 34; var rb = new RectangleF(x + w - bw, y, bw, 32); Boton(g, rb, TabCol, 16); TextoC(g, s, f, Color.White, rb); Zona(rb, "ini_editar"); bx = rb.X - 6; s = Idioma.T("Volver al original"); bw = g.MeasureString(s, f).Width + 28; rb = new RectangleF(bx - bw, y, bw, 32); Caja(g, rb, cBoton, 16); TextoC(g, s, f, Color.White, rb); Zona(rb, "ini_original"); }
+        y += 42; h -= 42; var no = Csv("inicio_ocultos"); var l = OrdenInicio(); const float rh = 37; var rl = new RectangleF(x, y, w, rh * 4 + 6); Caja(g, rl, cCaja, 18);
+        for (int i = 0; i < 4; i++) {
+            string b = l[i]; int n = Array.IndexOf(BLOQUES, b); bool on = !no.Contains(b); float yy = rl.Y + 3 + i * rh, my = yy + rh / 2; if (i > 0) Linea(g, rl.X + 16, rl.Right - 16, yy);
+            Icono(g, new[] { "\uE721", "\uE8D6", "\uE80A", "\uE7A8" }[n], rl.X + 26, my, 14, on ? TabCol : cGris); using (var f = F(13.5f, true)) TextoC(g, Idioma.T(new[] { "Buscador de archivos", "Música", "Resumen del día", "Herramientas" }[n]), f, on ? Color.White : cGris, new RectangleF(rl.X + 48, yy, 260, rh), false);
+            var ra = new RectangleF(rl.Right - 142, my - 15, 30, 30); Icono(g, "\uE70E", ra.X + 15, my, 11, i > 0 ? Color.White : Color.FromArgb(60, 150, 150, 160)); if (i > 0) Zona(ra, "ini_sube:" + b); var rb = new RectangleF(rl.Right - 110, my - 15, 30, 30); Icono(g, "\uE70D", rb.X + 15, my, 11, i < 3 ? Color.White : Color.FromArgb(60, 150, 150, 160)); if (i < 3) Zona(rb, "ini_baja:" + b);
+            var ri = new RectangleF(rl.Right - 62, my - 12, 44, 24); using (var p = Redondo(ri, 12)) using (var br = new SolidBrush(on ? TabCol : Hueco(Color.FromArgb(70, 72, 80)))) g.FillPath(br, p); g.FillEllipse(Pincel(Color.White), on ? ri.Right - 21 : ri.X + 3, ri.Y + 3, 18, 18); Zona(new RectangleF(ri.X - 6, my - 17, 56, 34), "ini_ver:" + b);
+        }
+        // Qué herramientas y qué datos
+        float yc = rl.Bottom + 12; Action<string, string, string[][], string> fila = (tit, clave, ops, zona) => {
+            var nn = Csv(clave); float cx = x + 4; using (var f = F(12.5f)) { Texto(g, Idioma.T(tit), f, cGris, cx, yc + 6); cx = x + 84; }
+            using (var f = F(12, true)) foreach (var o in ops) { bool on = !nn.Contains(o[0]); string s = Idioma.T(o[1]); float bw = g.MeasureString(s, f).Width + 20; if (cx + bw > x + w) { cx = x + 84; yc += 33; } var rb = new RectangleF(cx, yc, bw, 28); if (on) Boton(g, rb, Mezcla(TabCol, Color.Black, 0.12f), 14); else Caja(g, rb, cBoton, 14); TextoC(g, s, f, on ? Color.White : cGris, rb); Zona(rb, zona + o[0]); cx += bw + 5; } yc += 36;
+        };
+        if (!no.Contains("herramientas")) fila("Botones", "inicio_tools_no", Herr().Select(z => new[] { z[0], z[2] }).ToArray(), "ini_tool:");
+        if (!no.Contains("resumen")) fila("Resumen", "inicio_datos_no", new[] { new[] { "clima", "Clima" }, new[] { "agenda", "Agenda" }, new[] { "temp", "Temperaturas" }, new[] { "copiado", "Lo último copiado" } }, "ini_dato:");
+    }
+    void BarraBuscar(Graphics g, float x, float y, float w) {
         var rbar = new RectangleF(x, y, w, 40); Caja(g, rbar, cCaja, 12);
         if (buscArch) using (var pp = Redondo(rbar, 12)) using (var pn = new Pen(Color.FromArgb(150, ColTab["inicio"]), 1.6f)) g.DrawPath(pn, pp);
         Icono(g, "\uE721", rbar.X + 22, rbar.Y + 20, 14, buscArch ? Color.White : cGris);
         if (busqArch == "") using (var f = F(14)) TextoC(g, Idioma.T("Buscar archivos en tu PC…"), f, cGris, new RectangleF(rbar.X + 44, rbar.Y, rbar.Width - 90, 40), false);
         if (buscArch) { var rc = new RectangleF(rbar.Right - 38, rbar.Y + 8, 24, 24); Icono(g, "\uE711", rc.X + 12, rc.Y + 12, 11, cGris); Zona(rc, "arch_cerrar"); }
         Zona(rbar, "arch_abrir");
-        y += 48; h -= 48;
-        if (buscArch) { DibujarResultadosArch(g, x, y, w, h); return; }
-        const float altoTools = 66; float wm = w * 0.6f, hm = h - altoTools - 10;
-        DibujarHerramientas(g, new RectangleF(x, y + h - altoTools, w, altoTools));
-        DibujarResumen(g, new RectangleF(x + wm + 12, y, w - wm - 12, hm));
+    }
+    void DibujarMusicaInicio(Graphics g, RectangleF rm) {
         LeerAudioNotch();
-        var rm = new RectangleF(x, y, wm, hm);
         Caja(g, rm, cCaja, 18);
         var md = Media.Actual; var por = Media.Portada;
         if (ocrTxt != null && (DateTime.UtcNow - ocrHora).TotalMinutes > 5) { ocrTxt = null; ocrTrad = null; }
@@ -102,27 +145,27 @@ public partial class NotchEscritorio {
             using (var f = F(12.5f, true)) TextoC(g, a, f, Color.White, new RectangleF(tx, cy - 17, tw, 18), false);
             using (var f = F(11.5f)) TextoC(g, b, f, cGris, new RectangleF(tx, cy, tw, 17), false);
         };
-        var ic = Clima.Actual;
-        if (ic != null && hay("clima")) l.Add(new Renglon { Zona = "ir:clima", Dibujar = q => {
+        var ic = Clima.Actual; var sin = Csv("inicio_datos_no");
+        if (ic != null && hay("clima") && !sin.Contains("clima")) l.Add(new Renglon { Zona = "ir:clima", Dibujar = q => {
             float cy = q.Y + q.Height / 2; iconos.DrawWeatherIcon(g, ic.Kind, q.X + 25, cy, 27); string s = Math.Round(ic.Temp) + "°"; float tw;
             using (var f = F(20, true)) { tw = g.MeasureString(s, f).Width; Texto(g, s, f, Color.White, q.X + 44, cy - 13); }
             using (var f = F(12.5f)) TextoC(g, Idioma.T(ic.Desc), f, cGris, new RectangleF(q.X + 50 + tw, q.Y, q.Right - 14 - (q.X + 50 + tw), q.Height), false);
         } });
         string pt, pc, pz; Color pcol; Proximo(out pt, out pc, out pz, out pcol);
-        if (hay(pz)) l.Add(new Renglon { Zona = "ir:" + pz, Dibujar = q => dos(q, "\uE787", pcol, pt, pc) });
+        if (hay(pz) && !sin.Contains("agenda")) l.Add(new Renglon { Zona = "ir:" + (pz == "notas" ? "recordatorios" : pz), Dibujar = q => dos(q, "\uE787", pcol, pt, pc) });
         var d = Sensores.Ultimo; Func<string, string, string> dato = (t9, u9) => { double v9; return d != null && d.TryGetValue(t9, out v9) && v9 > 0 ? Math.Round(v9) + "°" : d != null && d.TryGetValue(u9, out v9) ? Math.Round(v9) + "%" : ""; };
         string cpu = dato("cpu_temp", "cpu_uso"), gpu = dato("gpu_temp", "gpu_uso");
-        if (hay("sistema") && cpu + gpu != "") l.Add(new Renglon { Zona = "ir:sistema", Dibujar = q => {
+        if (hay("sistema") && cpu + gpu != "" && !sin.Contains("temp")) l.Add(new Renglon { Zona = "ir:sistema", Dibujar = q => {
             Icono(g, "\uE950", q.X + 24, q.Y + q.Height / 2, 15, Color.FromArgb(76, 208, 170)); float tx = q.X + 46, mw = (q.Right - 14 - tx) / 2;
             Action<string, string, float> par = (a, b, px) => { if (b == "") return; using (var f = F(12.5f)) using (var f2 = F(12.5f, true)) { float aw = g.MeasureString(a, f).Width; Texto(g, a, f, cGris, px, q.Y + q.Height / 2 - 8); Texto(g, b, f2, b.EndsWith("°") && int.Parse(b.TrimEnd('°')) >= 85 ? Color.FromArgb(255, 90, 90) : Color.White, px + aw + 3, q.Y + q.Height / 2 - 8); } };
             par("CPU", cpu, tx); par("GPU", gpu, tx + mw);
         } });
-        if (hay("copiados")) {
+        if (hay("copiados") && !sin.Contains("copiado")) {
             ItemCopiado u = null; try { u = Portapapeles.Lista().OrderByDescending(z => z.Hora).FirstOrDefault(); } catch { }
             string s = u == null ? Idioma.T("Nada copiado todavía") : !string.IsNullOrWhiteSpace(u.Texto) ? System.Text.RegularExpressions.Regex.Replace(u.Texto.Length > 120 ? u.Texto.Substring(0, 120) : u.Texto, "\\s+", " ").Trim() : Idioma.T("Imagen");
             l.Add(new Renglon { Zona = "ir:copiados", Dibujar = q => dos(q, "\uE77F", ColTab["copiados"], s, null) });
         }
-        if (l.Count == 0) { using (var f = F(12.5f)) TextoC(g, Idioma.T("Activá solapas en Configuración para ver un resumen acá"), f, cGris, new RectangleF(r.X + 20, r.Y, r.Width - 40, r.Height), true, true); return; }
+        if (l.Count == 0) { using (var f = F(12.5f)) TextoC(g, Idioma.T("Tocá el lápiz de arriba para elegir qué mostrar acá"), f, cGris, new RectangleF(r.X + 20, r.Y, r.Width - 40, r.Height), true, true); return; }
         float rh = Math.Min(56, (r.Height - 8) / l.Count), y = r.Y + (r.Height - rh * l.Count) / 2;
         for (int i = 0; i < l.Count; i++) {
             var q = new RectangleF(r.X, y + i * rh, r.Width, rh);
@@ -147,15 +190,18 @@ public partial class NotchEscritorio {
         cuando = char.ToUpper(dia[0]) + dia.Substring(1) + (todo ? (color.R == 255 ? ", " + Idioma.T("Feriado").ToLower() : "") : ", " + mejor.ToString("H:mm"));
     }
     // ---- Herramientas en una sola fila
-    void DibujarHerramientas(Graphics g, RectangleF r) {
-        Caja(g, r, cCaja, 18);
-        var bs = new[] {
+    static string[][] Herr() {
+        return new[] {
             new[] { "area", "\uE7A8", "Área", "#3D9BFF" }, new[] { "ventana", "\uE737", "Ventana", "#2CC5B0" }, new[] { "pantalla", "\uE7F4", "Pantalla", "#8C6CFF" }, new[] { "texto", "\uE8D2", "Copiar texto", "#4CD07D" },
             new[] { "editar", "\uE70F", "Editar última", "#FF9F43" }, new[] { "carpeta", "\uE838", "Mis capturas", "#F5C542" }, new[] { "que_suena", "\uE8D6", "¿Qué suena?", "#FF6FB1" },
             Capturas.Grabando ? new[] { "grabar", "\uE71A", "Detener", "#FF4D4D" } : new[] { "grabar", "\uE7C8", "Grabar", "#FF4D4D" } };
+    }
+    void DibujarHerramientas(Graphics g, RectangleF r) {
+        Caja(g, r, cCaja, 18); var nt = Csv("inicio_tools_no"); var bs = Herr().Where(z => !nt.Contains(z[0]) || (z[0] == "grabar" && Capturas.Grabando)).ToArray();
+        if (bs.Length == 0) { using (var f = F(12.5f)) TextoC(g, Idioma.T("Tocá el lápiz de arriba para elegir qué mostrar acá"), f, cGris, r); return; }
         float cw = (r.Width - 12) / bs.Length;
         for (int i = 0; i < bs.Length; i++) {
-            var c = new RectangleF(r.X + 6 + i * cw, r.Y + 4, cw, r.Height - 8); var ac = ColorTranslator.FromHtml(bs[i][3]); float cx = c.X + cw / 2;
+            var c = new RectangleF(r.X + 6 + i * cw, r.Y + (r.Height - 58) / 2, cw, 58); var ac = ColorTranslator.FromHtml(bs[i][3]); float cx = c.X + cw / 2;
             using (var b = new SolidBrush(Color.FromArgb(38, ac))) g.FillEllipse(b, cx - 16, c.Y + 5, 32, 32);
             Icono(g, bs[i][1], cx, c.Y + 21, 15, Mezcla(ac, Color.White, 0.25f));
             using (var f = F(11.5f)) TextoC(g, Idioma.T(bs[i][2]), f, Color.White, new RectangleF(c.X, c.Y + 39, cw, 17));

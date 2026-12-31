@@ -103,7 +103,7 @@ public partial class NotchEscritorio : Form {
             bool otros = (t > 0.02f && ColorAnimOn && !modoAviso && AccentEnTransicion) || (modoAviso && avisoMusica && (DateTime.UtcNow - likeDesde).TotalMilliseconds < 520) || (pestana == "inicio" && t >= 1 && !modoAviso && (DateTime.UtcNow - likeDesde).TotalMilliseconds < 520);
             // Durante el revelado tAnim ya repinta a ritmo del refresco: no pintar también acá (evita doble trabajo).
             if (Visible && (ne || lluvia || revel || otros) && !(tAnim.Enabled && (revel || otros) && !ne && !lluvia)) Pintar();
-            else if (TicVivo()) Dibujar();
+            else if (TicMusica()) Pintar(); else if (TicVivo()) Dibujar();
         }; tColor.Start();
         // Arrastrar archivos hasta el notch abre un notch chico con lo que se puede hacer con ellos
         AllowDrop = true;
@@ -498,14 +498,14 @@ public partial class NotchEscritorio : Form {
     // Progreso 0→1 (suave) del revelado de las tarjetas del clima; 1 cuando ya terminó
     internal float ClimaAp { get { if (pestana != "clima" || climaRevDesde == DateTime.MinValue) return 1f; float s = (float)(DateTime.UtcNow - climaRevDesde).TotalSeconds; float p = Math.Max(0f, Math.Min(1f, s / ClimaRevDur)); return p * p * (3 - 2 * p); } }
     internal bool ClimaRevelando { get { return pestana == "clima" && climaRevDesde != DateTime.MinValue && (DateTime.UtcNow - climaRevDesde).TotalSeconds < ClimaRevDur + 0.05; } }
-    bool DebeSerGrande { get { return !modoAviso && (pestana == "copiados" || pestana == "sistema" || pestana == "notas" || pestana == "bandeja" || (buscando && PuedeBuscar) || buscArch); } }
+    bool DebeSerGrande { get { return !modoAviso && (pestana == "copiados" || pestana == "sistema" || pestana == "notas" || pestana == "bandeja" || pestana == "inicio" || (buscando && PuedeBuscar) || buscArch); } }
     void ActualizarGrande() { grandeObj = DebeSerGrande ? 1 : 0; climaObj = (!modoAviso && pestana == "clima") ? 1 : 0; if ((grandeK != grandeObj || climaK != climaObj) && Visible) { ultimoTick = DateTime.UtcNow; tAnim.Start(); } }
     bool PuedeBuscar { get { return pestana == "copiados"; } }
     float EHm { get {
         if (modoAviso) return avisoContador ? 112 : avisoDelay ? 120 : avisoGrab ? 122 : avisoCaptura ? 142 : avisoSaludo ? 76 : avisoMusica ? CH + AltoLetra : arrastrando ? 150 : AH;
         // Copiados crece con grandeK; Clima suma alto con climaK. Ambos animados para que la transición sea fluida.
         float hm = Monitor().Bounds.Height / esc;   // Sistema: alto suficiente para el sonido, los botones y 10 procesos, también en monitores chicos
-        float alto = pestana == "bandeja" && !buscArch ? EH + 60 : pestana == "notas" ? Math.Min(ALTO_NOTAS, hm * 0.9f) : pestana == "sistema" ? Math.Min(Math.Max(hm * 0.62f, Math.Min(hm * 0.84f, 780)), 880) : Math.Min(Monitor().Bounds.Height * 0.56f / esc, 760);
+        float alto = pestana == "inicio" && !buscArch ? Math.Min(EH + 100, hm * 0.9f) : pestana == "bandeja" && !buscArch ? EH + 60 : pestana == "notas" ? Math.Min(ALTO_NOTAS, hm * 0.9f) : pestana == "sistema" ? Math.Min(Math.Max(hm * 0.62f, Math.Min(hm * 0.84f, 780)), 880) : Math.Min(Monitor().Bounds.Height * 0.56f / esc, 760);
         float grande = (alto - EH) * SuaveIO(Math.Max(0, Math.Min(1, grandeK)));
         float extraClima = 150f * SuaveIO(Math.Max(0, Math.Min(1, climaK)));
         return EH + Math.Max(grande, extraClima);
@@ -604,9 +604,9 @@ public partial class NotchEscritorio : Form {
         Pintar();
     }
     void Accion(string a) {
-        if (a == "recordatorios") a = "notas";   // ahora van juntas en la solapa Notas
+        if (a == "recordatorios") { a = "notas"; notasVista = "rec"; if (pestana == "notas") Pintar(); }   // ahora van juntas en la solapa Notas
         if (Escribiendo && a != "nota_txt" && a != "rec_txt" && !a.StartsWith("rec_en:") && a != "nota_copiar" && a != "nota_color" && a != "cel_txt" && a != "cel_enviar") { CerrarNota(); CerrarRec(); }
-        if (AccionNotas(a) || AccionCelular(a)) return;
+        if (AccionNotas(a) || AccionCelular(a) || AccionInicio(a)) return;
         switch (a) {
             case "inicio": case "clima": case "calendario": case "recordatorios": case "notas": case "notificaciones": case "casa": case "copiados": case "bandeja": case "sistema": if (a == "copiados") copPag = 0; if (a == "casa") Casa.Actualizar(Casa.Lista.Count == 0); CambiarPestana(a); break;
             case "casa_barra": break;
@@ -1454,7 +1454,7 @@ public partial class NotchEscritorio : Form {
         superficies.Clear(); sobreFoto = false;
         if (modoAviso) { if (avisoContador) DibujarContador(g, W, H); else if (avisoDelay) DibujarAvisoDelay(g, W, H); else if (avisoGrab) DibujarAvisoGrab(g, W, H); else if (avisoCaptura) DibujarAvisoCaptura(g, W, H); else if (avisoSaludo) DibujarSaludo(g, W, H); else if (avisoMusica) { sobreFoto = true; try { DibujarAvisoMusica(g, W, H); } finally { sobreFoto = false; } } else if (arrastrando) DibujarArrastre(g, W, H); else DibujarAviso(g, W, H); return; }
         if (ColorAnimOn && TemaH == 0) DibujarColorAnim(g, W, H); else DibujarTinte(g, W, H);
-        DibujarPestanas(g, W, RectangleF.Empty);
+        DibujarPestanas(g, W, RectangleF.Empty); if (pestana == "inicio" && !buscArch) BotonEditarInicio(g, W);
         DibujarContenido(g, W, H);
         DibujarMedidor(g, W);
     }
@@ -1651,7 +1651,7 @@ public partial class NotchEscritorio : Form {
     }
     DateTime notiEntrada = DateTime.MinValue;
     void CambiarPestana(string a) {
-        if (a == pestana) return;
+        if (a == pestana) return; editaInicio = false;
         if (verProc) CerrarProcesos();
         if (a != "copiados") copSel = -1;   // limpiar la selección de teclado al salir de Copiados
         OcultarVistaPrevia();

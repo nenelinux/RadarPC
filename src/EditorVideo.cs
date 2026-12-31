@@ -79,7 +79,7 @@ public static class RecorteVideo {
 public class EditorVideo : Form {
     static readonly Color cF = Color.FromArgb(20, 21, 25), cP = Color.FromArgb(36, 37, 43), cB = Color.FromArgb(58, 60, 68), cG = Color.FromArgb(163, 170, 182), cA = Color.FromArgb(58, 124, 220);
     readonly string ruta; Reproductor rep; readonly Func<string, IFuenteVideo> abrir; double ini, fin, dur; bool armado; int arr = 0; bool ocupado, cancelar; double avance; string estado = ""; bool estadoMal; string ultimo;
-    BotonBonito bCopia, bReemp, bGif, bImg; Rectangle rVideo, rPlay, rAtras, rAdel, rPista, rEstado; System.Windows.Forms.Timer reloj;
+    BotonBonito bCop, bCopia, bReemp, bGif, bImg, bBorrar; bool copiado; Rectangle rVideo, rPlay, rAtras, rAdel, rPista, rEstado; System.Windows.Forms.Timer reloj;
 
     public static void Abrir(string ruta) {
         try { var f = new EditorVideo(ruta, null); f.Show(); f.Activate(); f.TopMost = true; f.TopMost = false; } catch (Exception e) { Log.Error("editor de video: " + e.Message); }
@@ -88,9 +88,9 @@ public class EditorVideo : Form {
         this.ruta = ruta; abrir = fuente ?? (r => new LectorMF(r)); AutoScaleMode = AutoScaleMode.None; float k = Esc();
         Text = Idioma.T("Recortar video") + " — " + Path.GetFileName(ruta); try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         BackColor = cF; ForeColor = Color.White; Font = new Font("Segoe UI", 14 * k, GraphicsUnit.Pixel); DoubleBuffered = true; KeyPreview = true; StartPosition = FormStartPosition.CenterScreen; SetStyle(ControlStyles.ResizeRedraw, true);
-        var wa = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size((int)Math.Min(1000 * k, wa.Width * 0.9), (int)Math.Min(720 * k, wa.Height * 0.88)); MinimumSize = new Size((int)Math.Min(720 * k, wa.Width), (int)Math.Min(520 * k, wa.Height));
+        var wa = Screen.FromPoint(Cursor.Position).WorkingArea; ClientSize = new Size((int)Math.Min(1000 * k, wa.Width * 0.9), (int)Math.Min(720 * k, wa.Height * 0.88)); MinimumSize = new Size((int)Math.Min(930 * k, wa.Width), (int)Math.Min(520 * k, wa.Height));
         HandleCreated += (s, e) => { try { Dwm.Estilo(Handle, true, "ninguno"); } catch { } };
-        bCopia = Boton("Guardar copia recortada", 214, true, () => GuardarCopia()); bReemp = Boton("Reemplazar original", 170, false, () => Reemplazar()); bGif = Boton("Exportar GIF", 124, false, () => ExportarGif()); bImg = Boton("Guardar imagen", 138, false, () => GuardarImagen());
+        bCop = Boton("Copiar video", 150, true, () => CopiarVideo()); bCopia = Boton("Guardar copia", 134, false, () => GuardarCopia()); bReemp = Boton("Reemplazar original", 166, false, () => Reemplazar()); bGif = Boton("Exportar GIF", 120, false, () => ExportarGif()); bImg = Boton("Guardar imagen", 134, false, () => GuardarImagen()); bBorrar = Boton("Borrar grabación", 144, false, () => BorrarGrabacion()); bBorrar.ForeColor = Color.FromArgb(255, 140, 140);
         reloj = new System.Windows.Forms.Timer { Interval = 100 }; reloj.Tick += (s, e) => Invalidate(new Rectangle(0, rVideo.Bottom, ClientSize.Width, ClientSize.Height - rVideo.Bottom)); Acomodar(); Cargar();
     }
     float Esc() { try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) return Math.Max(1f, g.DpiX / 96f); } catch { return 1f; } }
@@ -111,9 +111,9 @@ public class EditorVideo : Form {
     protected override void OnResize(EventArgs e) { base.OnResize(e); Acomodar(); }
     void Acomodar() {
         if (bCopia == null) return; float k = Esc(); int m = (int)(20 * k), W = ClientSize.Width, H = ClientSize.Height; int by = H - m - bCopia.Height, x = W - m;
-        foreach (var b in new[] { bCopia, bReemp, bGif, bImg }) { x -= b.Width; b.Location = new Point(x, by); x -= (int)(8 * k); }
-        int yT = by - (int)(140 * k); rVideo = new Rectangle(m, m, W - m * 2, Math.Max(60, yT - m - (int)(8 * k))); int c = (int)(38 * k); rAtras = new Rectangle(m, yT, c, c); rPlay = new Rectangle(rAtras.Right + 4, yT, c, c); rAdel = new Rectangle(rPlay.Right + 4, yT, c, c);
-        rPista = new Rectangle(m + (int)(10 * k), yT + (int)(58 * k), W - m * 2 - (int)(20 * k), (int)(8 * k)); rEstado = new Rectangle(m, yT + (int)(84 * k), W - m * 2, (int)(48 * k)); Invalidate();
+        foreach (var b in new[] { bCop, bCopia, bReemp, bGif, bImg }) { x -= b.Width; b.Location = new Point(x, by); x -= (int)(8 * k); } bBorrar.Location = new Point(m, by);
+        int yT = by - (int)(152 * k); rVideo = new Rectangle(m, m, W - m * 2, Math.Max(60, yT - m - (int)(8 * k))); int c = (int)(38 * k); rAtras = new Rectangle(m, yT, c, c); rPlay = new Rectangle(rAtras.Right + 4, yT, c, c); rAdel = new Rectangle(rPlay.Right + 4, yT, c, c);
+        rPista = new Rectangle(m + (int)(10 * k), yT + (int)(58 * k), W - m * 2 - (int)(20 * k), (int)(8 * k)); rEstado = new Rectangle(m, yT + (int)(84 * k), W - m * 2, (int)(60 * k)); Invalidate();
     }
     static string Hora(double s) { if (s < 0) s = 0; int d = (int)Math.Round(s * 100); return (d / 6000) + ":" + (d / 100 % 60).ToString("00") + "." + (d % 100).ToString("00"); }
     float XDe(double s) { return dur > 0 ? rPista.X + (float)(rPista.Width * Math.Max(0, Math.Min(1, s / dur))) : rPista.X; }
@@ -141,8 +141,13 @@ public class EditorVideo : Form {
         // Datos y estado
         float y = rEstado.Y; Dato(g, Idioma.T("Empieza"), Hora(ini), rEstado.X, y, 0); Dato(g, Idioma.T("Queda"), Hora(fin - ini), ClientSize.Width / 2f, y, 1); Dato(g, Idioma.T("Termina"), Hora(fin), rEstado.Right, y, 2);
         if (ocupado) { var rb = new RectangleF(rEstado.X, y + 32 * k, rEstado.Width - 170 * k, 6 * k); using (var p = Red(rb, 3 * k)) using (var c = new SolidBrush(cB)) g.FillPath(c, p); using (var c = new SolidBrush(Color.FromArgb(76, 208, 170))) using (var p = Red(new RectangleF(rb.X, rb.Y, Math.Max(6 * k, (float)(rb.Width * avance)), rb.Height), 3 * k)) g.FillPath(c, p); using (var c = new SolidBrush(cG)) g.DrawString((int)(avance * 100) + "%, " + Idioma.T("Esc para cancelar"), Font, c, rb.Right + 10 * k, y + 25 * k); }
-        else if (estado != "") using (var c = new SolidBrush(estadoMal ? Color.FromArgb(255, 130, 130) : Color.FromArgb(120, 220, 170))) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisPath, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString(estado, Font, c, new RectangleF(rEstado.X, y + 26 * k, rEstado.Width, 22 * k), sf);
+        else if (estado != "") {   // el resultado se ve de lejos: una franja de color con lo que pasó y, si hay archivo, cómo encontrarlo
+            Color ce = estadoMal ? Color.FromArgb(214, 84, 84) : Color.FromArgb(46, 160, 112); var rf = Franja(k); using (var p = Red(rf, 10 * k)) using (var c = new SolidBrush(Color.FromArgb(70, ce))) g.FillPath(c, p);
+            float der = rf.Right - 14 * k; if (!estadoMal && ultimo != null && !copiado) { string v = Idioma.T("Ver en la carpeta"); using (var fu = new Font(Font, FontStyle.Underline)) { float vw = g.MeasureString(v, fu).Width; g.DrawString(v, fu, Brushes.White, der - vw, rf.Y + 6 * k); der -= vw + 12 * k; } }
+            using (var fn = new Font("Segoe UI Semibold", 14 * k, GraphicsUnit.Pixel)) using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap }) g.DrawString((estadoMal ? "" : "\u2713  ") + estado, fn, Brushes.White, new RectangleF(rf.X + 14 * k, rf.Y + 6 * k, der - rf.X - 14 * k, 22 * k), sf);
+        }
     }
+    RectangleF Franja(float k) { return new RectangleF(rEstado.X, rEstado.Y + 26 * k, rEstado.Width, 32 * k); }
     void Dato(Graphics g, string a, string b, float x, float y, int al) {
         using (var fn = new Font("Segoe UI Semibold", 14.5f * Esc(), GraphicsUnit.Pixel)) using (var c = new SolidBrush(cG)) { float wa = g.MeasureString(a, Font).Width + 5 * Esc(), wb = g.MeasureString(b, fn).Width, x0 = al == 0 ? x : al == 1 ? x - (wa + wb) / 2 : x - wa - wb; g.DrawString(a, Font, c, x0, y); g.DrawString(b, fn, Brushes.White, x0 + wa, y); }
     }
@@ -157,7 +162,7 @@ public class EditorVideo : Form {
     }
     protected override void OnMouseMove(MouseEventArgs e) {
         base.OnMouseMove(e); if (arr > 0) { Mover(e.X); return; } float k = Esc(); bool pista = armado && e.Y > rPista.Y - 20 * k && e.Y < rPista.Bottom + 20 * k;
-        Cursor = pista && (Math.Abs(e.X - XDe(ini)) <= 12 * k || Math.Abs(e.X - XDe(fin)) <= 12 * k) ? Cursors.SizeWE : pista || rPlay.Contains(e.Location) || rAtras.Contains(e.Location) || rAdel.Contains(e.Location) ? Cursors.Hand : Cursors.Default;
+        Cursor = pista && (Math.Abs(e.X - XDe(ini)) <= 12 * k || Math.Abs(e.X - XDe(fin)) <= 12 * k) ? Cursors.SizeWE : pista || (armado && !ocupado && !estadoMal && !copiado && ultimo != null && estado != "" && Franja(k).Contains(e.Location)) || rPlay.Contains(e.Location) || rAtras.Contains(e.Location) || rAdel.Contains(e.Location) ? Cursors.Hand : Cursors.Default;
     }
     protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); arr = 0; }
     void Mover(int x) {
@@ -168,6 +173,7 @@ public class EditorVideo : Form {
     void Paso(int n) { rep.Pausar(); rep.Ir(Math.Max(0, Math.Min(dur - 0.5 / rep.Fps, rep.Pos + n / rep.Fps))); }
     protected override bool ProcessCmdKey(ref Message m, Keys t) {
         if (t == Keys.Escape) { if (ocupado) cancelar = true; else Close(); return true; } if (!armado || ocupado) return base.ProcessCmdKey(ref m, t);
+        if (t == (Keys.Control | Keys.C)) { CopiarVideo(); return true; } if (t == (Keys.Control | Keys.S)) { GuardarCopia(); return true; }
         if (t == Keys.Space) { Alternar(); return true; } if (t == Keys.Left) { Paso(-1); return true; } if (t == Keys.Right) { Paso(1); return true; }
         if (t == Keys.I) { ini = Math.Min(rep.Pos, fin - 0.2); if (ini < 0) ini = 0; Invalidate(); return true; } if (t == Keys.O) { fin = Math.Max(Math.Min(dur, rep.Pos + 1 / rep.Fps), ini + 0.2); if (fin > dur) fin = dur; Invalidate(); return true; }
         return base.ProcessCmdKey(ref m, t);
@@ -185,12 +191,39 @@ public class EditorVideo : Form {
             try { BeginInvoke((Action)(() => { ocupado = false; Botones(true); if (err != null) Decir(Idioma.T("No se pudo guardar") + ": " + err, true); else if (!ok) Decir(Idioma.T("Cancelado"), false); alFinal(ok); Invalidate(); })); } catch { }
         }); h.IsBackground = true; h.SetApartmentState(ApartmentState.MTA); h.Start();
     }
-    void Botones(bool v) { foreach (var b in new[] { bCopia, bReemp, bGif, bImg }) b.Enabled = v; }
-    void Listo(string s) { ultimo = s; Decir(Idioma.T("Guardado") + ": " + s, false); }
+    void Botones(bool v) { foreach (var b in new[] { bCop, bCopia, bReemp, bGif, bImg, bBorrar }) b.Enabled = v; }
+    void Listo(string s) { ultimo = s; copiado = false; Decir(Idioma.T("Guardado") + ": " + Path.GetFileName(s), false); }
     void Recortar(string salida, Action<bool> fin2) { double a = ini, b = fin >= dur ? dur + 1 : fin; Trabajo(salida, av => RecorteVideo.Mp4(() => abrir(ruta), (an, al, fps) => new EscritorMF(salida, an, al, fps), salida, a, b, av), fin2); }
-    void GuardarCopia() { string s = Libre(Idioma.T("recortado"), ".mp4"); Recortar(s, ok => { if (ok) Listo(s); }); }
+    bool Entero { get { return ini <= 0.01 && fin >= dur - 0.01; } }
+    // Sin nada que cortar se copia el archivo tal cual: es inmediato y no pierde calidad
+    void Hacer(string salida, Action<bool> fin2) { if (Entero) Trabajo(salida, av => File.Copy(ruta, salida, true), fin2); else Recortar(salida, fin2); }
+    void GuardarCopia() { string s = Libre(Idioma.T(Entero ? "copia" : "recortado"), ".mp4"); Hacer(s, ok => { if (ok) Listo(s); }); }
+    static string CarpetaTemp() {
+        string d = Path.Combine(Path.GetTempPath(), "Radar PC videos"); Directory.CreateDirectory(d);
+        foreach (var f in Directory.GetFiles(d, "*.mp4")) try { if ((DateTime.Now - File.GetLastWriteTime(f)).TotalDays > 2) File.Delete(f); } catch { }   // lo copiado hace días ya no hace falta
+        return d;
+    }
+    // Deja el tramo elegido listo para pegar (WhatsApp, un chat, un mail, una carpeta) sin guardar otro archivo en Videos
+    void CopiarVideo() {
+        string n = Path.GetFileNameWithoutExtension(ruta), d; try { d = CarpetaTemp(); } catch (Exception ex) { Decir(Idioma.T("No se pudo copiar") + ": " + ex.Message, true); return; }
+        string s = Path.Combine(d, n + ".mp4"); for (int i = 2; File.Exists(s); i++) s = Path.Combine(d, n + " " + i + ".mp4");
+        Hacer(s, ok => {
+            if (!ok) return; try { File.SetLastWriteTime(s, DateTime.Now); } catch { }
+            string er = null; for (int i = 0; i < 6; i++) try { var c = new System.Collections.Specialized.StringCollection(); c.Add(s); Clipboard.SetFileDropList(c); er = null; break; } catch (Exception ex) { er = ex.Message; Thread.Sleep(80); }   // otro programa puede tener ocupado el portapapeles un instante
+            if (er != null) { Log.Error("copiar video: " + er); Decir(Idioma.T("No se pudo copiar") + ": " + er, true); return; }
+            ultimo = s; copiado = true; Decir(Idioma.T("Copiado. Pegalo donde quieras con Ctrl + V"), false);
+        });
+    }
+    // A la papelera, por si después hace falta
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)] struct OPER { public IntPtr hwnd; public uint func; public string de, a; public ushort flags; public bool anulada; public IntPtr mapa; public string titulo; }
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern int SHFileOperation(ref OPER o);
+    void BorrarGrabacion() {
+        if (MessageBox.Show(this, Idioma.T("¿Mandar esta grabación a la papelera? Lo que ya copiaste se puede seguir pegando."), "Radar PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        rep.Dispose(); rep = null; armado = false; int r = -1; try { var o = new OPER { hwnd = Handle, func = 3, de = ruta + "\0\0", flags = 0x40 | 0x10 | 0x4 | 0x400 }; r = SHFileOperation(ref o); } catch (Exception ex) { Log.Error("borrar grabación: " + ex.Message); }
+        if (r == 0 && !File.Exists(ruta)) { Close(); return; } dur = 0; HandleCreated -= Primera; Cargar(); Decir(Idioma.T("No se pudo borrar la grabación"), true);
+    }
     void Reemplazar() {
-        if (ini <= 0.01 && fin >= dur - 0.01) { Decir(Idioma.T("Mové las manijas para elegir qué parte queda"), true); return; }
+        if (Entero) { Decir(Idioma.T("Mové las manijas para elegir qué parte queda"), true); return; }
         if (MessageBox.Show(this, Idioma.T("¿Reemplazar el video original por la parte elegida? Lo que quede afuera se pierde."), "Radar PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
         string tmp = Libre("tmp", ".mp4"); Recortar(tmp, ok => {
             if (!ok) return; rep.Dispose(); armado = false; dur = 0; string err = null; string viejo = tmp + ".viejo";   // primero se suelta el archivo; el original se borra recién cuando el nuevo ya está en su lugar
@@ -203,5 +236,5 @@ public class EditorVideo : Form {
         string s = Libre(Idioma.T("recortado"), ".gif"); double a = ini, b = fin >= dur ? dur + 1 : fin; Trabajo(s, av => RecorteVideo.Gif(() => abrir(ruta), s, a, b, 720, 12.5, av), ok => { if (ok) Listo(s); });
     }
     void GuardarImagen() { try { rep.Pausar(); string s = Libre(Hora(rep.Pos).Replace(':', '.'), ".png"); rep.Con(b => b.Save(s, ImageFormat.Png)); Listo(s); } catch (Exception ex) { Decir(Idioma.T("No se pudo guardar") + ": " + ex.Message, true); } }
-    protected override void OnMouseClick(MouseEventArgs e) { base.OnMouseClick(e); if (armado && !ocupado && !estadoMal && ultimo != null && estado != "" && e.Y > rEstado.Y + 22 * Esc() && e.Y < rEstado.Bottom) try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + ultimo + "\""); } catch { } }
+    protected override void OnMouseClick(MouseEventArgs e) { base.OnMouseClick(e); if (armado && !ocupado && !estadoMal && !copiado && ultimo != null && estado != "" && Franja(Esc()).Contains(e.Location)) try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + ultimo + "\""); } catch { } }
 }

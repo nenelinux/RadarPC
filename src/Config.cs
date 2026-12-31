@@ -33,7 +33,7 @@ public class Config {
         d["unidad_red"] = "Mbps";
         d["tema"] = "oscuro";
         d["sombra"] = true;
-        d["modo_notch"] = false; d["estilo_notch_juego"] = "tira"; d["notch_estilo"] = "notch"; d["notch_tema"] = "clasico"; d["notch_vivo"] = true; d["notch_rueda"] = true; d["notch_bindi"] = "aveces";
+        d["modo_notch"] = false; d["estilo_notch_juego"] = "tira"; d["notch_estilo"] = "notch"; d["notch_tema"] = "clasico"; d["notch_cielo"] = false; d["notch_rueda"] = true; d["notch_color_musica"] = true; d["notch_bindi"] = "aveces";
         d["opacidad_notch"] = 0.53;
         d["efecto_panel"] = "acrilico";
         d["nivel_desenfoque"] = 4;

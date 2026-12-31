@@ -1,4 +1,4 @@
-// Radar PC — el notch vivo: el cielo sigue la hora y el clima, y Bindi aparece de vez en cuando.
+// Radar PC — el notch vivo: Bindi aparece de vez en cuando y, en el tema clásico, el fondo toma el color de la música o (si se prende) de la hora. Los temas Horizonte no se tocan.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -8,7 +8,7 @@ using System.Windows.Forms;
 public partial class NotchEscritorio {
     static DateTime? relojPrueba;   // solo para pruebas
     static DateTime Reloj { get { return relojPrueba ?? DateTime.Now; } }
-    bool VivoOn { get { return !cfg.Has("notch_vivo") || cfg.B("notch_vivo"); } }
+    bool VivoOn { get { return TemaH == 0 && cfg.Has("notch_cielo") && cfg.B("notch_cielo"); } }
     // ---- Cielo
     sealed class CieloVivo { public Color Arriba, Abajo, Luz; public float Noche, Sol; public bool Nublado, Lluvia; public string Clave; }
     CieloVivo cielo; DateTime cieloLeido = DateTime.MinValue; int cieloTema = -1; string cieloClima;
@@ -27,16 +27,10 @@ public partial class NotchEscritorio {
         if (c.Nublado) { Color gr = Color.FromArgb(104, 114, 132); ar = Mezcla(ar, gr, 0.55f); ab = Mezcla(ab, gr, 0.5f); }
         c.Luz = Mezcla(Mezcla(Mezcla(Color.FromArgb(170, 190, 240), Color.FromArgb(255, 226, 150), dia), Color.FromArgb(255, 186, 140), alba), Color.FromArgb(255, 150, 70), ocaso);
         c.Sol = dia > 0.5f || alba > 0.3f || ocaso > 0.3f ? (h - sal) / Math.Max(1, pue - sal) : ((h - pue + 24) % 24) / Math.Max(1, 24 - pue + sal); c.Sol = Math.Max(0.02f, Math.Min(0.98f, c.Sol));
-        if (TemaH == 0) { c.Arriba = ar; c.Abajo = ab; }
-        else {
-            int to = TemaH - 1; Color b0 = DashPanel.ColorNotch(to, 0), b1 = DashPanel.ColorNotch(to, 1);
-            if (to == 0) { ar = Mezcla(ar, Color.White, 0.35f); ab = Mezcla(ab, Color.White, 0.35f); }
-            float k0 = to == 0 ? 0.30f : to == 1 ? 0.42f : 0.30f, k1 = to == 0 ? 0.36f : to == 1 ? 0.46f : 0.36f; c.Arriba = Mezcla(b0, ar, k0); c.Abajo = Mezcla(b1, ab, k1);
-        }
+        c.Arriba = ar; c.Abajo = ab;
         c.Clave = TemaH + "|" + (int)(h * 12) + "|" + kind; cielo = c; return c;
     }
-    Color CieloColor(int i) { if (!VivoOn) return DashPanel.ColorNotch(TemaH - 1, i); var c = Cielo(); return i == 0 ? c.Arriba : c.Abajo; }
-    string ClaveCielo { get { return VivoOn ? Cielo().Clave : ""; } }
+        string ClaveCielo { get { return TemaH == 0 ? (VivoOn ? Cielo().Clave : "") + (musK > 0.02f ? "|" + (int)(musK * 12) + "|" + MusColor.ToArgb() : "") : ""; } }
     void Halo(Graphics g, float cx, float cy, float rx, float ry, Color c, int a) {
         using (var gp = new GraphicsPath()) { gp.AddEllipse(cx - rx, cy - ry, rx * 2, ry * 2); using (var pb = new PathGradientBrush(gp) { CenterColor = Color.FromArgb(a, c), SurroundColors = new[] { Color.FromArgb(0, c) } }) g.FillPath(pb, gp); }
     }
@@ -49,17 +43,42 @@ public partial class NotchEscritorio {
     }
     // Lo que va entre el cielo y las lomas (se dibuja una sola vez y queda guardado con el cuerpo del notch)
     void CieloVivoFondo(Graphics g, GraphicsPath forma, float W, float H) {
-        if (!VivoOn || SoloCaratula) return; bool grande = H > 100; if (TemaH == 0 && !grande) return;   // la barra clásica sigue siendo negra
-        var c = Cielo(); var st = g.Save(); g.SetClip(forma, CombineMode.Intersect); SinAclarar(g); if (TemaH == 0) g.CompositingQuality = CompositingQuality.HighSpeed;
-        float x0 = OREJA, w = W - OREJA * 2;
-        if (TemaH == 0) {
-            // Clásico: sigue negro, con el color de la hora apenas arriba y en el horizonte
-            var r1 = new RectangleF(x0, 0, w, 62); using (var b = new LinearGradientBrush(new RectangleF(x0, -1, w, 64), Color.FromArgb(70, c.Arriba), Color.FromArgb(0, c.Arriba), 90f)) g.FillRectangle(b, r1);
-            float hb = Math.Min(150, H * 0.34f); using (var b = new LinearGradientBrush(new RectangleF(x0, H - hb - 1, w, hb + 2), Color.FromArgb(0, c.Abajo), Color.FromArgb(84, c.Abajo), 90f)) g.FillRectangle(b, x0, H - hb, w, hb);
-            Halo(g, x0 + w * c.Sol, H, 210, 90, c.Luz, 70);
-        } else Halo(g, x0 + w * c.Sol, H * 0.66f, grande ? 260 : 90, grande ? Math.Min(190, H * 0.4f) : 26, c.Luz, TemaH == 1 ? 80 : c.Nublado ? 26 : 66);
-        if (TemaH != 1 && c.Noche > 0.25f && !c.Nublado) Estrellas(g, new RectangleF(x0 + 4, 3, w - 8, grande ? (TemaH == 0 ? 52 : H * 0.6f) : H - 6), grande ? (TemaH == 0 ? 46 : 110) : 22, Math.Min(1, c.Noche), true);
+        float mk = Tramo(musK, 0, 1); if (TemaH != 0 || SoloCaratula || H <= 100 || (!VivoOn && mk < 0.02f)) return;   // la barra chica sigue siendo negra
+        var c = VivoOn ? Cielo() : null; Color ar = c != null ? ConMusica(c.Arriba, 0) : MusColor, ab = c != null ? ConMusica(c.Abajo, 1) : MusColor; int a1 = (int)(c != null ? 70 + 26 * mk : 96 * mk), a2 = (int)(c != null ? 84 + 36 * mk : 120 * mk);
+        var st = g.Save(); g.SetClip(forma, CombineMode.Intersect); g.CompositingQuality = CompositingQuality.HighSpeed; float x0 = OREJA, w = W - OREJA * 2, hb = Math.Min(150, H * 0.34f);
+        using (var b = new LinearGradientBrush(new RectangleF(x0, -1, w, 64), Color.FromArgb(a1, ar), Color.FromArgb(0, ar), 90f)) g.FillRectangle(b, x0, 0, w, 62);
+        using (var b = new LinearGradientBrush(new RectangleF(x0, H - hb - 1, w, hb + 2), Color.FromArgb(0, ab), Color.FromArgb(a2, ab), 90f)) g.FillRectangle(b, x0, H - hb, w, hb);
+        if (c != null) { Halo(g, x0 + w * c.Sol, H, 210, 90, ConMusica(c.Luz, 1), 70); if (c.Noche > 0.25f && !c.Nublado) Estrellas(g, new RectangleF(x0 + 4, 3, w - 8, 52), 46, Math.Min(1, c.Noche), true); }
         g.Restore(st);
+    }
+
+    // ---- El color de la carátula que suena tiñe el cielo del notch
+    Bitmap musDe; Color musCol = Color.Empty, musAntes = Color.Empty; float musK; DateTime musTic = DateTime.MinValue;
+    bool MusicaOn { get { return !cfg.Has("notch_color_musica") || cfg.B("notch_color_musica"); } }
+    static Color ColorCaratula(Bitmap b) {
+        try {
+            var pesos = new double[12]; var sr = new double[12]; var sg = new double[12]; var sb = new double[12]; double tot = 0; int an, al; lock (b) { an = b.Width; al = b.Height; }
+            using (var m = new Bitmap(28, 28)) {
+                using (var g = Graphics.FromImage(m)) { g.InterpolationMode = InterpolationMode.HighQualityBilinear; lock (b) g.DrawImage(b, new Rectangle(0, 0, 28, 28), 0, 0, an, al, GraphicsUnit.Pixel); }
+                for (int y = 0; y < 28; y++) for (int x = 0; x < 28; x++) { var c = m.GetPixel(x, y); double v = Math.Max(c.R, Math.Max(c.G, c.B)) / 255.0, s = c.GetSaturation() * v, p = s * s * (0.3 + v); if (v < 0.12 || s < 0.10) continue; int h = (int)(c.GetHue() / 30) % 12; pesos[h] += p; sr[h] += c.R * p; sg[h] += c.G * p; sb[h] += c.B * p; tot += p; }
+            }
+            if (tot < 4) return Color.Empty;   // carátula en blanco y negro: queda el cielo de la hora
+            int k = 0; for (int i = 1; i < 12; i++) if (pesos[i] > pesos[k]) k = i; double r9 = sr[k] / pesos[k], g9 = sg[k] / pesos[k], b9 = sb[k] / pesos[k], mx = Math.Max(r9, Math.Max(g9, b9)), f = mx > 0 ? 205 / mx : 1;
+            return Color.FromArgb((int)Math.Min(255, r9 * f), (int)Math.Min(255, g9 * f), (int)Math.Min(255, b9 * f));
+        } catch { return Color.Empty; }
+    }
+    // Pasa de un color a otro en un segundo. Devuelve si hay que repintar
+    bool TicMusica() {
+        var n = DateTime.UtcNow; float dt = (float)Math.Min(0.2, (n - musTic).TotalSeconds); musTic = n; var md = Media.Actual; var por = MusicaOn && TemaH == 0 && md != null && md.Sonando ? Media.Portada : null;
+        if (por != null && por != musDe) { musDe = por; var c = ColorCaratula(por); musAntes = musK > 0.05f && !musCol.IsEmpty ? Mezcla(musAntes.IsEmpty ? musCol : musAntes, musCol, musPaso) : Color.Empty; musCol = c; musPaso = musAntes.IsEmpty ? 1 : 0; }
+        float obj = por != null && !musCol.IsEmpty ? 1 : 0, k0 = musK, p0 = musPaso; musK = obj > musK ? Math.Min(obj, musK + dt) : Math.Max(obj, musK - dt); musPaso = Math.Min(1, musPaso + dt);
+        if (musK == k0 && musPaso == p0) return false; int cl = (int)(musK * 12) * 100 + (int)(musPaso * 12); if (cl == musClave) return false; musClave = cl; return Visible && !modoAviso && (t >= 1 ? tabK >= 1 && !tAnim.Enabled : false);
+    }
+    float musPaso = 1; int musClave;
+    Color MusColor { get { return musAntes.IsEmpty ? musCol : musCol.IsEmpty ? musAntes : Mezcla(musAntes, musCol, musPaso); } }
+    Color ConMusica(Color c, int cual) {
+        if (musK < 0.02f || MusColor.IsEmpty) return c; Color m = MusColor; float k = Tramo(musK, 0, 1);
+        return Mezcla(c, m, k * 0.92f);
     }
 
     // ---- Lluvia: solo en la franja de arriba, sobre el cuadro ya dibujado, para no repintar todo el notch
@@ -79,7 +98,7 @@ public partial class NotchEscritorio {
     bool bindiViene, bindiAbierto; DateTime bindiDesde, bindiMimo = DateTime.MinValue, bindiProx = DateTime.MinValue, bindiVista = DateTime.MinValue; string vivoFirma = "";
     bool BindiDuerme { get { int h = Reloj.Hour; return (h >= 23 || h < 7) && (DateTime.UtcNow - bindiMimo).TotalSeconds > 5; } }
     bool BindiEsta { get { return bindiViene && bindiAbierto && DateTime.UtcNow >= bindiDesde && !modoAviso; } }
-    RectangleF BindiRect(float W) { return new RectangleF(W - OREJA - 18 - 76 - 58, 9, 42, 42); }
+    RectangleF BindiRect(float W) { return new RectangleF(W - OREJA - 18 - 76 - 38 - 54, 9, 42, 42); }
     float BindiSube { get { float k = Math.Max(0, Math.Min(1, (float)(DateTime.UtcNow - bindiDesde).TotalSeconds / 0.45f)) - 1; return 1 + 2.2f * k * k * k + 1.2f * k * k; } }   // se pasa apenas y vuelve
     float BindiParpado() {
         if (BindiDuerme) return 1; double m = (DateTime.UtcNow - bindiMimo).TotalSeconds; if (m > 0.15 && m < 1.6) return 1;

@@ -112,7 +112,7 @@ public class EscritorMF : IDisposable {
         an = ancho & ~1; al = alto & ~1; fps = Math.Max(1, (int)Math.Round(cuadros)); MF.Ver(MF.MFStartup(0x20070, 0), "Media Foundation"); abierto = true;
         try {
             MF.IMFAttributes at; MF.MFCreateAttributes(out at, 1); at.SetUINT32(ref MF.HW, 1); MF.Ver(MF.MFCreateSinkWriterFromURL(ruta, IntPtr.Zero, at, out w), "No se pudo crear el video"); MF.Soltar(at);
-            var sal = Tipo(MF.H264); sal.SetUINT32(ref MF.TASA, Math.Max(5000000, Math.Min(24000000, an * al * 5))); MF.Ver(w.AddStream(sal, out idx), "Formato de salida"); MF.Soltar(sal);
+            var sal = Tipo(MF.H264); sal.SetUINT32(ref MF.TASA, Math.Max(4000000, Math.Min(16000000, an * al * 4))); MF.Ver(w.AddStream(sal, out idx), "Formato de salida"); MF.Soltar(sal);
             var ent = Tipo(MF.RGB32); MF.Ver(w.SetInputMediaType(idx, ent, IntPtr.Zero), "Formato de entrada"); MF.Soltar(ent); MF.Ver(w.BeginWriting(), "No se pudo empezar a guardar");
         } catch { Dispose(); throw; }
     }
