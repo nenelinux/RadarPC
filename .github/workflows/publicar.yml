@@ -16,8 +16,8 @@ jobs:
       - name: Verificar y armar
         run: |
           cat partes/instalador.parte00 partes/instalador.parte01 > RadarPCSetup.exe
-          echo "0a46c02dc76089d5937a601713f5760b29bcc1108fad819d0f3086f514813a88  RadarPCSetup.exe" | sha256sum -c
-          echo "ccfca042069be09b5e204194a76367a343e5d0aa0295a1286d2a68e2a4f7184c  partes/cambios.zip" | sha256sum -c
+          echo "7c3912e9943e62d41a0b0c854a440be75ad1b04c5a480adee0ea8fde95d16d4b  RadarPCSetup.exe" | sha256sum -c
+          echo "9054a8e004f0490f962d52870a8007629413a84f598edf9d5c9aee48b7dd52e2  partes/cambios.zip" | sha256sum -c
       - name: Actualizar el codigo y la pagina
         working-directory: repo
         run: |
@@ -25,23 +25,22 @@ jobs:
           git config user.name "nenelinux"
           git config user.email "nenelinux@users.noreply.github.com"
           git add -A
-          git commit -qm "Version 2.0.0-beta.138"
+          git commit -qm "Version 2.0.0-beta.141"
           git push origin main
       - name: Publicar la version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notas.md <<'N'
-          ## Novedades desde la beta.135
-          - Todas las solapas del notch tienen un diseño nuevo.
-          - Recordatorios con día y hora exactos, y repetición. Si la PC estaba apagada, avisan al prenderla.
-          - Notas y recordatorios van en una sola solapa.
-          - Al terminar de grabar la pantalla se abre un editor para recortar el video o guardarlo como GIF.
-          - Volumen de cada programa por separado, en Sistema.
+          ## Novedades desde la beta.138
+          - Enviar archivos y textos al celular con un QR, directo por tu Wi-Fi y sin instalar nada.
+          - El paisaje del notch sigue la hora y el clima.
+          - Bindi se asoma de vez en cuando y trae los recordatorios.
+          - La rueda del mouse cambia de solapa.
 
           El detalle está en el CHANGELOG.
 
           ## Instalación
           Descargá RadarPCSetup.exe y ejecutalo. Requiere Windows 10 u 11 de 64 bits. Si Windows muestra un aviso, tocá "Más información" y después "Ejecutar de todas formas": el programa todavía no tiene firma digital.
           N
-          gh release create v2.0.0-beta.138 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.138" --notes-file notas.md --latest
+          gh release create v2.0.0-beta.141 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.141" --notes-file notas.md --latest
