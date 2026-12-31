@@ -46,23 +46,25 @@ public partial class NotchEscritorio {
     // El mismo vidrio, pero opaco: los cuadros de texto de Windows no pueden ser transparentes
     Color Solido(Color capa, float y) {
         if (TemaH == 0) return capa;
-        var cielo = Mezcla(DashPanel.ColorNotch(TemaH - 1, 0), DashPanel.ColorNotch(TemaH - 1, 1), Math.Max(0, Math.Min(1, y / Math.Max(1, Alto()))));
+        var cielo = Mezcla(CieloColor(0), CieloColor(1), Math.Max(0, Math.Min(1, y / Math.Max(1, Alto()))));
         return Mezcla(cielo, Color.FromArgb(255, capa.R, capa.G, capa.B), capa.A / 255f);
     }
     Color LetraCampo { get { return TemaH == 1 ? Color.FromArgb(26, 32, 46) : Color.White; } }
     bool SoloCaratula { get { return modoAviso && avisoMusica; } }   // el aviso de canción lo llena la carátula: nada claro en los bordes
     Brush PincelCuerpo(float H) {
         if (TemaH == 0 || SoloCaratula) return new SolidBrush(cFondo);
-        return new LinearGradientBrush(new PointF(0, -2), new PointF(0, H + 2), DashPanel.ColorNotch(TemaH - 1, 0), DashPanel.ColorNotch(TemaH - 1, 1));
+        return new LinearGradientBrush(new PointF(0, -2), new PointF(0, H + 2), CieloColor(0), CieloColor(1));
     }
     void Paisaje(Graphics g, float W, float H, float r) {
-        if (TemaH == 0 || SoloCaratula) return;
+        if (SoloCaratula) return;
         var ic = Clima.Actual;
+        using (var c = FormaCuerpo(W, H, r)) CieloVivoFondo(g, c, W, H);
+        if (TemaH == 0) return;
         using (var c = FormaCuerpo(W, H, r)) iconos.EscenaNotch(g, c, new RectangleF(OREJA, 0, W - OREJA * 2, H), ic != null ? ic.Kind : 0, TemaH - 1, H > 60 ? 0 : 1);
     }
     // Tarjeta del clima actual con el paisaje (en lugar del degradé azul)
     void TarjetaPaisaje(Graphics g, RectangleF rc, int kind) {
-        using (var p = Redondo(rc, 20)) using (var lg = new LinearGradientBrush(new PointF(0, rc.Y - 1), new PointF(0, rc.Bottom + 1), DashPanel.ColorNotch(TemaH - 1, 0), DashPanel.ColorNotch(TemaH - 1, 1))) {
+        using (var p = Redondo(rc, 20)) using (var lg = new LinearGradientBrush(new PointF(0, rc.Y - 1), new PointF(0, rc.Bottom + 1), CieloColor(0), CieloColor(1))) {
             g.FillPath(lg, p); iconos.EscenaNotch(g, p, rc, kind, TemaH - 1, 2);
         }
     }

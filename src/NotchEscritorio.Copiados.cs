@@ -94,7 +94,7 @@ public partial class NotchEscritorio {
         int filas = Math.Max(1, (int)(hc / 56)); bool conPag = l.Count > filas * 2; float util = conPag ? hc - 28 : hc; if (conPag) filas = Math.Max(1, (int)(util / 56));   // el renglón de páginas solo ocupa lugar si hace falta
         float altoCol = util; if (!conPag) filas = Math.Min(filas, Math.Max(5, (l.Count + 1) / 2));   // con pocos, se reparten en las dos columnas
         float rh = Math.Min(66, (util - 8) / filas);   // los renglones se estiran hasta abajo: no queda un hueco
-        int porPag = filas * 2, pags = (l.Count + porPag - 1) / porPag; copPag = Math.Max(0, Math.Min(copPag, pags - 1));
+        int porPag = filas * 2, pags = (l.Count + porPag - 1) / porPag; copPags = Math.Max(1, pags); copPag = Math.Max(0, Math.Min(copPag, pags - 1));
         copFilas = filas; copPorPag = porPag;   // para la navegación con teclado
         if (copSel >= l.Count) copSel = l.Count - 1;
         float cw = (w - 12) / 2; var vis = l.Skip(copPag * porPag).Take(porPag).ToList(); Color cC = ColTab["copiados"];

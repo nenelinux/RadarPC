@@ -403,7 +403,7 @@ public class Configuracion : Form {
         campos.Add(() => new Dictionary<string, object> { { clave, ch.Checked } });
         return ch;
     }
-    static readonly string[] NoExportar = { "portapapeles_datos", "google_ics", "tuya_secreto", "audiotag_clave", "x", "y" };
+    static readonly string[] NoExportar = { "portapapeles_datos", "google_ics", "tuya_secreto", "audiotag_clave", "celular_codigo", "celular_puerto", "x", "y" };
     void ExportarConfig() {
         using (var d = new SaveFileDialog { Filter = "Radar PC (*.radarpc.json)|*.radarpc.json", FileName = "Radar PC " + DateTime.Now.ToString("yyyy-MM-dd") + ".radarpc.json" }) {
             if (d.ShowDialog(this) != DialogResult.OK) return;
@@ -563,6 +563,9 @@ public class Configuracion : Form {
         Combo(p, "Monitor del notch de escritorio", "notch_monitor", mons.ToArray(), "\"Todos los monitores\" pone un notch en cada pantalla a la vez. \"Donde esté el mouse\" usa uno solo que se muda al monitor donde tengas el mouse.");
         Check(p, "Ocultar el notch cuando hay una ventana debajo", "notch_ocultar_maximizada", "Si alguna ventana (maximizada o no) ocupa el lugar del notch, se esconde para no taparla. Igual se abre si llevás el mouse al borde de arriba.");
         Check(p, "Mostrar las notificaciones de Windows en el notch", "notch_avisos", "Descargas del navegador, mensajes y otros avisos de Windows aparecen en el notch unos segundos y se esconden solos.");
+        Check(p, "Cambiar de solapa con la rueda", "notch_rueda", "Con el mouse sobre el notch abierto, la rueda pasa a la solapa de al lado. En Copiados primero mueve la lista.");
+        Check(p, "Paisaje que sigue el día", "notch_vivo", "El cielo del notch cambia con la hora y el clima: amanecer, día, atardecer, noche con estrellas y lluvia cuando llueve. Se luce en los temas Horizonte; en el clásico es apenas un tono.");
+        Combo(p, "Bindi en el notch", "notch_bindi", new[] { new[] { "A veces", "aveces" }, new[] { "Siempre", "siempre" }, new[] { "Nunca", "nunca" } }, "Bindi aparece arriba a la derecha cuando abrís el notch: mira el cursor, de noche duerme, y si la tocás te lo agradece. También trae los recordatorios.");
         Check(p, "Fondo de color animado en el notch", "notch_color", "Cada solapa tiene su color y el cuerpo del notch cambia de color, con una transición suave, cada vez que cambiás de solapa. Si molesta, apagalo.");
         Check(p, "Aviso de canción nueva", "notch_aviso_musica", "Cuando empieza otra canción, el notch muestra 5 segundos la carátula, el nombre y el artista, con botones para retroceder, pausar y pasar.");
         Check(p, "Mostrar capturas de pantalla en el notch", "notch_capturas", "Cuando Windows guarda una captura (Win+ImprPant, Recortes con autoguardado…), el notch muestra una miniatura con un botón para abrir la carpeta.");

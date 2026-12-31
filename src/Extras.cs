@@ -625,6 +625,39 @@ public static class Idioma {
         { "Atrasado, era para", "Overdue, it was for" },
         { "Recordatorio de las", "Reminder for" },
         { "ayer", "yesterday" },
+        { "Paisaje que sigue el día", "Landscape that follows the day" },
+        { "El cielo del notch cambia con la hora y el clima: amanecer, día, atardecer, noche con estrellas y lluvia cuando llueve. Se luce en los temas Horizonte; en el clásico es apenas un tono.", "The notch sky changes with the time and weather: dawn, day, sunset, starry night, and rain when it rains. It stands out in the Horizonte themes; in the classic one it is just a hint." },
+        { "Bindi en el notch", "Bindi in the notch" },
+        { "A veces", "Sometimes" },
+        { "Siempre", "Always" },
+        { "Nunca", "Never" },
+        { "Bindi aparece arriba a la derecha cuando abrís el notch: mira el cursor, de noche duerme, y si la tocás te lo agradece. También trae los recordatorios.", "Bindi shows up at the top right when you open the notch: she watches the cursor, sleeps at night, and thanks you if you pet her. She also brings your reminders." },
+        { "No llegó a tu celular", "It didn't reach your phone" },
+        { "La clave ya no sirve: volvé a conectar el celular", "The key no longer works: connect your phone again" },
+        { "¡Listo! Desde ahora Radar PC te manda acá los archivos y textos.", "Done! Radar PC will send your files and texts here from now on." },
+        { "No encontré el archivo", "File not found" },
+        { "No hay nada copiado", "Nothing copied" },
+        { "Enviar", "Send" },
+        { "Enviar lo copiado", "Send what I copied" },
+        { "Escribí algo para tu celular…", "Type something for your phone…" },
+        { "Al celular", "To my phone" },
+        { "Las carpetas no se pueden mandar", "Folders can't be sent" },
+        { "Comprimila en un .zip y probá de nuevo", "Zip it and try again" },
+        { "Cambiar de solapa con la rueda", "Change tabs with the mouse wheel" },
+        { "Con el mouse sobre el notch abierto, la rueda pasa a la solapa de al lado. En Copiados primero mueve la lista.", "With the mouse over the open notch, the wheel moves to the next tab. In Clipboard it scrolls the list first." },
+        { "Ya está en tu celular", "It's on your phone" },
+        { "llegó a tu celular", "reached your phone" },
+        { "Escaneá de nuevo el código en Radar PC.", "Scan the code in Radar PC again." },
+        { "Ese archivo ya no está.", "That file is gone." },
+        { "Conectado. Lo que mandes desde la PC aparece acá.", "Connected. Whatever you send from the PC shows up here." },
+        { "La PC no responde. Fijate que Radar PC esté abierto y que estés en el mismo Wi-Fi.", "The PC isn't responding. Check that Radar PC is open and you're on the same Wi-Fi." },
+        { "Descargar", "Download" },
+        { "Abrir enlace", "Open link" },
+        { "También podés mantener apretada la foto para guardarla.", "You can also press and hold the photo to save it." },
+        { "¡Conectado!", "Connected!" },
+        { "Escaneá con la cámara del celular", "Scan with your phone's camera" },
+        { "Tiene que estar en el mismo Wi-Fi que la PC. Se abre una página: no hay que instalar nada.", "It must be on the same Wi-Fi as the PC. A page opens: nothing to install." },
+        { "Dejala abierta y lo próximo que mandes aparece solo.", "Leave it open and whatever you send next shows up by itself." },
         { "Midiendo…", "Measuring…" },
         { "No se pudo leer la lista de procesos", "Could not read the process list" },
         { "¿Cerrar?", "Close?" },
@@ -923,11 +956,11 @@ public static class Idioma {
 public static class BindiDibujo {
     static PointF P(RectangleF r, float x, float y) { return new PointF(r.X + r.Width * x, r.Y + r.Height * y); }
     static RectangleF R(RectangleF r, float x, float y, float w, float h) { return new RectangleF(r.X + r.Width * x, r.Y + r.Height * y, r.Width * w, r.Height * h); }
-    public static void Dibujar(Graphics g, RectangleF r, float parpadeo = 0f) {
+    public static void Dibujar(Graphics g, RectangleF r, float parpadeo = 0f, float mx = 0f, float my = 0f) {
         g.SmoothingMode = SmoothingMode.AntiAlias;
         Color oscuro = Color.FromArgb(46, 36, 31), oscuro2 = Color.FromArgb(70, 52, 42), naranja = Color.FromArgb(226, 140, 58), crema = Color.FromArgb(250, 246, 240), rosa = Color.FromArgb(240, 150, 160);
         float s = r.Width;
-        using (var lin = new Pen(Color.FromArgb(30, 22, 18), Math.Max(1.5f, s * 0.018f)) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round }) {
+        using (var lin = new Pen(Color.FromArgb(30, 22, 18), s < 60 ? s * 0.024f : Math.Max(1.5f, s * 0.018f)) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round }) {
             // Cuerpo con pecho blanco
             var cuerpo = R(r, 0.16f, 0.62f, 0.68f, 0.38f);
             using (var b = new SolidBrush(oscuro2)) g.FillEllipse(b, cuerpo);
@@ -968,21 +1001,21 @@ public static class BindiDibujo {
                 ojo.Y += r.Height * 0.09f * parpadeo;
                 using (var b = new LinearGradientBrush(ojo, Color.FromArgb(222, 205, 92), Color.FromArgb(150, 160, 60), 90f)) g.FillEllipse(b, ojo);
                 if (parpadeo < 0.5f) {
-                    using (var b = new SolidBrush(Color.FromArgb(20, 16, 14))) g.FillEllipse(b, R(r, 0.5f + lado * 0.165f - 0.035f, 0.38f, 0.07f, 0.14f));
-                    using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, R(r, 0.5f + lado * 0.165f - 0.005f, 0.39f, 0.035f, 0.035f));
+                    using (var b = new SolidBrush(Color.FromArgb(20, 16, 14))) g.FillEllipse(b, R(r, 0.5f + lado * 0.165f - 0.035f + mx * 0.042f, 0.38f + my * 0.026f, 0.07f, 0.14f));
+                    using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, R(r, 0.5f + lado * 0.165f - 0.005f + mx * 0.042f, 0.39f + my * 0.026f, 0.035f, 0.035f));
                 }
-                using (var p = new Pen(Color.FromArgb(20, 16, 14), Math.Max(1.2f, s * 0.014f))) g.DrawEllipse(p, ojo);
+                using (var p = new Pen(Color.FromArgb(20, 16, 14), s < 60 ? s * 0.02f : Math.Max(1.2f, s * 0.014f))) g.DrawEllipse(p, ojo);
             }
             // Nariz y boca
             var nariz = new[] { P(r, 0.465f, 0.585f), P(r, 0.535f, 0.585f), P(r, 0.5f, 0.625f) };
             using (var b = new SolidBrush(rosa)) g.FillPolygon(b, nariz);
-            using (var p = new Pen(Color.FromArgb(60, 40, 35), Math.Max(1.2f, s * 0.013f)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
+            using (var p = new Pen(Color.FromArgb(60, 40, 35), s < 60 ? s * 0.018f : Math.Max(1.2f, s * 0.013f)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
                 g.DrawLine(p, P(r, 0.5f, 0.625f), P(r, 0.5f, 0.66f));
                 g.DrawArc(p, R(r, 0.44f, 0.63f, 0.06f, 0.05f), 0, 160);
                 g.DrawArc(p, R(r, 0.50f, 0.63f, 0.06f, 0.05f), 20, 160);
             }
             // Bigotes
-            using (var p = new Pen(Color.FromArgb(200, 255, 255, 255), Math.Max(1f, s * 0.008f)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
+            using (var p = new Pen(Color.FromArgb(200, 255, 255, 255), s < 60 ? s * 0.012f : Math.Max(1f, s * 0.008f)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
                 foreach (var lado in new[] { -1, 1 }) for (int i = 0; i < 3; i++) {
                     float y0 = 0.62f + i * 0.03f;
                     g.DrawLine(p, P(r, 0.5f + lado * 0.12f, y0), P(r, 0.5f + lado * 0.36f, y0 - 0.04f + i * 0.04f));

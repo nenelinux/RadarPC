@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Radar PC para Windows</title>
+<title>Radar PC: widget de temperaturas y notch gratis para Windows</title>
 <meta name="claude:search" content="Página de presentación y descarga de Radar PC, un programa gratuito para Windows que muestra temperaturas, uso, red y FPS en un widget, y suma un notch con herramientas. Se pueden probar los temas, recorrer las solapas y ver los pasos de instalación. Landing page con paisaje de atardecer.">
 <meta name="description" content="Temperaturas, uso, red y FPS en un widget de escritorio, y un notch con capturas, música, clima y portapapeles. Gratis para Windows 10 y 11.">
+<link rel="canonical" href="https://nenelinux.github.io/RadarPC/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Radar PC", "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "UtilitiesApplication", "description": "Widget de escritorio con temperaturas, uso, red y FPS, y un notch con capturas, música, clima, notas y envío de archivos al celular.", "url": "https://nenelinux.github.io/RadarPC/", "downloadUrl": "https://github.com/nenelinux/RadarPC/releases/latest", "image": "https://nenelinux.github.io/RadarPC/img/portada.png", "inLanguage": ["es", "en"], "license": "https://opensource.org/license/mit", "author": {"@type": "Person", "name": "Ricardo Rueda"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <meta property="og:title" content="Radar PC para Windows">
 <meta property="og:description" content="Un widget para ver cómo está tu PC y un notch con tus herramientas de todos los días. Gratis.">
 <meta property="og:type" content="website">
@@ -57,14 +59,14 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 <header class="hero" id="inicio">
 <div class="sol"></div>
 <svg class="paisaje" viewBox="0 0 1440 420" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--loma1)" d="M0 130C260 40 520 20 800 90s460 70 640 10v320H0z"/><path fill="var(--loma2)" d="M0 260C300 130 560 110 860 175s420 90 580 55v190H0z"/><path fill="var(--suelo)" d="M0 372C320 318 700 322 1000 352s320 32 440 14v54H0z"/></svg>
-<button class="notch" id="notch" aria-expanded="false" aria-label="Abrir o cerrar el notch de ejemplo"><img class="cerrado" data-img="barra" src="img/barra-gris.webp" width="460" height="70" alt=""><img class="abierto" data-img="inicio" src="img/inicio-gris.webp?v=3" width="804" height="382" alt=""></button>
+<button class="notch" id="notch" aria-expanded="false" aria-label="Abrir o cerrar el notch de ejemplo"><img class="cerrado" data-img="barra" src="img/barra-gris.webp" width="460" height="70" alt=""><img class="abierto" data-img="inicio" src="img/inicio-gris.webp?v=4" width="804" height="382" alt=""></button>
 <span class="pista">Pasá el mouse por el notch</span>
 <div class="menu"><a class="marca" href="#inicio"><img src="img/icono.png?v=2" alt="">Radar PC</a><nav aria-label="Principal"><a href="#notch-solapas">Funciones</a><a href="#instalar">Instalar</a><a href="#preguntas">Preguntas</a><a href="#bindi">Donar</a></nav></div>
 <main>
 <div>
 <h1>Mirá cómo está tu PC sin abrir nada</h1>
 <p>Radar PC pone en tu escritorio un widget con temperaturas, uso, red y discos. Y arriba de la pantalla, un notch con capturas, música, clima y todo lo que copiaste.</p>
-<div class="accion"><a class="bajar" data-bajar href="https://github.com/nenelinux/RadarPC/releases/latest/download/RadarPCSetup.exe">Descargar para Windows</a><small>Gratis, 7 MB, Windows 10 y 11<br>Versión <span data-version>2.0.0-beta.138</span></small></div>
+<div class="accion"><a class="bajar" data-bajar href="https://github.com/nenelinux/RadarPC/releases/latest/download/RadarPCSetup.exe">Descargar para Windows</a><small>Gratis, 7 MB, Windows 10 y 11<br>Versión <span data-version>2.0.0-beta.141</span></small></div>
 <fieldset class="temas"><legend>Probá los temas</legend><div>
 <button data-t="claro" aria-pressed="false">Horizonte</button><button data-t="gris" aria-pressed="true">Horizonte gris</button><button data-t="negro" aria-pressed="false">Horizonte negro</button><button data-t="clasico" aria-pressed="false">Clásico</button></div></fieldset>
 </div>
@@ -106,7 +108,22 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 <h2>El notch guarda tus herramientas de todos los días</h2>
 <p class="bajada">Es una barrita arriba de la pantalla. Pasás el mouse, se abre, y cuando te vas se cierra sola. Elegí una solapa para ver qué hace.</p>
 <div class="explora"><div class="lista" role="tablist" aria-label="Solapas del notch" id="lista"></div>
-<div class="pantalla" role="tabpanel" id="panel" aria-live="polite"><img id="vista" src="img/inicio-negro.webp?v=3" width="804" height="382" alt="Solapa Inicio del notch"><p id="texto">Buscá archivos, controlá la música y el volumen, sacá capturas, copiá el texto de una imagen o grabá la pantalla.</p></div></div>
+<div class="pantalla" role="tabpanel" id="panel" aria-live="polite"><img id="vista" src="img/inicio-negro.webp?v=4" width="804" height="382" alt="Solapa Inicio del notch"><p id="texto">Buscá archivos, controlá la música y el volumen, sacá capturas, copiá el texto de una imagen o grabá la pantalla.</p></div></div>
+</div></section>
+
+<style>
+.celular .caja{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(32px,6vw,88px);align-items:center}.celular .txt>p{color:var(--suave);margin-top:18px}.celular h3{margin-top:34px}.celular ul{margin:14px 0 0;padding:0;list-style:none}.celular li{padding:12px 0;border-top:1px solid var(--linea)}.celular .nota{font-size:16px}
+.escena{position:relative;padding:0 0 60px}.escena .pc{width:100%;height:auto;border-radius:0 0 26px 26px;filter:drop-shadow(0 20px 30px #0005)}.escena .cel{position:absolute;right:-3%;bottom:0;width:31%;height:auto;border-radius:22px;border:6px solid #11141a;box-shadow:0 18px 40px #0007}
+@media(max-width:1000px){.celular .caja{grid-template-columns:minmax(0,1fr)}.escena .cel{right:2%}}
+</style>
+<section class="banda celular" id="celular"><div class="caja">
+<div class="txt"><h2>Mandá archivos y textos a tu celular</h2>
+<p>Elegís un archivo o escribís algo en la solapa Bandeja, escaneás el QR con la cámara y se abre en el celular. No hay que instalar nada ni crear una cuenta.</p>
+<p>Escaneás una sola vez. Mientras dejes esa página abierta, lo próximo que mandes aparece solo.</p>
+<h3>Es seguro</h3>
+<ul><li>Va directo de tu PC a tu celular por el Wi-Fi de tu casa. No pasa por internet ni por ningún servidor.</li><li>Solo se puede abrir con el código secreto que lleva el QR.</li><li>Nada se comparte si vos no lo mandás, y se apaga solo a los 30 minutos sin uso.</li></ul>
+<p class="nota">La PC y el celular tienen que estar en el mismo Wi-Fi. Usalo en redes de confianza, como la de tu casa.</p></div>
+<div class="escena"><img class="pc" loading="lazy" src="img/celular-qr.webp" width="804" height="442" alt="Solapa Bandeja con el código QR para enviar al celular"><img class="cel" loading="lazy" src="img/celular-pagina.webp" width="390" height="800" alt="Página en el celular con una foto, un archivo y un texto recibidos desde la PC"></div>
 </div></section>
 
 <style>
@@ -184,12 +201,13 @@ footer{background:var(--suelo2);padding:44px max(5vw,20px)}footer .caja{display:
 <details><summary>¿Cómo aviso de un error?</summary><p>Contalo en la <a href="https://github.com/nenelinux/RadarPC/issues">sección Issues de GitHub</a>. Si podés, agregá una captura.</p></details>
 </div>
 <div><h2>Lo último que se sumó</h2><ul class="nuevo">
+<li>Enviar archivos y textos al celular con un QR.</li>
+<li>El paisaje del notch sigue la hora y el clima, y Bindi se asoma de vez en cuando.</li>
+<li>La rueda del mouse cambia de solapa.</li>
 <li>Diseño nuevo en todas las solapas del notch.</li>
 <li>Recordatorios con día y hora exactos, que avisan al prender la PC si estaba apagada.</li>
 <li>Un editor para recortar el video apenas terminás de grabar la pantalla.</li>
 <li>Volumen de cada programa por separado.</li>
-<li>Notas y recordatorios en una sola solapa.</li>
-<li>¿Qué suena?, para reconocer canciones.</li>
 </ul></div>
 </div></section>
 <style>
@@ -217,7 +235,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')abrir(false)});
 for(const b of $$('.temas button'))b.addEventListener('click',()=>{
  const t=b.dataset.t;document.documentElement.dataset.tema=t;
  for(const o of $$('.temas button'))o.setAttribute('aria-pressed',o===b);
- for(const i of $$('[data-img]'))i.src='img/'+i.dataset.img+'-'+t+'.webp?v=3';
+ for(const i of $$('[data-img]'))i.src='img/'+i.dataset.img+'-'+t+'.webp?v=4';
  $('.panel').height=t==='clasico'?1148:1280;
 });
 const S=[['inicio','Inicio',382,'Buscá archivos, controlá la música y el volumen, sacá capturas, copiá el texto de una imagen o grabá la pantalla.'],
@@ -225,10 +243,10 @@ const S=[['inicio','Inicio',382,'Buscá archivos, controlá la música y el volu
 ['calendario','Calendario',382,'El mes con los feriados de Argentina y tus recordatorios. Si querés, también muestra tus eventos de Google Calendar.'],
 ['notas','Notas',620,'Notas de colores, recordatorios con día y hora exactos, y un temporizador. Si la PC estaba apagada, el recordatorio te avisa cuando la prendés.'],
 ['copiados','Copiados',605,'Todo lo que copiaste, hasta 1.000 cosas. Buscás, fijás lo que más usás y lo volvés a copiar con un clic.'],
-['bandeja','Bandeja',382,'Arrastrá archivos al notch para tenerlos siempre a mano, estés en la carpeta que estés.'],
+['bandeja','Bandeja',442,'Arrastrá archivos al notch para tenerlos siempre a mano, y mandalos a tu celular con un QR.'],
 ['casa','Casa',382,'Prendé, apagá y cambiá el color de tus luces WiZ. También funciona con enchufes y luces de Smart Life.'],
 ['sistema','Sistema',780,'El volumen de cada programa y la salida de audio, qué consume más y cómo cerrarlo, comandos de Windows y apagado programado.']];
-const lista=$('#lista'),ver=(n,foco)=>{const [k,t,h,x]=S[n],v=$('#vista');v.height=h;v.src='img/'+k+'-negro.webp?v=3';v.alt='Solapa '+t+' del notch';$('#texto').textContent=x;
+const lista=$('#lista'),ver=(n,foco)=>{const [k,t,h,x]=S[n],v=$('#vista');v.height=h;v.src='img/'+k+'-negro.webp?v=4';v.alt='Solapa '+t+' del notch';$('#texto').textContent=x;
  [...lista.children].forEach((b,i)=>{b.setAttribute('aria-selected',i===n);b.tabIndex=i===n?0:-1;if(i===n&&foco)b.focus()})};
 S.forEach(([k,t],i)=>{const b=document.createElement('button');b.id='tab-'+k;b.textContent=t;b.setAttribute('role','tab');b.setAttribute('aria-controls','panel');b.addEventListener('click',()=>ver(i));lista.append(b)});
 lista.addEventListener('keydown',e=>{const n=[...lista.children].indexOf(document.activeElement),d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d&&n>=0){e.preventDefault();ver((n+d+S.length)%S.length,true)}});

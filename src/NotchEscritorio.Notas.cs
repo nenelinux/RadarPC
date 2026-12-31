@@ -13,7 +13,7 @@ public partial class NotchEscritorio {
     RenglonNotch recForm; RectangleF recRect; string recTexto = ""; DateTime recFalta = DateTime.MinValue; int recPag;
     bool EditandoNota { get { return notaForm != null && !notaForm.IsDisposed && notaForm.Visible; } }
     bool EscribiendoRec { get { return recForm != null && !recForm.IsDisposed && recForm.Visible; } }
-    bool Escribiendo { get { return EditandoNota || EscribiendoRec; } }
+    bool Escribiendo { get { return EditandoNota || EscribiendoRec || EscribiendoCel; } }
     Notas.Nota NotaActual(List<Notas.Nota> l) { return l.FirstOrDefault(z => z.Id == notaId) ?? l.FirstOrDefault(); }
 
     // ---- Edición de la nota: se guarda sola mientras se escribe
@@ -49,7 +49,7 @@ public partial class NotchEscritorio {
         }
         Pintar(); UbicarEscritura(); recForm.Mostrar(recTexto);
     }
-    void CerrarRec() { if (EscribiendoRec) recForm.Hide(); }
+    void CerrarRec() { CerrarCel(); if (EscribiendoRec) recForm.Hide(); }
     void AgregarRec(int minutos) {
         if (minutos == 0 && recElige) { GuardarFecha(); return; }
         string t9 = LeerCuando.Limpiar(recTexto); var c = minutos > 0 ? null : LeerCuando.De(recTexto, DateTime.Now);
@@ -105,7 +105,7 @@ public partial class NotchEscritorio {
     Color cBoton { get { return TemaH > 0 ? cCaja2 : Mezcla(cCaja, Color.White, 0.10f); } }
     void GestionNotas() {
         if (!Escribiendo) return;
-        if (pestana != "notas" || t < 1 || tObjetivo != 1 || modoAviso || !Visible) { CerrarNota(); CerrarRec(); return; }
+        if (pestana != (EscribiendoCel ? "bandeja" : "notas") || t < 1 || tObjetivo != 1 || modoAviso || !Visible) { CerrarNota(); CerrarRec(); return; }
         UbicarEscritura();
     }
     void UbicarEscritura() {
@@ -113,6 +113,7 @@ public partial class NotchEscritorio {
         Func<RectangleF, Rectangle> a = q => new Rectangle(sx + (int)(q.X * esc), sy + (int)(q.Y * esc), (int)(q.Width * esc), (int)(q.Height * esc));
         if (notaForm != null && !notaForm.IsDisposed && !notaRect.IsEmpty) { var q = a(notaRect); if (notaForm.Bounds != q) notaForm.Bounds = q; PonerFuente(notaForm.tb, 14.5f); }
         if (recForm != null && !recForm.IsDisposed && !recRect.IsEmpty) { var q = a(recRect); if (recForm.Bounds != q) recForm.Bounds = q; PonerFuente(recForm.tb, 14.5f); }
+        if (celForm != null && !celForm.IsDisposed && !celRect.IsEmpty) { var q = a(celRect); if (celForm.Bounds != q) celForm.Bounds = q; PonerFuente(celForm.tb, 14.5f); }
     }
     void PonerFuente(TextBox tb, float px) { float z = px * esc; if (Math.Abs(tb.Font.Size - z) < 0.1f && tb.Font.Unit == GraphicsUnit.Pixel) return; tb.Font = new Font(FuenteTexto(), z, GraphicsUnit.Pixel); }
     bool AccionNotas(string a) {

@@ -17,10 +17,10 @@ using Microsoft.Win32;
 [assembly: AssemblyCopyright("© 2026 Ricardo Rueda")]
 [assembly: AssemblyVersion("2.0.0.19")]
 [assembly: AssemblyFileVersion("2.0.0.19")]
-[assembly: AssemblyInformationalVersion("2.0.0-beta.138")]
+[assembly: AssemblyInformationalVersion("2.0.0-beta.141")]
 
 public static class Setup {
-    public const string Version = "2.0.0-beta.138";
+    public const string Version = "2.0.0-beta.141";
     public const string Tarea = "RadarPC Sensores";
     public static string Destino { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RadarPC"); } }
     const string ClaveDesinstalar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\RadarPC";
@@ -123,6 +123,9 @@ public static class Setup {
 
         paso(88, "Creando accesos directos…");
         string exe = Path.Combine(Destino, "RadarPC.exe");
+        // "Enviar al celular": deja que los equipos de la misma red local (y solo esos) se conecten con Radar PC, sin que Windows pregunte
+        Ejecutar("netsh.exe", "advfirewall firewall delete rule name=all program=\"" + exe + "\"");
+        Ejecutar("netsh.exe", "advfirewall firewall add rule name=\"Radar PC\" dir=in action=allow protocol=TCP remoteip=localsubnet profile=any program=\"" + exe + "\"");
         Acceso(Menu, exe, Destino, "Monitor de rendimiento");
         if (escritorio) Acceso(Escritorio, exe, Destino, "Monitor de rendimiento"); else try { File.Delete(Escritorio); } catch { }
         try {
@@ -179,6 +182,7 @@ public static class Setup {
         Cerrar("RadarPC", "LibreHardwareMonitor", "PresentMon-2.6.1-x64");
         paso(30, "Quitando la tarea de sensores y el inicio automático…");
         Ejecutar("schtasks.exe", "/Delete /TN \"" + Tarea + "\" /F");
+        Ejecutar("netsh.exe", "advfirewall firewall delete rule name=all program=\"" + Path.Combine(Destino, "RadarPC.exe") + "\"");
         try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)) if (k != null && k.GetValue("RadarPC") != null) k.DeleteValue("RadarPC"); } catch { }
         paso(50, "Borrando accesos directos…");
         try { File.Delete(Menu); } catch { } try { File.Delete(Escritorio); } catch { } try { File.Delete(MenuDesinstalar); } catch { }

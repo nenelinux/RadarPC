@@ -60,10 +60,9 @@ public partial class NotchEscritorio {
         int n = f == null ? 0 : f.Length;
         if (f == null || n == 0 || z == null || !z.StartsWith("arr_")) { AvisoRadar(Idioma.T("Soltá el archivo sobre una opción"), "", 2, "", null, null); return; }
         string nombre = n == 1 ? Path.GetFileName(f[0]) : n + " " + Idioma.T("archivos");
-        if (z == "arr_wifi") {
-            try { string url = CompartirWifi.Compartir(f); if (url == null) { AvisoRadar(Idioma.T("No se pudo compartir"), nombre, 2.5, "", null, null); return; }
-                  fijado = true; try { using (var v = new CompartirVentana(url, n)) v.ShowDialog(); } finally { fijado = false; Pintar(); } }
-            catch (Exception ex) { Log.Error("compartir wifi: " + ex.Message); AvisoRadar(Idioma.T("No se pudo compartir"), ex.Message, 3, "", null, null); }
+        if (z == "arr_cel") {
+            var l = f.Where(r => System.IO.File.Exists(r)).ToArray(); if (l.Length == 0) { AvisoRadar(Idioma.T("Las carpetas no se pueden mandar"), Idioma.T("Comprimila en un .zip y probá de nuevo"), 4, "\uE783", null, null); return; }
+            MandarSoltados(l);
         }
         else if (z == "arr_imagen") {
             var img = f.FirstOrDefault(r => EsImagen(r));
@@ -93,7 +92,7 @@ public partial class NotchEscritorio {
         int n = arrArchivos == null ? 0 : arrArchivos.Length;
         using (var f = F(12.5f, true)) TextoC(g, n == 1 ? Path.GetFileName(arrArchivos[0]) : n + " " + Idioma.T("archivos"), f, Color.White, new RectangleF(x0 + 4, 12, x1 - x0 - 90, 18), false);
         using (var f = F(11f)) TextoC(g, Idioma.T("Soltá sobre una opción"), f, cGris, new RectangleF(x1 - 150, 13, 146, 16), false);
-        var ops = new[] { new[] { "arr_caja", "", "Bandeja", "#FF9F0A" }, new[] { "arr_wifi", "", "Compartir por Wi-Fi", "#30D158" }, new[] { "arr_imagen", "", "Herramientas de imagen", "#BF5AF2" } };
+        var ops = new[] { new[] { "arr_caja", "", "Bandeja", "#FF9F0A" }, new[] { "arr_cel", "\uE8EA", "Al celular", "#2FA8E8" }, new[] { "arr_imagen", "", "Herramientas de imagen", "#BF5AF2" } };
         float gap = 10, tw = (x1 - x0 - gap * 2) / 3, ty = 38, th = H - ty - 14;
         for (int i = 0; i < 3; i++) {
             var r = new RectangleF(x0 + i * (tw + gap), ty, tw, th); var c = ColorTranslator.FromHtml(ops[i][3]); bool on = arrHover == ops[i][0];
@@ -187,7 +186,7 @@ public partial class NotchEscritorio {
         } else {
             using (var p = Redondo(ri, 14)) using (var b = new LinearGradientBrush(ri, c1, c2, 45f)) g.FillPath(b, p);
             Superficie(ri, true);
-            Icono(g, glifo, ri.X + ri.Width / 2, ri.Y + ri.Height / 2, 20, Color.White);
+            if (avisoRec && BindiModo != "nunca") BindiAviso(g, ri); else Icono(g, glifo, ri.X + ri.Width / 2, ri.Y + ri.Height / 2, 20, Color.White);
         }
         float tx = ri.Right + 12, tw = x1 - tx;
         using (var f = F(11.5f)) TextoC(g, (avisoApp != "" ? avisoApp + "  ·  " : "") + Idioma.T("ahora"), f, cGris, new RectangleF(tx, 9, tw, 15), false);

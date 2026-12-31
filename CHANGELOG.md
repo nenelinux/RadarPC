@@ -1,5 +1,20 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.141
+- Bandeja: enviar al celular con un QR. Escaneas con la camara y se abre una pagina con lo que mandaste: textos para copiar y archivos para descargar, de cualquier tamano. Va directo por el Wi-Fi, sin internet y sin instalar nada. Mientras la pagina siga abierta, lo proximo aparece solo.
+- Se puede mandar un texto, lo que tengas copiado, cualquier archivo de la Bandeja o uno soltado sobre el notch. Reemplaza a Compartir por Wi-Fi.
+- Se quito el envio por Telegram de la beta.140.
+
+
+## 2.0.0-beta.140
+- La rueda del mouse cambia de solapa con el notch abierto. En Copiados primero mueve la lista. Se apaga en Configuracion > Notch.
+
+
+## 2.0.0-beta.139
+- Notch: el paisaje sigue el dia. Amanecer, dia, atardecer, noche con estrellas, cielo gris si esta nublado y lluvia cuando llueve. En el tema clasico es apenas un tono. Se apaga en Configuracion > Notch.
+- Bindi aparece de vez en cuando al abrir el notch: mira el cursor, parpadea, de noche duerme y si la tocas te lo agradece. Tambien trae los recordatorios. Se puede elegir a veces, siempre o nunca.
+
+
 ## 2.0.0-beta.138
 - Recordatorios: boton "Fecha y hora" para elegir el dia en un calendario y la hora exacta, con repeticion opcional.
 - Si un recordatorio vence con la PC apagada, suspendida o bloqueada, se avisa al volver, diciendo para cuando era.

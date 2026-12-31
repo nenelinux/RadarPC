@@ -103,6 +103,7 @@ public partial class NotchEscritorio : Form {
             bool otros = (t > 0.02f && ColorAnimOn && !modoAviso && AccentEnTransicion) || (modoAviso && avisoMusica && (DateTime.UtcNow - likeDesde).TotalMilliseconds < 520) || (pestana == "inicio" && t >= 1 && !modoAviso && (DateTime.UtcNow - likeDesde).TotalMilliseconds < 520);
             // Durante el revelado tAnim ya repinta a ritmo del refresco: no pintar también acá (evita doble trabajo).
             if (Visible && (ne || lluvia || revel || otros) && !(tAnim.Enabled && (revel || otros) && !ne && !lluvia)) Pintar();
+            else if (TicVivo()) Dibujar();
         }; tColor.Start();
         // Arrastrar archivos hasta el notch abre un notch chico con lo que se puede hacer con ellos
         AllowDrop = true;
@@ -120,7 +121,7 @@ public partial class NotchEscritorio : Form {
         tLetra = new Timer { Interval = 16 }; tLetra.Tick += (s, e) => AnimarLetra();
         MouseClick += Clic; MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) Arrastre(e); };
         MouseMove += (s, e) => { if (e.Button == MouseButtons.Left) Arrastre(e); else Encima(e); };
-        MouseWheel += (s, e) => { if (t >= 1 && pestana == "notas" && recElige) { RuedaFecha(new PointF(e.X / esc, e.Y / esc), e.Delta > 0 ? 1 : -1); return; } if (t >= 1 && pestana == "copiados") { copPag = Math.Max(0, copPag + (e.Delta < 0 ? 1 : -1)); ruedaCop = DateTime.UtcNow; Pintar(); } };
+        MouseWheel += (s, e) => { if (RuedaSolapa(e)) return; if (t >= 1 && pestana == "notas" && recElige) { RuedaFecha(new PointF(e.X / esc, e.Y / esc), e.Delta > 0 ? 1 : -1); return; } if (t >= 1 && pestana == "copiados") { copPag = Math.Max(0, copPag + (e.Delta < 0 ? 1 : -1)); ruedaCop = DateTime.UtcNow; Pintar(); } };
         MouseLeave += (s, e) => { OcultarVistaPrevia(); if (hoverZ != null) { hoverViejoR = hoverR; hoverViejoK = hoverK; hoverViejoEsTab = hoverEsTab; hoverZ = null; hoverK = 0; Cursor = Cursors.Default; tHover.Start(); } };
         MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && hoverZ != null && t >= 1) { pressR = hoverR; pressK = 1; pressEsTab = hoverEsTab; tHover.Start(); } };
         // Barra de brillo de Casa: se toca o se arrastra; el comando se manda cada tanto y al soltar
@@ -376,7 +377,7 @@ public partial class NotchEscritorio : Form {
         } else if (!dentro && !borde) encimaDesde = DateTime.MinValue;
         if (CerrarCopiadosAfuera(dentro || SobrePopup(p))) return;
         if (porAtajo) { if (dentro || DateTime.UtcNow > atajoHasta) porAtajo = false; else { fuera = DateTime.MinValue; return; } }
-        if (dentro || fijado || buscando || Escribiendo || copEditId != null || SobrePopup(p) || (pestana == "copiados" && (DateTime.UtcNow - ruedaCop).TotalMilliseconds < 1300)) fuera = DateTime.MinValue;
+        if (dentro || fijado || QrAbierto || buscando || Escribiendo || copEditId != null || SobrePopup(p) || (pestana == "copiados" && (DateTime.UtcNow - ruedaCop).TotalMilliseconds < 1300)) fuera = DateTime.MinValue;
         else if (tObjetivo == 1) {
             if (fuera == DateTime.MinValue) fuera = DateTime.UtcNow;
             else if ((DateTime.UtcNow - fuera).TotalMilliseconds > 450) { tObjetivo = 0; IniciarAnim(); }
@@ -497,14 +498,14 @@ public partial class NotchEscritorio : Form {
     // Progreso 0→1 (suave) del revelado de las tarjetas del clima; 1 cuando ya terminó
     internal float ClimaAp { get { if (pestana != "clima" || climaRevDesde == DateTime.MinValue) return 1f; float s = (float)(DateTime.UtcNow - climaRevDesde).TotalSeconds; float p = Math.Max(0f, Math.Min(1f, s / ClimaRevDur)); return p * p * (3 - 2 * p); } }
     internal bool ClimaRevelando { get { return pestana == "clima" && climaRevDesde != DateTime.MinValue && (DateTime.UtcNow - climaRevDesde).TotalSeconds < ClimaRevDur + 0.05; } }
-    bool DebeSerGrande { get { return !modoAviso && (pestana == "copiados" || pestana == "sistema" || pestana == "notas" || (buscando && PuedeBuscar) || buscArch); } }
+    bool DebeSerGrande { get { return !modoAviso && (pestana == "copiados" || pestana == "sistema" || pestana == "notas" || pestana == "bandeja" || (buscando && PuedeBuscar) || buscArch); } }
     void ActualizarGrande() { grandeObj = DebeSerGrande ? 1 : 0; climaObj = (!modoAviso && pestana == "clima") ? 1 : 0; if ((grandeK != grandeObj || climaK != climaObj) && Visible) { ultimoTick = DateTime.UtcNow; tAnim.Start(); } }
     bool PuedeBuscar { get { return pestana == "copiados"; } }
     float EHm { get {
         if (modoAviso) return avisoContador ? 112 : avisoDelay ? 120 : avisoGrab ? 122 : avisoCaptura ? 142 : avisoSaludo ? 76 : avisoMusica ? CH + AltoLetra : arrastrando ? 150 : AH;
         // Copiados crece con grandeK; Clima suma alto con climaK. Ambos animados para que la transición sea fluida.
         float hm = Monitor().Bounds.Height / esc;   // Sistema: alto suficiente para el sonido, los botones y 10 procesos, también en monitores chicos
-        float alto = pestana == "notas" ? Math.Min(ALTO_NOTAS, hm * 0.9f) : pestana == "sistema" ? Math.Min(Math.Max(hm * 0.62f, Math.Min(hm * 0.84f, 780)), 880) : Math.Min(Monitor().Bounds.Height * 0.56f / esc, 760);
+        float alto = pestana == "bandeja" && !buscArch ? EH + 60 : pestana == "notas" ? Math.Min(ALTO_NOTAS, hm * 0.9f) : pestana == "sistema" ? Math.Min(Math.Max(hm * 0.62f, Math.Min(hm * 0.84f, 780)), 880) : Math.Min(Monitor().Bounds.Height * 0.56f / esc, 760);
         float grande = (alto - EH) * SuaveIO(Math.Max(0, Math.Min(1, grandeK)));
         float extraClima = 150f * SuaveIO(Math.Max(0, Math.Min(1, climaK)));
         return EH + Math.Max(grande, extraClima);
@@ -536,7 +537,7 @@ public partial class NotchEscritorio : Form {
             avisoHasta = DateTime.MinValue; return;
         }
         if (tabK < 1) return;
-        var p = new PointF(e.X / esc, e.Y / esc);
+        var p = new PointF(e.X / esc, e.Y / esc); if (TocarBindi(p)) return;
         foreach (var z in zonas) if (z.Key.Contains(p)) { Accion(z.Value); return; }
     }
     Dispositivo barraArr; RectangleF rectArr; DateTime barraEnvio = DateTime.MinValue; int barraUlt = -1;
@@ -582,6 +583,20 @@ public partial class NotchEscritorio : Form {
         int v = (int)Math.Round(Math.Max(0, Math.Min(1, (p.X - zonaVolumen.Left) / zonaVolumen.Width)) * 100);
         Audio.Fijar(v); volC = v; mudoC = false; Pintar();
     }
+    // Rueda del mouse: pasa a la solapa de al lado. Donde la rueda ya sirve para otra cosa (elegir fecha), solo sobre los íconos de arriba
+    int ruedaAcum; DateTime ruedaUlt = DateTime.MinValue;
+    bool RuedaSolapa(MouseEventArgs e) {
+        if (t < 1 || modoAviso || (cfg.Has("notch_rueda") && !cfg.B("notch_rueda"))) return false;
+        bool arriba = e.Y / esc < 50; if (!arriba && pestana == "notas" && recElige) return false;
+        // En Copiados la rueda mueve la lista; si ya estaba en la punta y se vuelve a girar, sale a la solapa de al lado
+        if (!arriba && pestana == "copiados" && ((DateTime.UtcNow - ruedaCop).TotalMilliseconds < 500 || (e.Delta < 0 ? copPag < copPags - 1 : copPag > 0))) return false;
+        if ((buscando && !(pestana == "copiados" && string.IsNullOrEmpty(busqueda))) || buscArch || Escribiendo || copEditId != null || barraArr != null || mezArr != null || seekArr) return true;
+        var n = DateTime.UtcNow; if ((n - ruedaUlt).TotalMilliseconds > 600) ruedaAcum = 0;
+        if (tabK < 1 || (n - ruedaUlt).TotalMilliseconds < 120 && Math.Abs(ruedaAcum) == 0 && ruedaUlt != DateTime.MinValue) { ruedaUlt = n; return true; }   // una solapa por vez, aunque la rueda gire rápido
+        ruedaAcum += e.Delta; if (Math.Abs(ruedaAcum) < 120) { ruedaUlt = n; return true; }
+        int d = ruedaAcum < 0 ? 1 : -1; ruedaAcum = 0; ruedaUlt = n; var v = TabsVis(); int i = Array.FindIndex(v, z => z[0] == pestana) + d;
+        if (i >= 0 && i < v.Length) Accion(v[i][0]); return true;
+    }
     void SoltarSeek() {
         if (!seekArr) return;
         seekArr = false;
@@ -590,8 +605,8 @@ public partial class NotchEscritorio : Form {
     }
     void Accion(string a) {
         if (a == "recordatorios") a = "notas";   // ahora van juntas en la solapa Notas
-        if (Escribiendo && a != "nota_txt" && a != "rec_txt" && !a.StartsWith("rec_en:") && a != "nota_copiar" && a != "nota_color") { CerrarNota(); CerrarRec(); }
-        if (AccionNotas(a)) return;
+        if (Escribiendo && a != "nota_txt" && a != "rec_txt" && !a.StartsWith("rec_en:") && a != "nota_copiar" && a != "nota_color" && a != "cel_txt" && a != "cel_enviar") { CerrarNota(); CerrarRec(); }
+        if (AccionNotas(a) || AccionCelular(a)) return;
         switch (a) {
             case "inicio": case "clima": case "calendario": case "recordatorios": case "notas": case "notificaciones": case "casa": case "copiados": case "bandeja": case "sistema": if (a == "copiados") copPag = 0; if (a == "casa") Casa.Actualizar(Casa.Lista.Count == 0); CambiarPestana(a); break;
             case "casa_barra": break;
@@ -802,7 +817,7 @@ public partial class NotchEscritorio : Form {
                 g.CompositingQuality = calidad; g.ResetClip();
                 g.ScaleTransform(esc, esc);
                 float e = EntraSale(tabK); var pill = Mezcla(pillDesde, pillHasta, e);
-                DibujarPestanas(g, W, pill); DibujarHover(g);
+                DibujarPestanas(g, W, pill); DibujarHover(g); DibujarVivo(g, W);
             }
             Aplicar(bmpp, WT, HVT);
             return;
@@ -811,7 +826,7 @@ public partial class NotchEscritorio : Form {
             var bmp = Lienzo(pw, ph);
             using (var g = Graphics.FromImage(bmp)) {
                 g.CompositingMode = CompositingMode.SourceCopy; g.DrawImageUnscaled(marco, 0, 0); g.CompositingMode = CompositingMode.SourceOver;
-                g.SmoothingMode = SmoothingMode.AntiAlias; g.ScaleTransform(esc, esc); DibujarHover(g);
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.ScaleTransform(esc, esc); DibujarHover(g); DibujarVivo(g, W);
             }
             Aplicar(bmp, W, HV);
             return;
@@ -842,7 +857,7 @@ public partial class NotchEscritorio : Form {
                         float e = EntraSale(tabK);
                         var pill = Mezcla(pillDesde, pillHasta, e);
                         DibujarTinte(g, W, H);
-                        DibujarPestanas(g, W, pill);
+                        DibujarPestanas(g, W, pill); DibujarVivo(g, W);
                         var area = new RectangleF(OREJA + 6, 52, W - OREJA * 2 - 12, H - 52 - 6);
                         if (dViejo != null && dNuevo != null) {
                             Mezclar(dViejo, -tabDir * 46 * e * esc, 0, Math.Max(0, 1 - e * 1.8f), area);
@@ -858,7 +873,7 @@ public partial class NotchEscritorio : Form {
                             if (marco == null || marco.Width != pw || marco.Height != ph) { if (marco != null) marco.Dispose(); marco = new Bitmap(pw, ph, PixelFormat.Format32bppPArgb); }
                             using (var gm = Graphics.FromImage(marco)) { gm.CompositingMode = CompositingMode.SourceCopy; gm.DrawImageUnscaled(bmp, 0, 0); }
                         }
-                        DibujarHover(g);
+                        DibujarHover(g); DibujarVivo(g, W);
                     }
                 }
                 else {
@@ -1024,7 +1039,7 @@ public partial class NotchEscritorio : Form {
         bool quieto = t >= 1 && KAlto() >= 1 && !modoAviso && grandeK == grandeObj && climaK == climaObj;
         if (quieto) {
             int pw = Math.Max(1, (int)Math.Ceiling(W * esc)), ph = Math.Max(1, (int)Math.Ceiling((H + SOM) * esc));
-            string clave = pw + "x" + ph + "|" + (Island ? "i" : "n") + "|" + TemaH;
+            string clave = pw + "x" + ph + "|" + (Island ? "i" : "n") + "|" + TemaH + "|" + ClaveCielo;
             if (cuerpoCache == null || cuerpoClave != clave) {
                 if (cuerpoCache != null) cuerpoCache.Dispose();
                 cuerpoCache = new Bitmap(pw, ph, PixelFormat.Format32bppPArgb); cuerpoClave = clave;
@@ -1828,7 +1843,7 @@ public partial class NotchEscritorio : Form {
         return Color.FromArgb((int)(255 * f(p2, q2, hh + 1f / 3)), (int)(255 * f(p2, q2, hh)), (int)(255 * f(p2, q2, hh - 1f / 3)));
     }
     // ---------------------------------------------------------------- historial del portapapeles
-    int copPag = 0; DateTime ruedaCop = DateTime.MinValue;
+    int copPag = 0, copPags = 1; DateTime ruedaCop = DateTime.MinValue;
     int copSel = -1, copFilas = 1, copPorPag = 2;   // navegación con teclado (tipo Ditto): ítem seleccionado + geometría de la grilla
     // Mover la selección con las flechas (dLin = arriba/abajo dentro de la columna; dCol = saltar de columna). Devuelve true si lo manejó.
     public bool NavegarCopiados(int dLin, int dCol) {

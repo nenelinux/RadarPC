@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 public static class Programa {
-    public const string Version = "2.0.0-beta.138";
+    public const string Version = "2.0.0-beta.141";
     [STAThread]
     static void Main() {
         bool nuevo;

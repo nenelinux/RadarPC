@@ -14,7 +14,9 @@ public partial class NotchEscritorio {
         float xa = BotonSolapa(g, x + w, y, "\uE710", Idioma.T("Agregar…"), "band_add");
         var rz = new RectangleF(xa - 42, y, 34, 34); Caja(g, rz, buscando ? TabCol : cCaja, 17); Icono(g, "\uE721", rz.X + 17, rz.Y + 17, 13, Color.White); Zona(rz, "buscar_toggle");
         if (DateTime.UtcNow < destelloHasta) using (var f = F(12)) TextoC(g, "\u2713 " + Idioma.T(destello), f, ColorTranslator.FromHtml("#4CD07D"), new RectangleF(x + w - 420, y, 150, 30), false);
+        DibujarCelular(g, new RectangleF(x, y + h - 46, w, 46)); h -= 56;
         float yc = y + 46, hc = h - 46;
+        if (DibujarQr(g, x, yc, w, hc)) return;
         if (buscando) { DibujarBarraBusqueda(g, x, y + 42, w); yc = y + 88; hc = h - 88; }
         if (l.Count == 0) { VacioCaja(g, x, yc, w, hc, "\uE7B8", "Arrastrá un archivo o una foto al notch y elegí Bandeja."); return; }
         // Grilla: la vista previa ocupa todo el ancho de la tarjeta y abajo van el nombre y las acciones
@@ -38,9 +40,9 @@ public partial class NotchEscritorio {
                 } else Circulo(g, cx, cy, Math.Min(46, ri.Height - 10), IconoArchivo(it.Nombre), TabCol, 19);
             }
             using (var f = F(12.5f, true)) TextoC(g, it.Nombre, f, Color.White, new RectangleF(r.X + 14, r.Bottom - 43, cw - 28, 18), false);
-            using (var f = F(11.5f)) TextoC(g, Tam(it.Tamano), f, cGris, new RectangleF(r.X + 14, r.Bottom - 25, cw - 104, 17), false);
-            string[] gl = { "\uE838", "\uE74E", "\uE74D" }, zo = { "band_carpeta:", "band_exp:", "band_del:" };
-            for (int k = 0; k < 3; k++) { var rk = new RectangleF(r.Right - 88 + k * 26, r.Bottom - 29, 26, 24); Icono(g, gl[k], rk.X + 13, rk.Y + 12, 12, cGris); Zona(rk, zo[k] + it.Id); }
+            using (var f = F(11.5f)) TextoC(g, Tam(it.Tamano), f, cGris, new RectangleF(r.X + 14, r.Bottom - 25, cw - 126, 17), false);
+            string[] gl = { "\uE8EA", "\uE838", "\uE74E", "\uE74D" }, zo = { "cel_arch:", "band_carpeta:", "band_exp:", "band_del:" };
+            for (int k = 0; k < 4; k++) { var rk = new RectangleF(r.Right - 112 + k * 26, r.Bottom - 29, 26, 24); Icono(g, gl[k], rk.X + 13, rk.Y + 12, 12, k == 0 ? TabCol : cGris); Zona(rk, zo[k] + it.Id); }
             Zona(new RectangleF(r.X, r.Y, cw, ch - 44), "band_open:" + it.Id);
         }
         hc = y + h - yc;
