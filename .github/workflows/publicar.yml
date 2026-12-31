@@ -1,0 +1,49 @@
+name: Publicar version
+on:
+  push:
+    branches: [publicar]
+    paths: ['.github/workflows/publicar.yml']
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: publicar, path: partes }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: repo }
+      - name: Verificar y armar
+        run: |
+          cat partes/instalador.parte00 partes/instalador.parte01 > RadarPCSetup.exe
+          echo "606caeea96d82503056cda3e618b716add7b29001bca11c6e9449ec75ce873cb  RadarPCSetup.exe" | sha256sum -c
+          echo "8520ee73c434e284e6769975d7037926de47b6e4e210f6eae33f46fa3b74c25b  partes/cambios.zip" | sha256sum -c
+      - name: Actualizar el codigo y la pagina
+        working-directory: repo
+        run: |
+          unzip -oq ../partes/cambios.zip
+          git rm -q src/GoogleApi.cs sin_clave/ClaveGoogle.cs
+          git config user.name "nenelinux"
+          git config user.email "nenelinux@users.noreply.github.com"
+          git add -A
+          git commit -qm "Version 2.0.0-beta.135 y pagina web"
+          git push origin main
+      - name: Publicar la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notas.md <<'N'
+          ## Novedades desde la beta.97
+          - Temas nuevos: Horizonte, Horizonte gris y Horizonte negro, en el widget y en el notch.
+          - Los 10 programas que más procesador y memoria usan, con opción de cerrarlos.
+          - ¿Qué suena?: reconoce la canción que sale de tu PC.
+          - Más widgets al jugar: memoria, placa madre, temperatura de discos y totales, con tamaño ajustable y fondo negro opcional.
+          - El buscador muestra los archivos a medida que los encuentra.
+          - Avisos de canciones y capturas mejorados, y brillo del widget ajustable.
+
+          El detalle está en el CHANGELOG.
+
+          ## Instalación
+          Descargá RadarPCSetup.exe y ejecutalo. Requiere Windows 10 u 11 de 64 bits. Si Windows muestra un aviso, tocá "Más información" y después "Ejecutar de todas formas": el programa todavía no tiene firma digital.
+          N
+          gh release create v2.0.0-beta.135 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.135" --notes-file notas.md --latest
