@@ -33,10 +33,18 @@ public partial class NotchEscritorio {
         var viejo = avisoMini;
         if (AvisoRadar(titulo, texto, 4, "\uE722", boton, accion)) { avisoMini = mini; if (viejo != null && viejo != mini) viejo.Dispose(); Pintar(); } else mini.Dispose();
     }
-    bool avisoSinGuardar;
+    bool avisoSinGuardar, avisoRec;
+    // Un recordatorio en pantalla: no lo tapa una canción nueva ni otra notificación, y no se va por pasarle el mouse por encima
+    public bool MostrandoRecordatorio { get { return avisoRec && modoAviso && !avisoMusica && !avisoCaptura && !avisoContador && !avisoDelay && !avisoGrab && !avisoSaludo && !arrastrando && DateTime.UtcNow < avisoHasta; } }
+    public bool Ocupado { get { return Habilitado && !enJuego && t > 0; } }
+    public bool AvisoRecordatorio(string titulo, string texto, double seg, Action posponer) {
+        if (Ocupado || !AvisoRadar(titulo, texto, seg, "\uEA8F", "Posponer 10 min", posponer, Color.FromArgb(235, 130, 40), Color.FromArgb(255, 176, 80))) return false;
+        avisoRec = true; return true;
+    }
     public bool AvisoRadar(string titulo, string texto, double seg, string glifo, string boton, Action accion, Color c1 = default(Color), Color c2 = default(Color)) {
         if (!Habilitado || enJuego) return false;
         if (t > 0 && !modoAviso) return false;   // ya está abierto el notch completo
+        if (MostrandoRecordatorio) return false; avisoRec = false;
         avisoMusica = false; arrastrando = false;
         avisoApp = "Radar PC"; avisoTitulo = titulo; avisoTexto = texto ?? "";
         avisoGlifo = glifo; avisoBoton = boton; avisoAccion = accion; avisoC1 = c1; avisoC2 = c2; avisoMini = null;
@@ -139,8 +147,8 @@ public partial class NotchEscritorio {
     public void MostrarAviso(List<string> l) {
         if (!Habilitado || enJuego) return;
         if (t > 0 && !modoAviso) return;   // ya está abierto el notch completo
-        if (arrastrando) return;
-        avisoMusica = false; avisoGlifo = null; avisoBoton = null; avisoAccion = null; avisoC1 = Color.Empty; avisoMini = null;
+        if (arrastrando || MostrandoRecordatorio) return;
+        avisoRec = false; avisoMusica = false; avisoGlifo = null; avisoBoton = null; avisoAccion = null; avisoC1 = Color.Empty; avisoMini = null;
         avisoApp = l.Count >= 3 ? l[0] : ""; avisoTitulo = l.Count >= 3 ? l[1] : l[0];
         avisoTexto = string.Join("  ", l.Skip(l.Count >= 3 ? 2 : 1).Take(3));
         avisoInicio = DateTime.UtcNow; avisoHasta = avisoInicio.AddSeconds(5.5);

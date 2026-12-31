@@ -50,7 +50,7 @@ public partial class NotchEscritorio {
     public void OcultarCmd() { try { if (cmdForm != null && !cmdForm.IsDisposed) cmdForm.Ocultar(); } catch { } }
     // Mantiene la barra de comando visible y bien ubicada solo mientras la solapa Sistema está abierta
     void GestionCmd() {
-        GestionProc();
+        GestionProc(); GestionNotas();
         bool quiere = pestana == "sistema" && t >= 1 && tabK >= 1 && !modoAviso && Visible;
         if (quiere) {
             if (cmdForm == null || cmdForm.IsDisposed) cmdForm = new CmdNotch(this);
@@ -117,10 +117,11 @@ public partial class NotchEscritorio {
             Zona(r, zona);
         };
 
+        // ===== Sonido: general, salida y cada aplicación =====
+        DibujarSonido(g, x, y, w);
+
         // ===== Comando CMD =====
-        float cy = y, barH = 38, runW = 116, chkW = 118;
-        using (var f = F(12.5f, true)) Texto(g, Idioma.T("Ejecutar comando (CMD)"), f, Color.White, x, cy);
-        cy += 23;
+        float cy = y + ALTO_SONIDO + 13, barH = 38, runW = 116, chkW = 118;
         var runBtn = new RectangleF(x + w - runW, cy, runW, barH);
         var adminBox = new RectangleF(runBtn.X - chkW, cy + (barH - 24) / 2, 24, 24);
         var cmdBar = new RectangleF(x, cy, adminBox.X - 18 - x, barH);
@@ -129,7 +130,7 @@ public partial class NotchEscritorio {
         if (cmdForm != null && !cmdForm.IsDisposed) cmdForm.FijarColor(TemaH > 0 ? Solido(Vidrio(1), cmdBar.Y + barH / 2) : cBtn, LetraCampo);   // el cuadro del CMD se tiñe igual que los botones
         Icono(g, "\uE756", cmdBar.X + 22, cmdBar.Y + barH / 2, 13, cGris);
         if (string.IsNullOrEmpty(cmdTexto) && (cmdForm == null || !cmdForm.Visible))
-            using (var f = F(13)) Texto(g, Idioma.T("Escribí un comando…"), f, cGris, cmdBar.X + 44, cmdBar.Y + barH / 2 - 10);
+            using (var f = F(13)) Texto(g, Idioma.T("Ejecutar un comando (CMD)"), f, cGris, cmdBar.X + 44, cmdBar.Y + barH / 2 - 10);
         Zona(cmdBar, "sis_cmd");
         chk(adminBox, cmdAdmin);
         using (var f = F(12.5f)) Texto(g, Idioma.T("Admin"), f, Color.White, adminBox.Right + 8, adminBox.Y + 3);

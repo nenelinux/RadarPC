@@ -10,26 +10,29 @@ using System.Windows.Forms;
 
 // ============================================================ Recordatorios (se guardan en la configuración)
 public static class Recordatorios {
-    public class Item { public DateTime Cuando; public string Texto; }
+    public class Item { public DateTime Cuando; public string Texto, Rep = ""; }   // Rep: "" una vez, D todos los días, L de lunes a viernes, S cada semana, M cada mes
+    const char SEP = '\u001F';   // separa el texto de la repetición al guardar
     static readonly CultureInfo inv = CultureInfo.InvariantCulture;
     public static List<Item> Lista(Config cfg) {
         var l = new List<Item>();
         foreach (var s in cfg.Lista("recordatorios")) {
             int i = s.IndexOf('|'); if (i < 0) continue;
-            DateTime d; if (DateTime.TryParseExact(s.Substring(0, i), "yyyy-MM-ddTHH:mm", inv, DateTimeStyles.None, out d)) l.Add(new Item { Cuando = d, Texto = s.Substring(i + 1) });
+            DateTime d; if (DateTime.TryParseExact(s.Substring(0, i), "yyyy-MM-ddTHH:mm", inv, DateTimeStyles.None, out d)) { var p = s.Substring(i + 1).Split(SEP); l.Add(new Item { Cuando = d, Texto = p[0], Rep = p.Length > 1 ? p[1] : "" }); }
         }
         return l.OrderBy(x => x.Cuando).ToList();
     }
     static void Guardar(Config cfg, List<Item> l) {
-        cfg.SetVarios(new Dictionary<string, object> { { "recordatorios", l.OrderBy(x => x.Cuando).Select(x => (object)(x.Cuando.ToString("yyyy-MM-ddTHH:mm", inv) + "|" + x.Texto.Replace("\n", " "))).ToArray() } });
+        cfg.SetVarios(new Dictionary<string, object> { { "recordatorios", l.OrderBy(x => x.Cuando).Select(x => (object)(x.Cuando.ToString("yyyy-MM-ddTHH:mm", inv) + "|" + x.Texto.Replace("\n", " ").Replace(SEP.ToString(), "") + (x.Rep == "" ? "" : SEP + x.Rep))).ToArray() } });
     }
-    public static void Agregar(Config cfg, DateTime cuando, string texto) { var l = Lista(cfg); l.Add(new Item { Cuando = cuando, Texto = texto }); Guardar(cfg, l); }
+    public static void Agregar(Config cfg, DateTime cuando, string texto, string rep = "") { var l = Lista(cfg); l.Add(new Item { Cuando = cuando, Texto = texto, Rep = rep ?? "" }); Guardar(cfg, l); }
     public static void Borrar(Config cfg, Item it) { var l = Lista(cfg); l.RemoveAll(x => x.Cuando == it.Cuando && x.Texto == it.Texto); Guardar(cfg, l); }
-    // Devuelve los que ya llegaron (y los saca de la lista)
-    public static List<Item> Vencidos(Config cfg) {
-        var l = Lista(cfg); var ya = l.Where(x => x.Cuando <= DateTime.Now).ToList();
-        if (ya.Count > 0) { l.RemoveAll(x => x.Cuando <= DateTime.Now); Guardar(cfg, l); }
-        return ya;
+    // Los que ya llegaron, incluidos los que vencieron con la PC apagada. Siguen guardados hasta que se marcan con Hecho
+    public static List<Item> Vencidos(Config cfg) { return Lista(cfg).Where(x => x.Cuando <= DateTime.Now).ToList(); }
+    // Ya se avisó: se saca de la lista, y los que se repiten quedan para la próxima vez
+    public static void Hecho(Config cfg, Item it) {
+        var l = Lista(cfg); int i = l.FindIndex(x => x.Cuando == it.Cuando && x.Texto == it.Texto && x.Rep == it.Rep); if (i < 0) return; l.RemoveAt(i);
+        if (it.Rep != "") l.Add(new Item { Texto = it.Texto, Rep = it.Rep, Cuando = LeerCuando.Siguiente(it.Cuando, it.Rep, DateTime.Now) });
+        Guardar(cfg, l);
     }
 }
 

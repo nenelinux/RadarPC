@@ -601,6 +601,7 @@ public class Configuracion : Form {
         Fila(p, "Carpeta de capturas", cajaCarp, "Por defecto Imágenes\\Radar PC de esta PC (no la de OneDrive).");
         cajaCarp.BackColor = cajaCarp.Parent.BackColor; lblCarp.BackColor = cajaCarp.BackColor;
         campos.Add(() => new Dictionary<string, object> { { "carpeta_capturas", carpeta ?? "" } });
+        Check(p, "Abrir el recortador al terminar de grabar", "recortar_al_grabar", "Al terminar una grabación de pantalla se abre una ventana para cortar el video, exportarlo como GIF o guardar una imagen. El video completo ya queda guardado aunque la cierres.");
         Seccion(p, "Bandeja");
         Check(p, "Solapa Bandeja en el notch", "notch_bandeja", "Una solapa para guardar los archivos y fotos que más usás. Arrastrás un archivo al notch y lo guardás ahí; las fotos muestran miniatura. Viene apagada.");
         Check(p, "Solapa Sistema en el notch", "notch_sistema", "Una solapa con una barra para ejecutar comandos de CMD (con opción de administrador) y para programar el apagado o reinicio de la PC, con la opción de tomar una captura de pantalla antes.");

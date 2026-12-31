@@ -14,7 +14,7 @@ public partial class NotchEscritorio {
         var l = Casa.Lista; var solos = l.Where(d => d.Origen != "grupo").ToList();
         // Encabezado
         int on = solos.Count(d => d.Encendido && d.EnLinea);
-        using (var f = F(13)) TextoC(g, solos.Count == 0 ? "" : on + " " + Idioma.T("de") + " " + solos.Count + " " + Idioma.T("encendidos") + (Casa.Buscando ? "  ·  " + Idioma.T("actualizando…") : ""), f, cGris, new RectangleF(x + 2, y, w - 260, 30), false);
+        using (var f = F(16, true)) using (var f2 = F(12.5f)) { string a = Idioma.T("Casa"); Texto(g, a, f, Color.White, x + 4, y + 4); if (solos.Count > 0) Texto(g, on + " " + Idioma.T("de") + " " + solos.Count + " " + Idioma.T("encendidos") + (Casa.Buscando ? ", " + Idioma.T("actualizando…") : ""), f2, cGris, x + 10 + g.MeasureString(a, f).Width, y + 8); }
         var rb = new RectangleF(x + w - 34, y, 34, 30); Caja(g, rb, cCaja, 15); Icono(g, "\uE72C", rb.X + 17, rb.Y + 15, 13, Casa.Buscando ? Color.White : cGris); Zona(rb, "casa_buscar");
         float xh = rb.X;
         if (solos.Count > 1) using (var f = F(12.5f, true)) {
@@ -39,20 +39,21 @@ public partial class NotchEscritorio {
             using (var f = F(12.5f)) TextoC(g, Idioma.T("Las luces WiZ tienen que estar en el mismo wifi que la PC. Para Smart Life completá los datos en Configuración → Casa."), f, cGris, new RectangleF(re.X + 60, re.Y + hc / 2 + 14, re.Width - 120, 40), true, true);
             return;
         }
-        // Tarjetas: 4 columnas × 2 filas. Los grupos ocupan dos columnas y tienen borde de color
+        // Tarjetas: con pocos dispositivos, 2 columnas anchas; con más, 4. Los grupos ocupan dos columnas y tienen borde de color
+        int C = l.Count <= 4 && !l.Any(z => z.Origen == "grupo") ? 2 : 4;
         var paginas = new List<List<KeyValuePair<Dispositivo, int>>>(); var pag = new List<KeyValuePair<Dispositivo, int>>(); int slot = 0;
         foreach (var d in l) {
             int span = d.Origen == "grupo" ? 2 : 1;
-            if (span == 2 && slot % 4 == 3) slot++;
-            if (slot + span > 8) { paginas.Add(pag); pag = new List<KeyValuePair<Dispositivo, int>>(); slot = 0; }
+            if (span == 2 && slot % C == C - 1) slot++;
+            if (slot + span > C * 2) { paginas.Add(pag); pag = new List<KeyValuePair<Dispositivo, int>>(); slot = 0; }
             pag.Add(new KeyValuePair<Dispositivo, int>(d, slot)); slot += span;
         }
         if (pag.Count > 0) paginas.Add(pag);
         int pags = paginas.Count; casaPag = Math.Max(0, Math.Min(casaPag, pags - 1));
-        float gap = 10, cw = (w - gap * 3) / 4, ch = (hc - gap) / 2;
+        float gap = 12, cw = (w - gap * (C - 1)) / C, ch = (hc - gap) / 2;
         foreach (var kv in paginas[casaPag]) {
             var d = kv.Key; int sl = kv.Value; bool grupo = d.Origen == "grupo";
-            var r = new RectangleF(x + (sl % 4) * (cw + gap), yc + (sl / 4) * (ch + gap), grupo ? cw * 2 + gap : cw, ch);
+            var r = new RectangleF(x + (sl % C) * (cw + gap), yc + (sl / C) * (ch + gap), grupo ? cw * 2 + gap : cw, ch);
             bool prendida = d.Encendido && d.EnLinea;
             Color luz = d.Color ?? Color.FromArgb(255, 214, 120);
             Color a1 = ColorTranslator.FromHtml("#2FA8E8"), a2 = ColorTranslator.FromHtml("#7C6CFF");
@@ -63,15 +64,11 @@ public partial class NotchEscritorio {
                     else using (var b = new LinearGradientBrush(r, Color.FromArgb(255, 20, 26, 44), Color.FromArgb(255, 26, 20, 44), 0f)) g.FillPath(b, p);
                     using (var b = new LinearGradientBrush(r, a1, a2, 0f)) using (var pn = new Pen(b, 1.6f)) g.DrawPath(pn, p);
                 }
-            } else Caja(g, r, cCaja, 16);
+            } else Caja(g, r, cCaja, 18);
             if (prendida) {
-                // Resplandor del color de la luz
-                var c0 = g.Clip; using (var p = Redondo(r, 16)) g.SetClip(p);
-                using (var gp = new GraphicsPath()) {
-                    var re = new RectangleF(r.X - r.Width * 0.35f, r.Y - r.Height * 0.6f, r.Width * 1.2f, r.Height * 1.3f); gp.AddEllipse(re);
-                    using (var pb = new PathGradientBrush(gp) { CenterColor = Color.FromArgb(d.Tipo == "luz" ? 75 : 45, luz), SurroundColors = new[] { Color.FromArgb(0, luz) } }) g.FillPath(pb, gp);
-                }
-                g.Clip = c0;
+                // Encendido: toda la tarjeta se tiñe del color de la luz
+                Color ct = d.Tipo == "luz" ? luz : Color.FromArgb(76, 208, 125);
+                using (var p = Redondo(r, 18)) { using (var b = new SolidBrush(Color.FromArgb(TemaH == 1 ? 80 : 34 + (int)(26 * Math.Max(0, d.Brillo) / 100f), ct))) Velo(g, b, p); if (!grupo) using (var pn = new Pen(Color.FromArgb(90, ct), 1.2f)) g.DrawPath(pn, p); }
             }
             // Ícono
             var ri = new RectangleF(r.X + 12, r.Y + 12, 34, 34);
@@ -92,20 +89,20 @@ public partial class NotchEscritorio {
             // Interruptor
             var rs = new RectangleF(r.Right - 52, r.Y + 18, 40, 22);
             using (var p = Redondo(rs, 11)) {
-                if (prendida) using (var b = new LinearGradientBrush(rs, a1, a2, 0f)) g.FillPath(b, p);
+                if (prendida) using (var b = new SolidBrush(Color.FromArgb(58, 170, 240))) g.FillPath(b, p);
                 else using (var b = new SolidBrush(Hueco(Color.FromArgb(255, 52, 53, 60)))) Velo(g, b, p);
             }
             using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, prendida ? rs.Right - 19 : rs.X + 3, rs.Y + 3, 16, 16);
             // Nombre y estado
-            float anchoTxt = grupo ? r.Width * 0.5f : r.Width - 24;
-            using (var f = F(grupo ? 15f : 13.5f, true)) TextoC(g, d.Nombre, f, d.EnLinea ? Color.White : cGris, new RectangleF(tx, r.Y + 52, anchoTxt, 21), false);
-            string sub = (grupo ? "" : (d.Origen == "wiz" ? "WiZ" : "Smart Life") + "  ·  ") + (!d.EnLinea ? Idioma.T("Sin conexión") : !d.Encendido ? Idioma.T("Apagada") : d.Brillo >= 0 ? d.Brillo + "%" : Idioma.T("Encendido"));
-            using (var f = F(11.5f)) TextoC(g, sub, f, cGris, new RectangleF(tx, r.Y + 72, anchoTxt, 16), false);
+            float anchoTxt = grupo ? r.Width * 0.5f : r.Width - 24; bool larga = !grupo && C == 2; float yn = r.Y + 52; if (larga) { tx = ri.Right + 12; anchoTxt = rs.X - 12 - tx; yn = r.Y + 11; }
+            using (var f = F(grupo ? 15f : 13.5f, true)) TextoC(g, d.Nombre, f, d.EnLinea ? Color.White : cGris, new RectangleF(tx, yn, anchoTxt, 21), false);
+            string sub = (grupo ? "" : (d.Origen == "wiz" ? "WiZ" : "Smart Life") + ", ") + ((!d.EnLinea ? Idioma.T("Sin conexión") : !d.Encendido ? Idioma.T("Apagada") : d.Brillo >= 0 ? d.Brillo + "%" : Idioma.T("Encendido")).ToLower());
+            using (var f = F(11.5f)) TextoC(g, sub, f, cGris, new RectangleF(tx, yn + 20, anchoTxt, 16), false);
             // Colores (luces): en los grupos van a la derecha del nombre
             if (d.Tipo == "luz" && d.EnLinea && ch > 118) {
                 var cols = ColoresCasa.Select((c, k) => new { c, k }).Where(z => d.Rgb || z.c.Temp > 0).ToList();
-                float tam = grupo ? 18 : 14, paso = grupo ? 26 : 20;
-                float dx = grupo ? r.Right - 14 - cols.Count * paso + (paso - tam) : r.X + 12, dy = grupo ? r.Y + 60 : r.Y + 90;
+                float tam = grupo || larga ? 18 : 14, paso = grupo || larga ? 28 : 20;
+                float dx = grupo ? r.Right - 14 - cols.Count * paso + (paso - tam) : r.X + 12, dy = grupo ? r.Y + 60 : larga ? r.Bottom - 62 : r.Y + 90;
                 for (int n = 0; n < cols.Count; n++) {
                     var rd = new RectangleF(dx + n * paso, dy, tam, tam);
                     using (var b = new SolidBrush(cols[n].c.C)) g.FillEllipse(b, rd);
@@ -115,16 +112,8 @@ public partial class NotchEscritorio {
             }
             // Brillo: barra gruesa con perilla, se puede arrastrar
             if (d.Brillo >= 0 && d.EnLinea) {
-                var rbar = new RectangleF(r.X + 14, r.Bottom - 22, r.Width - 28, 12);
-                float k = Math.Max(0, Math.Min(1, d.Brillo / 100f));
-                using (var p = Redondo(rbar, 6)) using (var b = new SolidBrush(Hueco(Color.FromArgb(255, 46, 47, 54)))) Velo(g, b, p);
-                if (prendida) {
-                    var rl = new RectangleF(rbar.X, rbar.Y, Math.Max(12, rbar.Width * k), rbar.Height);
-                    using (var p = Redondo(rl, 6)) using (var b = new LinearGradientBrush(new RectangleF(rbar.X - 1, rbar.Y, rbar.Width + 2, rbar.Height), Color.FromArgb(170, d.Tipo == "luz" ? luz : Color.White), d.Tipo == "luz" ? luz : Color.White, 0f)) g.FillPath(b, p);
-                }
-                float kx = rbar.X + Math.Max(9, Math.Min(rbar.Width - 9, rbar.Width * k));
-                using (var b = new SolidBrush(Color.FromArgb(80, 0, 0, 0))) g.FillEllipse(b, kx - 10, rbar.Y + rbar.Height / 2 - 9, 20, 20);
-                using (var b = new SolidBrush(prendida ? Color.White : Color.FromArgb(255, 110, 112, 120))) g.FillEllipse(b, kx - 9, rbar.Y + rbar.Height / 2 - 10, 18, 18);
+                var rbar = new RectangleF(r.X + 16, r.Bottom - 22, r.Width - 32, 6);
+                BarraVol(g, rbar, d.Brillo, !prendida, d.Tipo == "luz" ? luz : Color.White);
                 barrasCasa.Add(new KeyValuePair<RectangleF, Dispositivo>(rbar, d));
                 Zona(RectangleF.Inflate(rbar, 4, 8), "casa_barra");
             }

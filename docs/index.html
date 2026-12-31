@@ -64,7 +64,7 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 <div>
 <h1>Mirá cómo está tu PC sin abrir nada</h1>
 <p>Radar PC pone en tu escritorio un widget con temperaturas, uso, red y discos. Y arriba de la pantalla, un notch con capturas, música, clima y todo lo que copiaste.</p>
-<div class="accion"><a class="bajar" data-bajar href="https://github.com/nenelinux/RadarPC/releases/latest/download/RadarPCSetup.exe">Descargar para Windows</a><small>Gratis, 7 MB, Windows 10 y 11<br>Versión <span data-version>2.0.0-beta.135</span></small></div>
+<div class="accion"><a class="bajar" data-bajar href="https://github.com/nenelinux/RadarPC/releases/latest/download/RadarPCSetup.exe">Descargar para Windows</a><small>Gratis, 7 MB, Windows 10 y 11<br>Versión <span data-version>2.0.0-beta.138</span></small></div>
 <fieldset class="temas"><legend>Probá los temas</legend><div>
 <button data-t="claro" aria-pressed="false">Horizonte</button><button data-t="gris" aria-pressed="true">Horizonte gris</button><button data-t="negro" aria-pressed="false">Horizonte negro</button><button data-t="clasico" aria-pressed="false">Clásico</button></div></fieldset>
 </div>
@@ -98,7 +98,7 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 <style>
 .solapas{background:var(--suelo2)}.explora{display:grid;grid-template-columns:230px minmax(0,1fr);gap:36px;margin-top:44px}
 .lista{display:flex;flex-direction:column;gap:2px}.lista button{text-align:left;min-height:48px;padding:10px 18px;border:0;border-radius:14px;background:none;color:inherit;font:600 18px Figtree,sans-serif;cursor:pointer}.lista button:hover{background:var(--linea)}.lista button[aria-selected=true]{background:var(--tinta);color:var(--suelo)}
-.proxima{margin-top:22px;color:var(--suave);max-width:70ch}.pantalla{border-radius:20px;background:linear-gradient(#4b6f9f,#96849a 55%,#eea25f);min-height:720px;padding:0 24px;display:flex;flex-direction:column;overflow:hidden}
+.pantalla{border-radius:20px;background:linear-gradient(#4b6f9f,#96849a 55%,#eea25f);min-height:720px;padding:0 24px;display:flex;flex-direction:column;overflow:hidden}
 .pantalla img{width:804px;margin:0 auto}.pantalla p{margin:auto auto 0;padding:20px 0 26px;font-size:18px;font-weight:500;color:#1d1208;max-width:56ch;text-align:center}
 @media(max-width:1000px){.explora{grid-template-columns:minmax(0,1fr);gap:20px}.lista{flex-direction:row;overflow-x:auto;margin-inline:calc(-1*max(5vw,20px));padding:4px max(5vw,20px)}.lista button{flex:none;padding:10px 16px}.pantalla{min-height:0;padding:0 10px}}
 </style>
@@ -107,7 +107,6 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 <p class="bajada">Es una barrita arriba de la pantalla. Pasás el mouse, se abre, y cuando te vas se cierra sola. Elegí una solapa para ver qué hace.</p>
 <div class="explora"><div class="lista" role="tablist" aria-label="Solapas del notch" id="lista"></div>
 <div class="pantalla" role="tabpanel" id="panel" aria-live="polite"><img id="vista" src="img/inicio-negro.webp?v=3" width="804" height="382" alt="Solapa Inicio del notch"><p id="texto">Buscá archivos, controlá la música y el volumen, sacá capturas, copiá el texto de una imagen o grabá la pantalla.</p></div></div>
-<p class="proxima" id="proxima">Este es el diseño nuevo de las solapas. Llega con la próxima versión. La que se descarga hoy todavía tiene el anterior.</p>
 </div></section>
 
 <style>
@@ -185,12 +184,12 @@ footer{background:var(--suelo2);padding:44px max(5vw,20px)}footer .caja{display:
 <details><summary>¿Cómo aviso de un error?</summary><p>Contalo en la <a href="https://github.com/nenelinux/RadarPC/issues">sección Issues de GitHub</a>. Si podés, agregá una captura.</p></details>
 </div>
 <div><h2>Lo último que se sumó</h2><ul class="nuevo">
-<li>Botones más sutiles en Horizonte gris y Horizonte negro.</li>
-<li>Aviso de canción más bajo y más ancho.</li>
-<li>Buscador que muestra los archivos a medida que los encuentra.</li>
+<li>Diseño nuevo en todas las solapas del notch.</li>
+<li>Recordatorios con día y hora exactos, que avisan al prender la PC si estaba apagada.</li>
+<li>Un editor para recortar el video apenas terminás de grabar la pantalla.</li>
+<li>Volumen de cada programa por separado.</li>
+<li>Notas y recordatorios en una sola solapa.</li>
 <li>¿Qué suena?, para reconocer canciones.</li>
-<li>Los 10 programas que más procesador y memoria usan, con opción de cerrarlos.</li>
-<li>Temas Horizonte también en el notch.</li>
 </ul></div>
 </div></section>
 <style>
@@ -235,7 +234,7 @@ S.forEach(([k,t],i)=>{const b=document.createElement('button');b.id='tab-'+k;b.t
 lista.addEventListener('keydown',e=>{const n=[...lista.children].indexOf(document.activeElement),d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d&&n>=0){e.preventDefault();ver((n+d+S.length)%S.length,true)}});
 ver(0);
 // La versión se actualiza sola con la última publicada en GitHub
-fetch('https://api.github.com/repos/nenelinux/RadarPC/releases/latest').then(r=>r.ok?r.json():null).then(r=>{if(r&&r.tag_name)$('#proxima').hidden=+(r.tag_name.match(/\d+$/)||[0])[0]>=137;if(r&&r.tag_name)for(const e of $$('[data-version]'))e.textContent=r.tag_name.replace(/^v/,'')}).catch(()=>{});
+fetch('https://api.github.com/repos/nenelinux/RadarPC/releases/latest').then(r=>r.ok?r.json():null).then(r=>{if(r&&r.tag_name)for(const e of $$('[data-version]'))e.textContent=r.tag_name.replace(/^v/,'')}).catch(()=>{});
 }
 </script>
 </body>

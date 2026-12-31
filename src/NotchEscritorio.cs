@@ -120,7 +120,7 @@ public partial class NotchEscritorio : Form {
         tLetra = new Timer { Interval = 16 }; tLetra.Tick += (s, e) => AnimarLetra();
         MouseClick += Clic; MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) Arrastre(e); };
         MouseMove += (s, e) => { if (e.Button == MouseButtons.Left) Arrastre(e); else Encima(e); };
-        MouseWheel += (s, e) => { if (t >= 1 && pestana == "copiados") { copPag = Math.Max(0, copPag + (e.Delta < 0 ? 1 : -1)); ruedaCop = DateTime.UtcNow; Pintar(); } };
+        MouseWheel += (s, e) => { if (t >= 1 && pestana == "notas" && recElige) { RuedaFecha(new PointF(e.X / esc, e.Y / esc), e.Delta > 0 ? 1 : -1); return; } if (t >= 1 && pestana == "copiados") { copPag = Math.Max(0, copPag + (e.Delta < 0 ? 1 : -1)); ruedaCop = DateTime.UtcNow; Pintar(); } };
         MouseLeave += (s, e) => { OcultarVistaPrevia(); if (hoverZ != null) { hoverViejoR = hoverR; hoverViejoK = hoverK; hoverViejoEsTab = hoverEsTab; hoverZ = null; hoverK = 0; Cursor = Cursors.Default; tHover.Start(); } };
         MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && hoverZ != null && t >= 1) { pressR = hoverR; pressK = 1; pressEsTab = hoverEsTab; tHover.Start(); } };
         // Barra de brillo de Casa: se toca o se arrastra; el comando se manda cada tanto y al soltar
@@ -131,6 +131,9 @@ public partial class NotchEscritorio : Form {
         };
         MouseUp += (s, e) => { if (barraArr != null) { MoverBarra(new PointF(e.X / esc, e.Y / esc), true); barraArr = null; } };
         MouseUp += (s, e) => { if (seekArr) SoltarSeek(); };
+        // Barras de volumen de Sistema (general y por aplicación)
+        MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && t >= 1 && tabK >= 1 && !modoAviso && pestana == "sistema") EmpezarMezcla(new PointF(e.X / esc, e.Y / esc)); };
+        MouseUp += (s, e) => { if (mezArr != null) { MoverMezcla(new PointF(e.X / esc, e.Y / esc)); mezArr = null; } };
         // Arrastrar archivos de la Bandeja hacia afuera (Explorer, Claude, cualquier ventana)
         MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && t >= 1 && tabK >= 1 && !modoAviso && pestana == "bandeja") PrepararArrastreBandeja(e); };
         MouseMove += (s, e) => { if (e.Button == MouseButtons.Left && bandDragId != null) PosibleArrastreBandeja(e); };
@@ -350,7 +353,7 @@ public partial class NotchEscritorio : Form {
         }
         if (modoAviso) {
             if (avisoContador && contAlCero != null) return;   // la cuenta regresiva termina sola: ni el mouse ni el vencimiento del aviso la pueden cortar
-            if (dentro) avisoHasta = DateTime.UtcNow.AddSeconds(avisoCaptura ? 5 : 2);
+            if (dentro && !MostrandoRecordatorio) avisoHasta = DateTime.UtcNow.AddSeconds(avisoCaptura ? 5 : 2);
             if (tObjetivo == 1 && DateTime.UtcNow > avisoHasta) { tObjetivo = 0; IniciarAnim(); }
             if (t == 1) Pintar();
             return;
@@ -373,7 +376,7 @@ public partial class NotchEscritorio : Form {
         } else if (!dentro && !borde) encimaDesde = DateTime.MinValue;
         if (CerrarCopiadosAfuera(dentro || SobrePopup(p))) return;
         if (porAtajo) { if (dentro || DateTime.UtcNow > atajoHasta) porAtajo = false; else { fuera = DateTime.MinValue; return; } }
-        if (dentro || fijado || buscando || copEditId != null || SobrePopup(p) || (pestana == "copiados" && (DateTime.UtcNow - ruedaCop).TotalMilliseconds < 1300)) fuera = DateTime.MinValue;
+        if (dentro || fijado || buscando || Escribiendo || copEditId != null || SobrePopup(p) || (pestana == "copiados" && (DateTime.UtcNow - ruedaCop).TotalMilliseconds < 1300)) fuera = DateTime.MinValue;
         else if (tObjetivo == 1) {
             if (fuera == DateTime.MinValue) fuera = DateTime.UtcNow;
             else if ((DateTime.UtcNow - fuera).TotalMilliseconds > 450) { tObjetivo = 0; IniciarAnim(); }
@@ -494,14 +497,14 @@ public partial class NotchEscritorio : Form {
     // Progreso 0→1 (suave) del revelado de las tarjetas del clima; 1 cuando ya terminó
     internal float ClimaAp { get { if (pestana != "clima" || climaRevDesde == DateTime.MinValue) return 1f; float s = (float)(DateTime.UtcNow - climaRevDesde).TotalSeconds; float p = Math.Max(0f, Math.Min(1f, s / ClimaRevDur)); return p * p * (3 - 2 * p); } }
     internal bool ClimaRevelando { get { return pestana == "clima" && climaRevDesde != DateTime.MinValue && (DateTime.UtcNow - climaRevDesde).TotalSeconds < ClimaRevDur + 0.05; } }
-    bool DebeSerGrande { get { return !modoAviso && (pestana == "copiados" || pestana == "sistema" || (buscando && PuedeBuscar) || buscArch); } }
+    bool DebeSerGrande { get { return !modoAviso && (pestana == "copiados" || pestana == "sistema" || pestana == "notas" || (buscando && PuedeBuscar) || buscArch); } }
     void ActualizarGrande() { grandeObj = DebeSerGrande ? 1 : 0; climaObj = (!modoAviso && pestana == "clima") ? 1 : 0; if ((grandeK != grandeObj || climaK != climaObj) && Visible) { ultimoTick = DateTime.UtcNow; tAnim.Start(); } }
     bool PuedeBuscar { get { return pestana == "copiados"; } }
     float EHm { get {
         if (modoAviso) return avisoContador ? 112 : avisoDelay ? 120 : avisoGrab ? 122 : avisoCaptura ? 142 : avisoSaludo ? 76 : avisoMusica ? CH + AltoLetra : arrastrando ? 150 : AH;
         // Copiados crece con grandeK; Clima suma alto con climaK. Ambos animados para que la transición sea fluida.
-        float hm = Monitor().Bounds.Height / esc;   // Sistema: alto suficiente para los botones y 10 procesos, también en monitores chicos
-        float alto = pestana == "sistema" ? Math.Min(Math.Max(hm * 0.62f, Math.Min(hm * 0.82f, 620)), 740) : Math.Min(Monitor().Bounds.Height * 0.56f / esc, 760);
+        float hm = Monitor().Bounds.Height / esc;   // Sistema: alto suficiente para el sonido, los botones y 10 procesos, también en monitores chicos
+        float alto = pestana == "notas" ? Math.Min(ALTO_NOTAS, hm * 0.9f) : pestana == "sistema" ? Math.Min(Math.Max(hm * 0.62f, Math.Min(hm * 0.84f, 780)), 880) : Math.Min(Monitor().Bounds.Height * 0.56f / esc, 760);
         float grande = (alto - EH) * SuaveIO(Math.Max(0, Math.Min(1, grandeK)));
         float extraClima = 150f * SuaveIO(Math.Max(0, Math.Min(1, climaK)));
         return EH + Math.Max(grande, extraClima);
@@ -564,6 +567,7 @@ public partial class NotchEscritorio : Form {
     }
     void Arrastre(MouseEventArgs e) {
         if (barraArr != null) { MoverBarra(new PointF(e.X / esc, e.Y / esc), false); return; }
+        if (mezArr != null) { MoverMezcla(new PointF(e.X / esc, e.Y / esc)); return; }
         if (t < 1) return;
         var p = new PointF(e.X / esc, e.Y / esc);
         // Barra de progreso de la canción: arrastrar para adelantar/retroceder (se confirma al soltar)
@@ -585,6 +589,9 @@ public partial class NotchEscritorio : Form {
         Pintar();
     }
     void Accion(string a) {
+        if (a == "recordatorios") a = "notas";   // ahora van juntas en la solapa Notas
+        if (Escribiendo && a != "nota_txt" && a != "rec_txt" && !a.StartsWith("rec_en:") && a != "nota_copiar" && a != "nota_color") { CerrarNota(); CerrarRec(); }
+        if (AccionNotas(a)) return;
         switch (a) {
             case "inicio": case "clima": case "calendario": case "recordatorios": case "notas": case "notificaciones": case "casa": case "copiados": case "bandeja": case "sistema": if (a == "copiados") copPag = 0; if (a == "casa") Casa.Actualizar(Casa.Lista.Count == 0); CambiarPestana(a); break;
             case "casa_barra": break;
@@ -606,11 +613,10 @@ public partial class NotchEscritorio : Form {
             case "ocr_copiar_trad": try { Clipboard.SetText(ocrTrad); } catch { } Destello("Traducción copiada"); break;
             case "ocr_ver": Cerrar(); new TextoReconocido(ocrTrad ?? ocrTxt).Show(); break;
             case "ocr_cerrar": ocrTxt = null; ocrTrad = null; Pintar(); break;
-            case "nota_nueva": Cerrar(); new NotaVentana(cfg, null, null).Show(); break;
             case "mes_ant": mesVista = mesVista.AddMonths(-1); Pintar(); break;
             case "mes_sig": mesVista = mesVista.AddMonths(1); Pintar(); break;
             case "hoy": mesVista = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1); diaSel = DateTime.Today; Pintar(); break;
-            case "rec_nuevo": Cerrar(); new NuevoRecordatorio(cfg, diaSel, null).Show(); break;
+            case "rec_nuevo": ElegirFecha(diaSel); CambiarPestana("notas"); break;
             case "gcal_abrir": Cerrar(); Abrir("https://calendar.google.com/calendar/r/day/" + diaSel.Year + "/" + diaSel.Month + "/" + diaSel.Day); break;
             case "gcal_nuevo": Cerrar(); Abrir("https://calendar.google.com/calendar/render?action=TEMPLATE&dates=" + diaSel.ToString("yyyyMMdd") + "T090000/" + diaSel.ToString("yyyyMMdd") + "T100000"); break;
             case "tmp5": Temporizador.Iniciar(5, Idioma.T("Temporizador"), false); Pintar(); break;
@@ -684,6 +690,8 @@ public partial class NotchEscritorio : Form {
                 else if (a.StartsWith("cop_editar:")) { AbrirEdicionCopiado(a.Substring(11)); }
                 else if (a.StartsWith("cop_bandeja:")) { var it = Portapapeles.Lista().FirstOrDefault(z => z.Id == a.Substring(12)); if (it != null) { int n = 0; foreach (var ru in Portapapeles.RutasParaBandeja(it)) { try { if (BandejaArchivos.Guardar(ru) != null) n++; } catch { } } Destello(n > 0 ? "Guardado en la Bandeja" : "No se pudo agregar"); } }
                 else if (a.StartsWith("acc:")) { int ai; if (int.TryParse(a.Substring(4), out ai)) { var la = Accesos(); if (ai >= 0 && ai < la.Count) LanzarAcceso(la[ai]); } }
+                else if (a.StartsWith("ir:")) Accion(a.Substring(3));
+                else if (a.StartsWith("mez_")) AccionSonido(a);
                 else if (a.StartsWith("proc_")) ClicProc(a);
                 else if (a.StartsWith("noti_x:")) { Notificaciones.Quitar(a.Substring(7)); Pintar(); }
                 else if (a.StartsWith("band_open:")) { AbrirBandeja(a.Substring(10)); }
@@ -698,17 +706,15 @@ public partial class NotchEscritorio : Form {
                     var col = ColoresCasa[int.Parse(pp.Substring(k + 1))];
                     if (d != null) Casa.PonerColor(d, col.Envio, col.Temp);
                 }
-                else if (a.StartsWith("nota:")) { var n = Notas.Lista(cfg).FirstOrDefault(z => z.Id == a.Substring(5)); if (n != null) { Cerrar(); new NotaVentana(cfg, n, null).Show(); } }
-                else if (a.StartsWith("nota_borrar:")) { var n = Notas.Lista(cfg).FirstOrDefault(z => z.Id == a.Substring(12)); if (n != null) Notas.Borrar(cfg, n); Pintar(); }
                 else if (a.StartsWith("rec_borrar:")) { int i = int.Parse(a.Substring(11)); var l = Recordatorios.Lista(cfg); if (i < l.Count) Recordatorios.Borrar(cfg, l[i]); Pintar(); }
                 break;
         }
     }
     static void Abrir(string url) { try { System.Diagnostics.Process.Start(url); } catch { } }
     DateTime mesVista = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), diaSel = DateTime.Today;
-    void Cerrar() { CerrarPreviasYa(); if (copEditId != null) CerrarEdicionCopiado(); fijado = false; tObjetivo = 0; t = 0; tAnim.Stop(); Pintar(); }
+    void Cerrar() { CerrarPreviasYa(); CerrarNota(); CerrarRec(); if (copEditId != null) CerrarEdicionCopiado(); fijado = false; tObjetivo = 0; t = 0; tAnim.Stop(); Pintar(); }
     // Cierra con animación (se usa al elegir un ítem del portapapeles)
-    void CerrarAnimado() { CerrarPreviasYa(); if (copEditId != null) CerrarEdicionCopiado(); fijado = false; porAtajo = false; pendienteLupa = false; tObjetivo = 0; IniciarAnim(); }
+    void CerrarAnimado() { CerrarPreviasYa(); CerrarNota(); CerrarRec(); if (copEditId != null) CerrarEdicionCopiado(); fijado = false; porAtajo = false; pendienteLupa = false; tObjetivo = 0; IniciarAnim(); }
     // Oculta YA la vista previa y la ventanita de acciones (sin el retardo de gracia), al elegir un ítem o cerrar el notch
     void CerrarPreviasYa() {
         prevPend = null; prevMostrado = null;
@@ -782,7 +788,7 @@ public partial class NotchEscritorio : Form {
                 g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.CompositingQuality = CompositingQuality.HighQuality;
                 g.ScaleTransform(esc, esc);
                 DibujarCuerpoReal(g, W, H, false);   // cuerpo SIN sombra durante la animación (la sombra es lo más caro); vuelve al terminar
-                zonas.Clear(); zonaVolumen = RectangleF.Empty; zonaProgreso = RectangleF.Empty; barrasCasa.Clear();
+                zonas.Clear(); zonaVolumen = RectangleF.Empty; zonaProgreso = RectangleF.Empty; barrasCasa.Clear(); barrasMez.Clear();
                 DibujarTinte(g, W, H);   // tinte plano (sin degradados) durante la animación
                 // blit del contenido cacheado, recortado al cuerpo actual y debajo de las pestañas (revelado por el alto)
                 using (var cuerpo = FormaCuerpo(W, H, RadioCuerpo())) g.SetClip(cuerpo);
@@ -819,7 +825,7 @@ public partial class NotchEscritorio : Form {
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                 g.ScaleTransform(esc, esc);
                 DibujarCuerpo(g, W, H);
-                zonas.Clear(); zonaVolumen = RectangleF.Empty; zonaProgreso = RectangleF.Empty; barrasCasa.Clear();
+                zonas.Clear(); zonaVolumen = RectangleF.Empty; zonaProgreso = RectangleF.Empty; barrasCasa.Clear(); barrasMez.Clear();
                 float k = Suave(t);
                 // ClearType (el suavizado de Windows) sobre el negro opaco: letras nítidas y suaves
                 g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
@@ -1437,7 +1443,7 @@ public partial class NotchEscritorio : Form {
         DibujarContenido(g, W, H);
         DibujarMedidor(g, W);
     }
-    static readonly string[][] Tabs = { new[] { "inicio", "\uE80F", "Inicio" }, new[] { "clima", "\uE753", "Clima" }, new[] { "calendario", "\uE787", "Calendario" }, new[] { "recordatorios", "\uE823", "Recordatorios" }, new[] { "notas", "\uE70B", "Notas" }, new[] { "copiados", "\uE77F", "Copiados" }, new[] { "bandeja", "\uE7B8", "Bandeja" }, new[] { "casa", "\uE82F", "Casa" }, new[] { "sistema", "\uE713", "Sistema" } };
+    static readonly string[][] Tabs = { new[] { "inicio", "\uE80F", "Inicio" }, new[] { "clima", "\uE753", "Clima" }, new[] { "calendario", "\uE787", "Calendario" }, new[] { "notas", "\uE70B", "Notas" }, new[] { "copiados", "\uE77F", "Copiados" }, new[] { "bandeja", "\uE7B8", "Bandeja" }, new[] { "casa", "\uE82F", "Casa" }, new[] { "sistema", "\uE713", "Sistema" } };
     // La solapa Casa viene apagada (pocos usuarios tienen luces inteligentes); se activa en Configuración
     string[][] TabsVis() {
         bool casa = cfg.Has("notch_casa") && cfg.B("notch_casa"), cop = !cfg.Has("portapapeles") || cfg.B("portapapeles");
@@ -1581,7 +1587,6 @@ public partial class NotchEscritorio : Form {
         float x0 = OREJA + 18, x1 = W - OREJA - 18, y = 58;
         if (pestana == "clima") DibujarSoloClima(g, x0, y, x1 - x0, H - y - 16);
         else if (pestana == "calendario") DibujarCalendario(g, x0, y, x1 - x0, H - y - 16);
-        else if (pestana == "recordatorios") DibujarRecordatorios(g, x0, y, x1 - x0, H - y - 16);
         else if (pestana == "notas") DibujarNotas(g, x0, y, x1 - x0, H - y - 16);
         else if (pestana == "notificaciones") DibujarNotificaciones(g, x0, y, x1 - x0, H - y - 16);
         else if (pestana == "casa") DibujarCasa(g, x0, y, x1 - x0, H - y - 16);
@@ -1636,6 +1641,7 @@ public partial class NotchEscritorio : Form {
         if (a != "copiados") copSel = -1;   // limpiar la selección de teclado al salir de Copiados
         OcultarVistaPrevia();
         if (copEditId != null) CerrarEdicionCopiado();
+        CerrarNota(); CerrarRec();
         if (a == "notificaciones") notiEntrada = DateTime.UtcNow;
         if (buscando) CerrarBuscador();
         int iv = Array.FindIndex(Tabs, z => z[0] == pestana), inu = Array.FindIndex(Tabs, z => z[0] == a);
@@ -1643,7 +1649,7 @@ public partial class NotchEscritorio : Form {
         float Wtab = EWm + OREJA * 2; var gm = Medidor(); float ic0, tw0; string e0;
         var layV = LayoutTabs(gm, pestana, Wtab, out ic0, out tw0, out e0); pillDesde = layV.ContainsKey(pestana) ? layV[pestana] : RectangleF.Empty;
         // Si cambia el alto (copiados/clima/calendario) o el notch está animándose: solo desliza la píldora, el contenido cambia directo
-        bool distintoAlto = t < 1 || modoAviso || pestana == "copiados" || a == "copiados" || pestana == "clima" || a == "clima" || pestana == "calendario" || a == "calendario" || pestana == "sistema" || a == "sistema";
+        bool distintoAlto = t < 1 || modoAviso || pestana == "copiados" || a == "copiados" || pestana == "clima" || a == "clima" || pestana == "calendario" || a == "calendario" || pestana == "sistema" || a == "sistema" || pestana == "notas" || a == "notas";
         if (distintoAlto) {
             pestana = a; bandejaPag = 0; copPag = 0;
             var layN0 = LayoutTabs(gm, a, Wtab, out ic0, out tw0, out e0); pillHasta = layN0.ContainsKey(a) ? layN0[a] : pillDesde;
@@ -1783,7 +1789,7 @@ public partial class NotchEscritorio : Form {
         if (primera || !md.Sonando || Secundario) return;
         if (cfg.Has("notch_aviso_musica") && !cfg.B("notch_aviso_musica")) return;
         if (Media.EsDeNavegador(md)) return;   // no avisar con videos del navegador (YouTube, TikTok, etc.)
-        if (!Habilitado || enJuego || (t > 0 && !modoAviso)) return;
+        if (!Habilitado || enJuego || (t > 0 && !modoAviso) || MostrandoRecordatorio) return;
         avisoMusica = true; avisoTitulo = md.Titulo; avisoApp = md.Artista; avisoTexto = md.App;
         Notificaciones.Agregar(md.Titulo, md.Artista + (md.App != "" ? "  ·  " + md.App : ""), "\uE8D6", true);
         avisoInicio = DateTime.UtcNow; avisoHasta = avisoInicio.AddSeconds(5);
@@ -2113,175 +2119,10 @@ public partial class NotchEscritorio : Form {
     }
     void LanzarAcceso(string ruta) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ruta) { UseShellExecute = true }); Cerrar(); } catch (Exception e) { Log.Error("lanzar acceso: " + e.Message); } }
     void QuitarAcceso(int i) { var l = Accesos(); if (i >= 0 && i < l.Count) { iconoApp.Remove(l[i]); l.RemoveAt(i); cfg.Set("accesos", string.Join("\n", l)); cfg.Guardar(); Pintar(); } }
-    void DibujarInicio(Graphics g, float x, float y, float w, float h) {
-        // Barra de búsqueda de archivos arriba
-        var rbar = new RectangleF(x, y, w, 40); Caja(g, rbar, cCaja, 12);
-        if (buscArch) using (var pp = Redondo(rbar, 12)) using (var pn = new Pen(Color.FromArgb(150, ColTab["inicio"]), 1.6f)) g.DrawPath(pn, pp);
-        Icono(g, "\uE721", rbar.X + 22, rbar.Y + 20, 14, buscArch ? Color.White : cGris);
-        if (busqArch == "") using (var f = F(14)) TextoC(g, Idioma.T("Buscar archivos en tu PC…"), f, cGris, new RectangleF(rbar.X + 44, rbar.Y, rbar.Width - 90, 40), false);
-        if (buscArch) { var rc = new RectangleF(rbar.Right - 38, rbar.Y + 8, 24, 24); Icono(g, "\uE711", rc.X + 12, rc.Y + 12, 11, cGris); Zona(rc, "arch_cerrar"); }
-        Zona(rbar, "arch_abrir");
-        y += 48; h -= 48;
-        if (buscArch) { DibujarResultadosArch(g, x, y, w, h); return; }
-        float wm = w * 0.6f, hm = h - 62;
-        var rm = new RectangleF(x, y, wm, hm);
-        Caja(g, rm, cCaja, 18);
-        var md = Media.Actual; var por = Media.Portada;
-        if (ocrTxt != null && (DateTime.UtcNow - ocrHora).TotalMinutes > 5) { ocrTxt = null; ocrTrad = null; }
-        if (ocrTxt != null) DibujarOcr(g, rm);
-        else if (md != null && md.Titulo != "") {
-            // La carátula rellena todo el cuadro (recortada al centro, sin deformarse)
-            var cl = g.Clip; using (var p = Redondo(rm, 22)) g.SetClip(p);
-            if (por != null) {
-                lock (por) {
-                    float ka = Math.Max(rm.Width / por.Width, rm.Height / por.Height);
-                    float iw = por.Width * ka, ih = por.Height * ka;
-                    var im = g.InterpolationMode; g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(por, rm.X + (rm.Width - iw) / 2, rm.Y + (rm.Height - ih) / 2, iw, ih);
-                    g.InterpolationMode = im;
-                }
-            } else Icono(g, "\uE8D6", rm.X + rm.Width / 2, rm.Y + rm.Height / 2 - 30, 34, cGris);
-            // Sombra de abajo para que el texto y los botones se lean sobre cualquier carátula
-            var rsom = new RectangleF(rm.X, rm.Y + rm.Height * 0.38f, rm.Width, rm.Height * 0.62f + 1);
-            using (var lg = new LinearGradientBrush(new PointF(0, rsom.Y - 1), new PointF(0, rsom.Bottom), Color.FromArgb(0, 0, 0, 0), Color.FromArgb(215, 0, 0, 0))) g.FillRectangle(lg, rsom);
-            g.Clip = cl;
-            sobreFoto = por != null;   // encima de la carátula las letras quedan blancas
-            if (por == null) Superficie(rm, true);
-            float px0 = rm.X + 20, pw0 = rm.Width - 40;
-            // Progreso (abajo de todo)
-            float yb = rm.Bottom - 22;
-            double pos = md.Pos, dur = md.Dur;
-            if (md.Sonando && pos >= 0) pos += (DateTime.UtcNow - md.Leido).TotalSeconds;   // md.Leido está en UTC: usar UtcNow (antes DateTime.Now metía el offset horario y la barra saltaba al dar play)
-            bool hayProg = dur > 0 && pos >= 0;
-            if (hayProg) {
-                if (seekArr) { pos = seekSeg; if (seekDur > 0) dur = seekDur; }
-                float k = (float)Math.Max(0, Math.Min(1, pos / dur));
-                var rb = new RectangleF(px0 + 40, yb, pw0 - 80, 5); zonaProgreso = rb;
-                Caja(g, rb, Color.FromArgb(90, 255, 255, 255), 2.5f);
-                Caja(g, new RectangleF(rb.X, rb.Y, Math.Max(5, rb.Width * k), 5), Color.White, 2.5f);
-                float kr = seekArr ? 7f : 5f, kcx = rb.X + rb.Width * k, kcy = rb.Y + 2.5f;
-                using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, kcx - kr, kcy - kr, kr * 2, kr * 2);
-                using (var f3 = F(11)) { var tw0 = g.MeasureString(Tiempo(pos), f3).Width; Texto(g, Tiempo(pos), f3, Color.FromArgb(220, 255, 255, 255), rb.X - tw0 - 8, yb - 7); Texto(g, Tiempo(dur), f3, Color.FromArgb(220, 255, 255, 255), rb.Right + 8, yb - 7); }
-            } else zonaProgreso = RectangleF.Empty;
-            // Título y artista abajo a la izquierda, controles abajo a la derecha
-            float yc = (hayProg ? yb - 22 : rm.Bottom - 16) - 40;
-            float gpc = 6;
-            var rnext = new RectangleF(rm.Right - 20 - 36, yc + 2, 36, 36); SimboloMedia(g, "next", rnext.X + 18, rnext.Y + 18, 7.5f, Color.White); Zona(rnext, "next");
-            var rplay = new RectangleF(rnext.X - gpc - 44, yc - 2, 44, 44);
-            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, rplay);
-            SimboloMedia(g, md.Sonando ? "pausa" : "play", rplay.X + 22, rplay.Y + 22, 8f, Color.FromArgb(20, 20, 22)); Zona(rplay, "play");
-            var rprev = new RectangleF(rplay.X - gpc - 36, yc + 2, 36, 36); SimboloMedia(g, "prev", rprev.X + 18, rprev.Y + 18, 7.5f, Color.White); Zona(rprev, "prev");
-            // Shuffle solo si el reproductor es compatible (reporta el control de aleatorio a Windows). Aeri/YouTube Music no lo exponen, así que queda oculto.
-            bool verShuf = md.PuedeAleatorio;
-            var rshuf = new RectangleF(rprev.X - gpc - 30, yc + 3, 30, 34);
-            if (verShuf) {
-                if (aleatorioCancion != md.Titulo) { aleatorioCancion = md.Titulo; aleatorioLocal = null; }   // al cambiar de canción, volvemos al estado reportado
-                bool aleat = aleatorioLocal ?? md.Aleatorio;
-                Icono(g, "\uE8B1", rshuf.X + 15, rshuf.Y + 17, 13, aleat ? Color.White : Color.FromArgb(135, 255, 255, 255));
-                if (aleat) using (var b = new SolidBrush(ColTab["inicio"])) g.FillEllipse(b, rshuf.X + 15 - 2.5f, rshuf.Bottom - 2, 5, 5);
-                Zona(rshuf, "shuffle");
-            }
-            float tw = (verShuf ? rshuf.X : rprev.X) - 12 - px0;
-            using (var f1 = F(17, true)) TextoC(g, md.Titulo, f1, Color.White, new RectangleF(px0, yc - 2, tw, 24), false);
-            using (var f2 = F(13)) TextoC(g, md.Artista + (md.App != "" ? "  ·  " + md.App : ""), f2, Color.FromArgb(215, 255, 255, 255), new RectangleF(px0, yc + 22, tw, 18), false);
-            sobreFoto = false;
-        } else {
-            Icono(g, "\uE8D6", rm.X + rm.Width / 2, rm.Y + rm.Height / 2 - 14, 30, cGris);
-            using (var f = F(13)) TextoC(g, Idioma.T("No hay nada sonando"), f, cGris, new RectangleF(rm.X, rm.Y + rm.Height / 2 + 12, rm.Width, 20));
-        }
-        // Volumen y salida
-        var rv = new RectangleF(x, rm.Bottom + 10, wm, 52);
-        Caja(g, rv, cCaja, 16);
-        if (audioLeido == DateTime.MinValue) { audioLeido = DateTime.UtcNow; volC = Audio.Volumen(); mudoC = Audio.Silenciado(); salidaC = Audio.Actual(); }
-        int vol = volC; bool mudo = mudoC;
-        var rmu = new RectangleF(rv.X + 10, rv.Y + 9, 34, 34); Icono(g, mudo ? "\uE74F" : "\uE767", rmu.X + 17, rmu.Y + 17, 16, Color.White); Zona(rmu, "mute");
-        var rs = new RectangleF(rv.X + 52, rv.Y + 24, 130, 5); zonaVolumen = rs;
-        Caja(g, rs, Color.FromArgb(70, 72, 80), 2.5f);
-        if (vol > 0) Caja(g, new RectangleF(rs.X, rs.Y, Math.Max(5, rs.Width * vol / 100f), rs.Height), Color.White, 2.5f);
-        using (var b = new SolidBrush(TemaH == 1 ? Color.FromArgb(40, 52, 78) : Color.White)) g.FillEllipse(b, rs.X + rs.Width * Math.Max(0, vol) / 100f - 6, rs.Y - 4, 12, 12);
-        using (var f = F(13, true)) Texto(g, Math.Max(0, vol).ToString(), f, Color.White, rs.Right + 12, rv.Y + 16);
-        var rsal = new RectangleF(rs.Right + 48, rv.Y + 9, rv.Right - rs.Right - 58, 34);
-        Caja(g, rsal, cCaja2, 12);
-        Icono(g, "\uE7F5", rsal.X + 16, rsal.Y + 17, 14, cGris);
-        using (var f = F(12.5f)) TextoC(g, salidaC, f, Color.White, new RectangleF(rsal.X + 30, rsal.Y, rsal.Width - 52, rsal.Height), false);
-        Icono(g, "\uE70D", rsal.Right - 14, rsal.Y + 17, 10, cGris); Zona(rsal, "salida");
-        // Herramientas (capturas)
-        float xb = x + wm + 12, wb = (w - wm - 12 - 10) / 2, hb = (h - 30) / 4f;
-        var botones = new[] {
-            new[] { "area", "\uE7A8", "Área", "Elegí una zona", "#3D9BFF" }, new[] { "pantalla", "\uE7F4", "Pantalla", "Todo el monitor", "#8C6CFF" },
-            new[] { "ventana", "\uE737", "Ventana", "Elegí cuál", "#2CC5B0" }, new[] { "texto", "\uE8D2", "Copiar texto", "OCR de una zona", "#4CD07D" },
-            new[] { "editar", "\uE70F", "Editar última", "Abrir el editor", "#FF9F43" }, new[] { "carpeta", "\uE838", "Mis capturas", "Abrir la carpeta", "#F5C542" },
-            new[] { "que_suena", "\uE8D6", "¿Qué suena?", "Artista y tema", "#FF6FB1" },
-            Capturas.Grabando ? new[] { "grabar", "\uE71A", "Detener", "Terminar la grabación", "#FF4D4D" } : new[] { "grabar", "\uE7C8", "Grabar", "Pantalla o un área", "#FF4D4D" } };
-        for (int i = 0; i < botones.Length; i++) {
-            var bt = botones[i]; Color ac = ColorTranslator.FromHtml(bt[4]);
-            var r = new RectangleF(xb + (i % 2) * (wb + 10), y + (i / 2) * (hb + 10), wb, hb);
-            Caja(g, r, cCaja, 16);
-            // Ícono dentro de un cuadradito de color
-            var ri = new RectangleF(r.X + 10, r.Y + (hb - 32) / 2, 32, 32);
-            using (var p = Redondo(ri, ri.Width / 2)) using (var b = new SolidBrush(Color.FromArgb(38, ac))) g.FillPath(b, p);
-            Icono(g, bt[1], ri.X + 16, ri.Y + 16, 15, Mezcla(ac, Color.White, 0.25f));
-            using (var f = F(12.5f, true)) TextoC(g, Idioma.T(bt[2]), f, Color.White, new RectangleF(r.X + 50, r.Y + hb / 2 - 18, r.Width - 54, 19), false);
-            using (var f = F(10.5f)) TextoC(g, Idioma.T(bt[3]), f, cGris, new RectangleF(r.X + 50, r.Y + hb / 2 + 1, r.Width - 54, 16), false);
-            Zona(r, bt[0]);
-        }
-    }
     static string Tiempo(double s) { if (s < 0) s = 0; return ((int)s / 60) + ":" + ((int)s % 60).ToString("00"); }
 
 
     // ---- Recordatorios: lista de los próximos, temporizador rápido y botón para crear
-    void DibujarRecordatorios(Graphics g, float x, float y, float w, float h) {
-        float wl = w * 0.62f; var rl = new RectangleF(x, y, wl, h); Caja(g, rl, cCaja, 18);
-        using (var f = F(16, true)) Texto(g, Idioma.T("Próximos recordatorios"), f, Color.White, rl.X + 16, rl.Y + 12);
-        var rn = new RectangleF(rl.Right - 122, rl.Y + 10, 108, 30);
-        Superficie(rn, true);
-        using (var p = Redondo(rn, 15)) using (var b = new LinearGradientBrush(rn, Color.FromArgb(47, 168, 232), Color.FromArgb(124, 108, 255), 0f)) g.FillPath(b, p);
-        using (var f = F(12.5f, true)) TextoC(g, "+  " + Idioma.T("Nuevo"), f, Color.White, rn); Zona(rn, "rec_nuevo");
-        var recs = Recordatorios.Lista(cfg);
-        var cult = Idioma.Ingles ? System.Globalization.CultureInfo.GetCultureInfo("en-US") : System.Globalization.CultureInfo.GetCultureInfo("es-AR");
-        float yy = rl.Y + 52;
-        if (recs.Count == 0) {
-            Icono(g, "\uEA8F", rl.X + rl.Width / 2, rl.Y + rl.Height / 2 - 6, 28, Color.FromArgb(70, 72, 80));
-            using (var f = F(13)) TextoC(g, Idioma.T("No tenés recordatorios. Tocá + Nuevo para crear uno."), f, cGris, new RectangleF(rl.X, rl.Y + rl.Height / 2 + 22, rl.Width, 20));
-        }
-        for (int i = 0; i < recs.Count && yy < rl.Bottom - 46; i++) {
-            var r = recs[i]; var ri = new RectangleF(rl.X + 12, yy, rl.Width - 24, 46); Caja(g, ri, cCaja2, 12);
-            string cuando = r.Cuando.Date == DateTime.Today ? Idioma.T("Hoy") + " " + r.Cuando.ToString("H:mm") : r.Cuando.Date == DateTime.Today.AddDays(1) ? Idioma.T("Mañana") + " " + r.Cuando.ToString("H:mm") : r.Cuando.ToString("ddd d MMM · H:mm", cult);
-            using (var f = F(13, true)) TextoC(g, r.Texto, f, Color.White, new RectangleF(ri.X + 14, ri.Y + 4, ri.Width - 60, 20), false);
-            using (var f = F(11.5f)) Texto(g, cuando, f, Color.FromArgb(110, 180, 255), ri.X + 14, ri.Y + 24);
-            var rb = new RectangleF(ri.Right - 38, ri.Y + 8, 30, 30); Icono(g, "\uE74D", rb.X + 15, rb.Y + 15, 13, Color.FromArgb(235, 90, 90)); Zona(rb, "rec_borrar:" + i);
-            yy += 54;
-        }
-        // Temporizador
-        float xr = x + wl + 12, wr = w - wl - 12;
-        var rt = new RectangleF(xr, y, wr, h); Caja(g, rt, cCaja, 18);
-        using (var f = F(16, true)) Texto(g, Idioma.T("Temporizador"), f, Color.White, rt.X + 16, rt.Y + 12);
-        if (Temporizador.Activo) {
-            using (var f = new Font(FuenteTexto(), 44, FontStyle.Bold, GraphicsUnit.Pixel)) TextoC(g, Temporizador.Restante(), f, Color.White, new RectangleF(rt.X, rt.Y + 54, rt.Width, 60));
-            using (var f = F(12.5f)) TextoC(g, Temporizador.Pomodoro ? Idioma.T("Pomodoro") + (Temporizador.Descanso ? " · " + Idioma.T("descanso") : "") : Temporizador.Texto, f, cGris, new RectangleF(rt.X + 10, rt.Y + 118, rt.Width - 20, 20));
-            var rc = new RectangleF(rt.X + 16, rt.Bottom - 56, rt.Width - 32, 40); Caja(g, rc, cCaja2, 14);
-            using (var f = F(13, true)) TextoC(g, Idioma.T("Cancelar"), f, Color.FromArgb(255, 120, 120), rc); Zona(rc, "tmp_cancelar");
-        } else {
-            float by = rt.Y + 52;
-            // 4 tiempos rápidos en grilla 2x2
-            var mins = new[] { new[] { "tmp5", "5 min" }, new[] { "tmp10", "10 min" }, new[] { "tmp15", "15 min" }, new[] { "tmp30", "30 min" } };
-            float gap = 10, cw2 = (rt.Width - 32 - gap) / 2;
-            for (int i = 0; i < mins.Length; i++) {
-                float bx = rt.X + 16 + (i % 2) * (cw2 + gap), byy = by + (i / 2) * 52;
-                var rb = new RectangleF(bx, byy, cw2, 44); Caja(g, rb, cCaja2, 14);
-                Icono(g, "\uE916", rb.X + 18, rb.Y + 22, 13, Color.FromArgb(255, 159, 67));
-                using (var f = F(13, true)) Texto(g, Idioma.T(mins[i][1]), f, Color.White, rb.X + 34, rb.Y + 13);
-                Zona(rb, mins[i][0]);
-            }
-            by += 2 * 52 + 2;
-            // Pomodoro, ancho completo
-            var rp = new RectangleF(rt.X + 16, by, rt.Width - 32, 44); Caja(g, rp, cCaja2, 14);
-            Icono(g, "\uE916", rp.X + 22, rp.Y + 22, 14, Color.FromArgb(255, 159, 67));
-            using (var f = F(13, true)) TextoC(g, Idioma.T("Pomodoro 25/5"), f, Color.White, new RectangleF(rp.X + 40, rp.Y, rp.Width - 44, rp.Height), false);
-            Zona(rp, "tmp25"); by += 52;
-            using (var f = F(11)) TextoC(g, Idioma.T("Al terminar suena y te avisa."), f, cGris, new RectangleF(rt.X + 16, by + 4, rt.Width - 32, 18), false);
-        }
-    }
 
     // ---- Notas: tarjetitas de colores (como post-its)
     // ---- Centro de notificaciones: avisos recientes apilados, con entrada escalonada animada
@@ -2323,47 +2164,6 @@ public partial class NotchEscritorio : Form {
             g.Clip = clIt;
         }
         g.Clip = clArea;
-    }
-    void DibujarNotas(Graphics g, float x, float y, float w, float h) {
-        var notas = Notas.Lista(cfg);
-        using (var f = F(16, true)) Texto(g, Idioma.T("Mis notas"), f, Color.White, x + 4, y + 4);
-        var rn = new RectangleF(x + w - 130, y, 128, 32);
-        Superficie(rn, true);
-        using (var p = Redondo(rn, 16)) using (var b = new LinearGradientBrush(rn, Color.FromArgb(47, 168, 232), Color.FromArgb(124, 108, 255), 0f)) g.FillPath(b, p);
-        using (var f = F(12.5f, true)) TextoC(g, "+  " + Idioma.T("Nueva nota"), f, Color.White, rn); Zona(rn, "nota_nueva");
-        y += 44; h -= 44;
-        if (notas.Count == 0) {
-            var rv = new RectangleF(x, y, w, h); Caja(g, rv, cCaja, 18);
-            Icono(g, "\uE70B", rv.X + rv.Width / 2, rv.Y + rv.Height / 2 - 14, 30, Color.FromArgb(70, 72, 80));
-            using (var f = F(13)) TextoC(g, Idioma.T("Todavía no hay notas. Tocá + Nueva nota para escribir una."), f, cGris, new RectangleF(rv.X, rv.Y + rv.Height / 2 + 16, rv.Width, 20));
-            return;
-        }
-        int cols = 3, filas = 2; float cw = (w - (cols - 1) * 12) / cols, ch = (h - (filas - 1) * 12) / filas;
-        var cult = Idioma.Ingles ? System.Globalization.CultureInfo.GetCultureInfo("en-US") : System.Globalization.CultureInfo.GetCultureInfo("es-AR");
-        for (int i = 0; i < Math.Min(notas.Count, cols * filas); i++) {
-            var n = notas[i]; var r = new RectangleF(x + (i % cols) * (cw + 12), y + (i / cols) * (ch + 12), cw, ch);
-            Color c = Notas.Colores[Math.Max(0, Math.Min(Notas.Colores.Length - 1, n.Color))];
-            // Toda la tarjeta del color de la nota (como un post-it), con el borde redondeado
-            using (var p = Redondo(r, 16)) {
-                using (var lg = new LinearGradientBrush(new PointF(0, r.Top - 1), new PointF(0, r.Bottom + 1), Color.FromArgb(255, Math.Min(255, c.R + 18), Math.Min(255, c.G + 18), Math.Min(255, c.B + 18)), c)) g.FillPath(lg, p);
-            }
-            Color tinta = Color.FromArgb(34, 30, 26), tenue = Color.FromArgb(150, 34, 30, 26);
-            var ctxt = g.TextRenderingHint; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-            using (var f = F(13.5f, true)) TextoC(g, n.Texto, f, tinta, new RectangleF(r.X + 14, r.Y + 12, r.Width - 28, r.Height - 48), false, true);
-            using (var f = F(10.5f)) Texto(g, n.Creada.ToString("d MMM", cult), f, tenue, r.X + 14, r.Bottom - 26);
-            if (n.Recordar.HasValue && n.Recordar.Value > DateTime.Now) {
-                string rt = n.Recordar.Value.Date == DateTime.Today ? n.Recordar.Value.ToString("H:mm") : n.Recordar.Value.ToString("d MMM H:mm", cult);
-                var rr = new RectangleF(r.X + 64, r.Bottom - 30, 22 + rt.Length * 7.2f, 22);
-                using (var pp = Redondo(rr, 11)) using (var b = new SolidBrush(Color.FromArgb(40, 0, 0, 0))) g.FillPath(b, pp);
-                Icono(g, "\uEA8F", rr.X + 11, rr.Y + 11, 10, tinta);
-                using (var f = F(10.5f, true)) Texto(g, rt, f, tinta, rr.X + 20, rr.Y + 3);
-            }
-            g.TextRenderingHint = ctxt;
-            var rb = new RectangleF(r.Right - 34, r.Bottom - 32, 26, 26); Icono(g, "\uE74D", rb.X + 13, rb.Y + 13, 11, Color.FromArgb(170, 150, 30, 30));
-            Zona(rb, "nota_borrar:" + n.Id);
-            Zona(r, "nota:" + n.Id);
-        }
-        if (notas.Count > cols * filas) using (var f = F(11)) Texto(g, "+" + (notas.Count - cols * filas) + " " + Idioma.T("más"), f, cGris, x + w - 200, y - 36);
     }
 
     static string PuntoCardinal(double d) {

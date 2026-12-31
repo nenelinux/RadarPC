@@ -60,6 +60,11 @@ public static class Procesos {
         }
         return new List<Uno>();
     }
+    public static string RutaDe(int pid) {
+        if (pid <= 0) return ""; string r = ""; var h = OpenProcess(LEER, false, pid);
+        if (h != IntPtr.Zero) try { var sb = new StringBuilder(1024); int n = sb.Capacity; if (QueryFullProcessImageName(h, 0, sb, ref n)) r = sb.ToString(); } finally { CloseHandle(h); }
+        return r;
+    }
     static string RutaDe(Uno u) {
         string r; if (rutas.TryGetValue(Id(u), out r)) return r;
         r = "";

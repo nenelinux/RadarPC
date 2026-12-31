@@ -30,6 +30,7 @@ public partial class NotchEscritorio {
         if (procConfirma != null && DateTime.UtcNow > procConfirmaHasta) { procConfirma = null; ElegirProc(); Pintar(); }
         if (procAviso != "" && DateTime.UtcNow > procAvisoHasta) { procAviso = ""; Pintar(); }
         tProc.Interval = 250;
+        TickMezcla();
         // Las dos primeras mediciones van seguidas, para tener el porcentaje de CPU enseguida; después, cada 2 segundos
         if (procMidiendo || (DateTime.UtcNow - procUlt).TotalMilliseconds < (procPrimeras < 2 ? 450 : 1950)) return;
         procMidiendo = true; procUlt = DateTime.UtcNow;
@@ -98,9 +99,10 @@ public partial class NotchEscritorio {
         ListaProc(g, procC, 'c', x, yl, cw, hl); ListaProc(g, procM, 'm', x + cw + gapC, yl, cw, hl);
     }
     void ListaProc(Graphics g, List<Procesos.Grupo> l, char tipo, float x, float y, float w, float h) {
-        float gap = 4; int filas = Math.Max(3, Math.Min(PROC_FILAS, (int)((h + gap) / (24 + gap)))); float rh = Math.Min(38, (h - gap * (filas - 1)) / filas);
+        Caja(g, new RectangleF(x, y, w, h), cCaja, 18); y += 5; h -= 10;   // una sola tarjeta por lista, con líneas finas entre renglones
+        float gap = 0; int filas = Math.Max(3, Math.Min(PROC_FILAS, (int)(h / 25))); float rh = Math.Min(40, h / filas);
         for (int i = 0; i < Math.Min(filas, l.Count); i++) {
-            var p = l[i]; var r = new RectangleF(x, y + i * (rh + gap), w, rh); float cy = r.Y + rh / 2, li = Math.Min(20, rh - 6); Caja(g, r, cCaja, 12);
+            var p = l[i]; var r = new RectangleF(x, y + i * (rh + gap), w, rh); float cy = r.Y + rh / 2, li = Math.Min(20, rh - 6); if (i > 0) Linea(g, r.X + 38, r.Right - 14, r.Y);
             if (p.Icono != null) lock (p.Icono) { var im = g.InterpolationMode; g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.DrawImage(p.Icono, r.X + 12, cy - li / 2, li, li); g.InterpolationMode = im; }
             else Icono(g, "\uE713", r.X + 22, cy, 13, cGris);
             string id = tipo + "|" + p.Clave; bool pregunta = procConfirma == id;

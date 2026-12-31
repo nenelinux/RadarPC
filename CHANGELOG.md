@@ -1,5 +1,23 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.138
+- Recordatorios: boton "Fecha y hora" para elegir el dia en un calendario y la hora exacta, con repeticion opcional.
+- Si un recordatorio vence con la PC apagada, suspendida o bloqueada, se avisa al volver, diciendo para cuando era.
+- El aviso de un recordatorio queda en el notch hasta que lo tocas (o pasa un rato), no lo tapa una cancion nueva y se puede posponer 10 minutos.
+- Notas: en el tema Clasico los botones se distinguen mejor.
+
+
+## 2.0.0-beta.137
+- Todas las solapas del notch tienen diseno nuevo: menos recuadros, renglones con lineas finas y un solo color por solapa.
+- Notas y Recordatorios van juntas. Las notas se escriben ahi mismo y se guardan solas. Los recordatorios entienden frases como "en 20 min", "el lunes a las 10:30" o "todos los dias a las 9", y se pueden repetir.
+- Nuevo: al terminar de grabar la pantalla se abre una ventana para recortar el video, guardarlo como copia, reemplazar el original, exportarlo como GIF o guardar una imagen. Se puede apagar en Configuracion.
+
+
+## 2.0.0-beta.136
+- Solapa Sistema: volumen de cada aplicacion por separado, con silencio, y el volumen general. La salida de audio ahora se elige ahi.
+- Solapa Inicio renovada: la musica trae su volumen, hay un resumen del dia (clima, lo proximo de la agenda, temperaturas y lo ultimo copiado; al tocarlo se abre su solapa) y las herramientas van en una sola fila.
+
+
 ## 2.0.0-beta.135
 - Configuracion > Widget de escritorio: el tema del widget (Clasico, Paneles, Horizonte, Horizonte gris y Horizonte negro) ahora esta arriba de todo, como "Tema del widget". Antes era "Estilo del panel", mas abajo.
 
@@ -1298,7 +1316,7 @@ El número de build es `AAAAMMDD.n` (fecha y número de build de ese día).
 
 ## [2.0.0-alpha.11] — 2026-12-17
 ### Cambiado
-- Valores de fábrica = configuración actual de Ricardo (acrílico, opacidades, etc.).
+- Valores de fábrica = configuración actual de Ricardo (Villa de Mayo, acrílico, opacidades, etc.).
 - Configuración rediseñada: secciones en tarjetas redondeadas con separadores, menú lateral con íconos y botones redondeados.
 ### Mejorado
 - Menos RAM: se devuelve la memoria sin usar cada 30 s y al cerrar Configuración; contadores de GPU y sensor térmico se consultan con menos frecuencia.

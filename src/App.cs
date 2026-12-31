@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 public static class Programa {
-    public const string Version = "2.0.0-beta.135";
+    public const string Version = "2.0.0-beta.138";
     [STAThread]
     static void Main() {
         bool nuevo;
@@ -559,6 +559,29 @@ public class Radar {
     List<NotchEscritorio> notchExtras = new List<NotchEscritorio>();
     List<NotchEscritorio> notchLetras = new List<NotchEscritorio>();
     // El notch que vive en el monitor donde se está grabando (para que contador y aviso final salgan ahí)
+    // Recordatorios: de a uno, y cada uno queda en el notch hasta que se toca o pasa un buen rato. Si la PC estaba apagada, suspendida o bloqueada, se avisa al volver
+    readonly DateTime arranque = DateTime.UtcNow; DateTime recProximo = DateTime.MinValue, recEspera = DateTime.MinValue; bool bloqueada, escuchaBloqueo;
+    void RevisarRecordatorios() {
+        if (!escuchaBloqueo) {
+            escuchaBloqueo = true;
+            try { Microsoft.Win32.SystemEvents.SessionSwitch += (s, e) => { if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionLock) bloqueada = true; else if (e.Reason == Microsoft.Win32.SessionSwitchReason.SessionUnlock) { bloqueada = false; recProximo = DateTime.UtcNow.AddSeconds(3); } }; } catch { }
+        }
+        if (bloqueada || DateTime.UtcNow < recProximo || (DateTime.UtcNow - arranque).TotalSeconds < 15) return;   // recién prendida: primero que termine de aparecer el escritorio
+        var l = Recordatorios.Vencidos(cfg); if (l.Count == 0) { recEspera = DateTime.MinValue; return; }
+        var r = l[0]; double tarde = (DateTime.Now - r.Cuando).TotalMinutes; bool atrasado = tarde > 3; var n = notchEsc;
+        string hora = r.Cuando.ToString("H:mm"), dia = r.Cuando.Date == DateTime.Today ? Idioma.T("hoy") : r.Cuando.Date == DateTime.Today.AddDays(-1) ? Idioma.T("ayer") : r.Cuando.ToString("d MMM", System.Globalization.CultureInfo.GetCultureInfo(Idioma.Ingles ? "en-US" : "es-AR")).Replace(".", "");
+        string sub = atrasado ? Idioma.T("Atrasado, era para") + " " + dia + ", " + hora : Idioma.T("Recordatorio de las") + " " + hora;
+        Action posponer = () => { try { Recordatorios.Agregar(cfg, DateTime.Now.AddMinutes(10), r.Texto); } catch { } };
+        bool ok = n != null && n.AvisoRecordatorio(r.Texto, sub, atrasado ? 600 : 90, posponer);
+        if (!ok && n != null && n.Ocupado) {   // el notch está abierto o mostrando otro aviso: se espera un poco
+            if (recEspera == DateTime.MinValue) recEspera = DateTime.UtcNow; if ((DateTime.UtcNow - recEspera).TotalSeconds < 90 || n.MostrandoRecordatorio) return;
+        }
+        recEspera = DateTime.MinValue; recProximo = DateTime.UtcNow.AddSeconds(2);
+        if (!ok) try { bandeja.ShowBalloonTip(15000, sub, r.Texto, ToolTipIcon.Info); } catch { }
+        Recordatorios.Hecho(cfg, r); aviso = "🔔  " + r.Texto; avisoHasta = DateTime.UtcNow.AddSeconds(30);
+        try { System.Media.SystemSounds.Asterisk.Play(); } catch { }
+        if (!form.Visible && !notch) Aparecer();
+    }
     NotchEscritorio NotchGrab() { return NotchEn(Capturas.MonitorGrab); }
     NotchEscritorio NotchEn(Screen s) {
         if (s != null) {
@@ -654,6 +677,7 @@ public class Radar {
                 };
                 Grabadora.Terminado = ruta => { try { form.BeginInvoke((Action)(() => {
                     Action abrir = () => { try { Process.Start("explorer.exe", "/select,\"" + ruta + "\""); } catch { } };
+                    if (cfg.B("recortar_al_grabar")) { EditorVideo.Abrir(ruta); return; }   // se abre para recortar; el video ya quedó guardado
                     var n = NotchGrab();
                     if (n == null || !n.AvisoRadar(Idioma.T("Grabación guardada"), Path.GetDirectoryName(ruta) + "\\" + Path.GetFileName(ruta), 8, "\uE714", "Abrir carpeta", abrir))
                         try { bandeja.ShowBalloonTip(8000, Idioma.T("Grabación guardada"), Path.GetFileName(ruta), ToolTipIcon.Info); } catch { }
@@ -736,12 +760,7 @@ public class Radar {
         try { Historial.Agregar(d); } catch { }
         // Recordatorios que llegaron
         try {
-            foreach (var r in Recordatorios.Vencidos(cfg)) {
-                aviso = "🔔  " + r.Texto; avisoHasta = DateTime.UtcNow.AddSeconds(30);
-                try { bandeja.ShowBalloonTip(15000, Idioma.T("Recordatorio:") + " " + r.Cuando.ToString("H:mm"), r.Texto, ToolTipIcon.Info); } catch { }
-                try { System.Media.SystemSounds.Asterisk.Play(); } catch { }
-                if (!form.Visible && !notch) Aparecer();
-            }
+            RevisarRecordatorios();
         } catch (Exception ex) { Log.Error("recordatorios: " + ex.Message); }
         string fin = Temporizador.Chequear();
         if (fin != null) {

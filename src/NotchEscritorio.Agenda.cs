@@ -21,21 +21,21 @@ public partial class NotchEscritorio {
         }
         DibujarClimaIzq(g, ic, x, y, wC, h);
         float xr = x + wC + 12, wr = w - wC - 12;
-        // Franja superior: semana o por hora, con botón Horas/Semana a la derecha
-        float hStrip = 118, wTog = 64;
-        var rt = new RectangleF(xr, y, wr - wTog - 10, hStrip);
-        if (ic.Horas != null && ic.Horas.Length > 0) {
-            if (climaPorDia && ic.Dias != null && ic.Dias.Length > 0) DibujarClimaDias(g, ic, rt.X, rt.Y, rt.Width, hStrip, false);
-            else DibujarClimaHoras(g, ic, rt.X, rt.Y, rt.Width, hStrip, false);
+        // Franja de arriba: por hora o por día, con el selector en la misma tarjeta
+        float hStrip = 152; var rt = new RectangleF(xr, y, wr, hStrip); Caja(g, rt, cCaja, 18);
+        using (var f = F(13.5f, true)) Texto(g, Idioma.T(climaPorDia ? "Próximos días" : "Próximas horas"), f, Color.White, rt.X + 18, rt.Y + 14);
+        var sg = new RectangleF(rt.Right - 158, rt.Y + 8, 146, 30); Caja(g, sg, cCaja2, 15);
+        for (int k = 0; k < 2; k++) {
+            bool on = (k == 1) == climaPorDia; var rk = new RectangleF(sg.X + 3 + k * 70, sg.Y + 3, 70, 24); if (on) { Caja(g, rk, TabCol, 12); Superficie(rk, true); }
+            using (var f = F(12, true)) TextoC(g, Idioma.T(k == 0 ? "Horas" : "Semana"), f, on ? Color.White : cGris, rk); Zona(rk, k == 0 ? "clima_horas" : "clima_semana");
         }
-        // Botón Horas / Semana (dos pastillas apiladas)
-        var rh1 = new RectangleF(xr + wr - wTog, y + 6, wTog, 44); Caja(g, rh1, climaPorDia ? cCaja : cCaja2, 12);
-        using (var f = F(12, true)) TextoC(g, Idioma.T("Horas"), f, climaPorDia ? cGris : Color.White, rh1); Zona(rh1, "clima_horas");
-        var rh2 = new RectangleF(xr + wr - wTog, y + 54, wTog, 44); Caja(g, rh2, climaPorDia ? cCaja2 : cCaja, 12);
-        using (var f = F(12, true)) TextoC(g, Idioma.T("Semana"), f, climaPorDia ? Color.White : cGris, rh2); Zona(rh2, "clima_semana");
-        // Grilla de tarjetas (2 filas x 3)
-        float gy = y + hStrip + 12, gh = h - hStrip - 12, gap = 12;
-        float cw = (wr - gap * 2) / 3f, chc = (gh - gap) / 2f;
+        if (ic.Horas != null && ic.Horas.Length > 0) {
+            if (climaPorDia && ic.Dias != null && ic.Dias.Length > 0) DibujarClimaDias(g, ic, rt.X + 6, rt.Y + 34, rt.Width - 12, 116, false);
+            else DibujarClimaHoras(g, ic, rt.X + 6, rt.Y + 34, rt.Width - 12, 116, false);
+        }
+        float gy = y + hStrip + 12, gh = h - hStrip - 12, gap = 0, cw = wr / 3f, chc = gh / 2f;
+        Caja(g, new RectangleF(xr, gy, wr, gh), cCaja, 18);
+        Linea(g, xr + 18, xr + wr - 18, gy + chc); for (int k = 1; k < 3; k++) { LineaV(g, xr + cw * k, gy + 16, gy + chc - 14); LineaV(g, xr + cw * k, gy + chc + 14, gy + gh - 16); }
         TarjViento(g, ic, new RectangleF(xr, gy, cw, chc));
         TarjHumedad(g, ic, new RectangleF(xr + cw + gap, gy, cw, chc));
         TarjPresion(g, ic, new RectangleF(xr + (cw + gap) * 2, gy, cw, chc));
@@ -150,8 +150,7 @@ public partial class NotchEscritorio {
         using (var f = F(10.5f)) Texto(g, Idioma.T("Datos de Open-Meteo"), f, Color.FromArgb(160, 255, 255, 255), rc.X + 20, rc.Bottom - 24);
     }
     void TarjEncab(Graphics g, RectangleF r, string titulo) {
-        Caja(g, r, cCaja, 16);
-        using (var f = F(10.5f, true)) Texto(g, Idioma.T(titulo).ToUpper(), f, cGris, r.X + 16, r.Y + 14);
+        using (var f = F(12.5f)) Texto(g, Idioma.T(titulo), f, cGris, r.X + 16, r.Y + 13);
     }
     void TarjViento(Graphics g, InfoClima ic, RectangleF r) {
         TarjEncab(g, r, "Viento");
@@ -238,7 +237,7 @@ public partial class NotchEscritorio {
         }
     }
     void DibujarClimaHoras(Graphics g, InfoClima ic, float x, float y, float w, float h, bool conToggle = true) {
-        var rh = new RectangleF(x, y, w, h); Caja(g, rh, cCaja, 18);
+        var rh = new RectangleF(x, y, w, h); if (conToggle) Caja(g, rh, cCaja, 18);
         int n = Math.Min(ic.Horas.Length, 12); if (n == 0) return; float cw = w / n;
         float oy = Math.Max(0f, (h - 112f) / 2f);
         for (int i = 0; i < n; i++) {
@@ -252,7 +251,7 @@ public partial class NotchEscritorio {
         if (conToggle) BotonVistaClima(g, rh);
     }
     void DibujarClimaDias(Graphics g, InfoClima ic, float x, float y, float w, float h, bool conToggle = true) {
-        var rh = new RectangleF(x, y, w, h); Caja(g, rh, cCaja, 18);
+        var rh = new RectangleF(x, y, w, h); if (conToggle) Caja(g, rh, cCaja, 18);
         if (ic.Dias == null || ic.Dias.Length == 0) { DibujarClimaHoras(g, ic, x, y, w, h, conToggle); return; }
         int n = Math.Min(ic.Dias.Length, 7); float cw = w / n;
         float oy = Math.Max(0f, (h - 112f) / 2f);
@@ -312,71 +311,6 @@ public partial class NotchEscritorio {
         using (var f = F(10.5f)) Texto(g, Idioma.T("Datos de Open-Meteo"), f, Color.FromArgb(160, 255, 255, 255), rc.X + 20, rc.Bottom - 22);
     }
     // ---- Calendario: mes con feriados, recordatorios y eventos de Google; a la derecha, lo del día elegido
-    void DibujarCalendario(Graphics g, float x, float y, float w, float h) {
-        GoogleCal.Revisar(Secretos.Desproteger(cfg.S("google_ics")));
-        var cult = Idioma.Ingles ? System.Globalization.CultureInfo.GetCultureInfo("en-US") : System.Globalization.CultureInfo.GetCultureInfo("es-AR");
-        float wm = Math.Min(420, w * 0.62f); var rm = new RectangleF(x, y, wm, h); Caja(g, rm, cCaja, 18);
-        string mes = mesVista.ToString("MMMM yyyy", cult); mes = mes.Substring(0, 1).ToUpper() + mes.Substring(1);
-        using (var f = F(19, true)) Texto(g, mes, f, Color.White, rm.X + 18, rm.Y + 14);
-        var ra = new RectangleF(rm.Right - 84, rm.Y + 12, 32, 32); Icono(g, "\uE76B", ra.X + 16, ra.Y + 16, 14, cGris); Zona(ra, "mes_ant");
-        var rs = new RectangleF(rm.Right - 46, rm.Y + 12, 32, 32); Icono(g, "\uE76C", rs.X + 16, rs.Y + 16, 14, cGris); Zona(rs, "mes_sig");
-        string[] dsem = Idioma.Ingles ? new[] { "M", "T", "W", "T", "F", "S", "S" } : new[] { "L", "M", "M", "J", "V", "S", "D" };
-        float cw = (wm - 24) / 7f, ch = Math.Min((h - 86) / 6f, 46f), gx = rm.X + 12, gy = rm.Y + 54;
-        using (var f = F(13, true)) for (int i = 0; i < 7; i++) TextoC(g, dsem[i], f, i >= 5 ? Color.FromArgb(120, 124, 132) : cGris, new RectangleF(gx + i * cw, gy, cw, 18));
-        gy += 26;
-        int desfase = ((int)mesVista.DayOfWeek + 6) % 7;   // la semana empieza el lunes
-        var recs = Recordatorios.Lista(cfg);
-        var feriadosMes = FeriadosDe(mesVista.Year);
-        for (int i = 0; i < 42; i++) {
-            var dia = mesVista.AddDays(i - desfase);
-            var rc = new RectangleF(gx + (i % 7) * cw, gy + (i / 7) * ch, cw, ch);
-            bool esMes = dia.Month == mesVista.Month, hoy = dia == DateTime.Today, sel = dia == diaSel;
-            var circ = new RectangleF(rc.X + cw / 2 - 17, rc.Y + ch / 2 - 17, 34, 34);
-            if (hoy) Superficie(circ, true);
-            if (hoy) using (var b = new LinearGradientBrush(circ, Color.FromArgb(47, 168, 232), Color.FromArgb(124, 108, 255), 45f)) g.FillEllipse(b, circ);
-            else if (sel) using (var pn = new Pen(Color.FromArgb(140, 160, 200, 255), 1.5f)) g.DrawEllipse(pn, circ);
-            bool feriado = feriadosMes.ContainsKey(dia);
-            Color ct = hoy ? Color.White : !esMes ? Color.FromArgb(70, 72, 80) : feriado ? Color.FromArgb(255, 110, 110) : Color.White;
-            using (var f = F(15.5f, hoy)) TextoC(g, dia.Day.ToString(), f, ct, new RectangleF(circ.X, circ.Y, circ.Width, circ.Height));
-            // Puntitos: rojo feriado, azul recordatorio, verde evento de Google
-            bool esFer = esMes && feriado;
-            bool tieneRec = recs.Any(r => r.Cuando.Date == dia), tieneG = GoogleCal.Del(dia).Any();
-            int ndots = (esFer ? 1 : 0) + (tieneRec ? 1 : 0) + (tieneG ? 1 : 0);
-            float px = rc.X + cw / 2 - (ndots - 1) * 3.5f;
-            if (esFer) { using (var b = new SolidBrush(Color.FromArgb(255, 110, 110))) g.FillEllipse(b, px - 2, circ.Bottom + 1, 4, 4); px += 7; }
-            if (tieneRec) { using (var b = new SolidBrush(Color.FromArgb(80, 170, 255))) g.FillEllipse(b, px - 2, circ.Bottom + 1, 4, 4); px += 7; }
-            if (tieneG) using (var b = new SolidBrush(Color.FromArgb(80, 210, 140))) g.FillEllipse(b, px - 2, circ.Bottom + 1, 4, 4);
-            Zona(rc, "dia:" + dia.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
-        }
-        // Panel derecho: el día elegido
-        float xr = x + wm + 12, wr = w - wm - 12;
-        var rd = new RectangleF(xr, y, wr, h - 58); Caja(g, rd, cCaja, 18);
-        string tdia = diaSel.ToString("dddd d 'de' MMM", cult); if (Idioma.Ingles) tdia = diaSel.ToString("ddd, MMM d", cult);
-        tdia = tdia.Substring(0, 1).ToUpper() + tdia.Substring(1);
-        bool esHoy = diaSel == DateTime.Today;
-        // Acotado al panel (y dejando lugar al botón "Hoy" si no es hoy) para que el texto nunca se salga del notch
-        float twTit = rd.Width - 36 - (esHoy ? 0 : 64);
-        using (var f = F(16.5f, true)) TextoC(g, esHoy ? Idioma.T("Hoy") + " · " + tdia : tdia, f, Color.White, new RectangleF(rd.X + 18, rd.Y + 10, twTit, 44), false, true);
-        if (!esHoy) { var rh = new RectangleF(rd.Right - 70, rd.Y + 12, 58, 24); Caja(g, rh, cCaja2, 12); using (var f = F(11.5f, true)) TextoC(g, Idioma.T("Hoy"), f, Color.White, rh); Zona(rh, "hoy"); }
-        float yy = rd.Y + 52; int n = 0;
-        Action<string, string, Color> item = (hora, txt, col) => {
-            if (yy > rd.Bottom - 34) return;
-            using (var b = new SolidBrush(col)) g.FillRectangle(b, rd.X + 18, yy + 3, 3, 22);
-            using (var f = F(13, true)) Texto(g, hora, f, cGris, rd.X + 28, yy + 4);
-            using (var f = F(15)) TextoC(g, txt, f, Color.White, new RectangleF(rd.X + 96, yy, rd.Width - 112, 26), false);
-            yy += 34; n++;
-        };
-        if (feriadosMes.ContainsKey(diaSel)) item(Idioma.T("Feriado"), feriadosMes[diaSel], Color.FromArgb(255, 110, 110));
-        foreach (var e in GoogleCal.Del(diaSel)) item(e.TodoElDia ? Idioma.T("Todo el día") : e.Inicio.ToString("H:mm"), e.Titulo, Color.FromArgb(80, 210, 140));
-        foreach (var r in recs.Where(r => r.Cuando.Date == diaSel)) item(r.Cuando.ToString("H:mm"), r.Texto, Color.FromArgb(80, 170, 255));
-        if (n == 0) using (var f = F(14.5f)) Texto(g, Idioma.T("Nada para este día."), f, cGris, rd.X + 18, yy + 4);
-        // Botón de abajo: nuevo recordatorio
-        float by = rd.Bottom + 10;
-        var rbn = new RectangleF(xr, by, wr, 48); Caja(g, rbn, cCaja, 14);
-        Icono(g, "\uE710", rbn.X + 22, rbn.Y + 24, 14, ColorTranslator.FromHtml("#3D9BFF"));
-        using (var f = F(12.5f, true)) TextoC(g, Idioma.T("Nuevo recordatorio"), f, Color.White, new RectangleF(rbn.X + 38, rbn.Y, rbn.Width - 42, rbn.Height), false);
-        Zona(rbn, "rec_nuevo");
-    }
     static Dictionary<DateTime, string> FeriadosDe(int anio) {
         var d = new Dictionary<DateTime, string>();
         foreach (var y in new[] { anio - 1, anio, anio + 1 }) foreach (var kv in Feriados.DelAnioPublico(y)) d[kv.Key] = kv.Value;
