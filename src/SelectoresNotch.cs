@@ -359,13 +359,21 @@ public static class Pregunta {
 // Cuadro de texto con foco que se pone sobre la barra de búsqueda del notch (el notch no recibe teclado por sí mismo)
 public class BuscadorNotch : Form {
     NotchEscritorio notch; TextBox tb;
+    public void Colores(Color fondo, Color letra) { if (BackColor == fondo && tb.ForeColor == letra) return; BackColor = fondo; tb.BackColor = fondo; tb.ForeColor = letra; }
     protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x8; return cp; } }   // sin borde en la barra
     protected override bool ShowWithoutActivation { get { return false; } }
     public BuscadorNotch(NotchEscritorio n) {
         notch = n; FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; BackColor = Color.FromArgb(24, 24, 27);
         tb = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Color.FromArgb(24, 24, 27), ForeColor = Color.White, Font = new Font("Segoe UI", 12f) };
         tb.TextChanged += (s, e) => { try { notch.TextoBusqueda(tb.Text); } catch { } };
-        tb.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; try { notch.EscBusqueda(); } catch { } } };
+        tb.KeyDown += (s, e) => {
+            if (e.KeyCode == Keys.Escape) { e.SuppressKeyPress = true; try { notch.EscBusqueda(); } catch { } }
+            else if (e.KeyCode == Keys.Down) { try { if (notch.NavegarCopiados(1, 0)) e.SuppressKeyPress = true; } catch { } }
+            else if (e.KeyCode == Keys.Up) { try { if (notch.NavegarCopiados(-1, 0)) e.SuppressKeyPress = true; } catch { } }
+            else if (e.KeyCode == Keys.Right) { try { if (notch.NavegarCopiados(0, 1)) e.SuppressKeyPress = true; } catch { } }
+            else if (e.KeyCode == Keys.Left) { try { if (notch.NavegarCopiados(0, -1)) e.SuppressKeyPress = true; } catch { } }
+            else if (e.KeyCode == Keys.Enter) { try { if (notch.ElegirCopiadoSeleccionado()) e.SuppressKeyPress = true; } catch { } }
+        };
         Deactivate += (s, e) => { try { notch.BusquedaPerdioFoco(); } catch { } };   // clic afuera cierra el notch (búsqueda de archivos)
         Controls.Add(tb);
     }
@@ -429,6 +437,9 @@ public class CmdNotch : Form {
     }
     public void Ocultar() { if (Visible) Hide(); }
     public void Limpiar() { tb.Text = ""; }
+    Color colorActual = Color.Empty;
+    // Tiñe el cuadro del CMD igual que los botones (wallpaper o color fijo)
+    public void FijarColor(Color c, Color letra) { if (c == colorActual && (tb == null || tb.ForeColor == letra)) return; colorActual = c; try { BackColor = c; if (tb != null) { tb.BackColor = c; tb.ForeColor = letra; } } catch { } }
 }
 
 // Ventana flotante tipo tooltip: muestra la vista previa de una imagen copiada al lado del cursor.
@@ -481,7 +492,8 @@ public class VistaPrevia : Form {
 // A diferencia de la vista previa de fotos, esta SÍ recibe clics; usa un pequeño retardo para poder llevar el mouse hacia ella.
 public class AccionCarpeta : Form {
     string ruta = "", nombre = ""; bool esCarpeta = true;
-    Rectangle rAbrir, rCopiar; int hover = -1;
+    Rectangle rAbrir, rCarpeta, rCopiar; int hover = -1;
+    Bitmap thumb; int thumbH, thumbW; int nameY = 8; bool grande;
     Timer tOcultar; DateTime ocultarEn = DateTime.MaxValue;
     static readonly FontFamily FIco = ObtenerIcoFamily();
     static FontFamily ObtenerIcoFamily() { try { return new FontFamily("Segoe MDL2 Assets"); } catch { return FontFamily.GenericSansSerif; } }
@@ -496,7 +508,7 @@ public class AccionCarpeta : Form {
         tOcultar = new Timer { Interval = 60 }; tOcultar.Tick += (s, e) => { if (DateTime.UtcNow >= ocultarEn) { tOcultar.Stop(); Ocultar(); } };
         MouseEnter += (s, e) => CancelarOcultar();
         MouseLeave += (s, e) => PedirOcultar();
-        MouseMove += (s, e) => { int h = rAbrir.Contains(e.Location) ? 0 : rCopiar.Contains(e.Location) ? 1 : -1; if (h != hover) { hover = h; Invalidate(); } };
+        MouseMove += (s, e) => { int h = rAbrir.Contains(e.Location) ? 0 : (!esCarpeta && rCarpeta.Contains(e.Location)) ? 1 : rCopiar.Contains(e.Location) ? 2 : -1; if (h != hover) { hover = h; Invalidate(); } };
         MouseDown += (s, e) => {
             if (rAbrir.Contains(e.Location)) {
                 try {
@@ -504,12 +516,30 @@ public class AccionCarpeta : Form {
                     else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(ruta) { UseShellExecute = true });   // abre el archivo con su app por defecto
                 } catch { }
                 Ocultar();
+            } else if (!esCarpeta && rCarpeta.Contains(e.Location)) {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "/select,\"" + ruta + "\"") { UseShellExecute = true }); } catch { }   // abre la carpeta contenedora y selecciona el archivo
+                Ocultar();
             } else if (rCopiar.Contains(e.Location)) { Portapapeles.CopiarRuta(ruta); Ocultar(); }
         };
     }
-    public void Mostrar(string rut, string nom, bool carpeta, Point cursorScr) {
+    public void Mostrar(string rut, string nom, bool carpeta, Point cursorScr) { Mostrar(rut, nom, carpeta, null, false, cursorScr); }
+    public void Mostrar(string rut, string nom, bool carpeta, Bitmap mini, Point cursorScr) { Mostrar(rut, nom, carpeta, mini, false, cursorScr); }
+    public void Mostrar(string rut, string nom, bool carpeta, Bitmap mini, bool previaGrande, Point cursorScr) {
         if (string.IsNullOrEmpty(rut)) { Ocultar(); return; }
-        CancelarOcultar(); ruta = rut; nombre = nom ?? ""; esCarpeta = carpeta;
+        CancelarOcultar(); ruta = rut; nombre = nom ?? ""; esCarpeta = carpeta; hover = -1; grande = previaGrande && mini != null;
+        try { if (thumb != null && thumb != mini) thumb.Dispose(); } catch { }
+        thumb = mini;
+        // Con miniatura (foto): imagen arriba + botones. Carpeta: 2 botones. Archivo: 3. "grande" = previsualización amplia (imagen del portapapeles).
+        if (thumb != null) {
+            float capW = grande ? 440f : 214f, capH = grande ? 300f : 150f, capK = grande ? 2f : 1.4f;
+            float k = Math.Min(Math.Min(capW / thumb.Width, capH / thumb.Height), capK);
+            thumbW = Math.Max(1, (int)(thumb.Width * k)); thumbH = Math.Max(1, (int)(thumb.Height * k));
+            int inner = Math.Max(214, thumbW);
+            nameY = 10 + thumbH + 6; int btnY = nameY + 30;
+            rAbrir = new Rectangle(10, btnY, inner, 36); rCarpeta = new Rectangle(10, btnY + 42, inner, 36); rCopiar = new Rectangle(10, btnY + 84, inner, 36);
+            Size = new Size(inner + 20, btnY + 84 + 36 + 10);
+        } else if (esCarpeta) { thumbH = 0; nameY = 8; Size = new Size(234, 130); rAbrir = new Rectangle(10, 44, 214, 36); rCopiar = new Rectangle(10, 86, 214, 36); }
+        else { thumbH = 0; nameY = 8; Size = new Size(234, 172); rAbrir = new Rectangle(10, 44, 214, 36); rCarpeta = new Rectangle(10, 86, 214, 36); rCopiar = new Rectangle(10, 128, 214, 36); }
         int w = Width, h = Height;
         var wa = Screen.FromPoint(cursorScr).WorkingArea;
         int x = cursorScr.X + 24, y = cursorScr.Y + 20;
@@ -535,11 +565,86 @@ public class AccionCarpeta : Form {
     protected override void OnPaint(PaintEventArgs e) {
         var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
         using (var b = new SolidBrush(Color.FromArgb(22, 23, 27))) g.FillRectangle(b, 0, 0, Width, Height);
+        if (thumb != null) {
+            int iw = thumbW > 0 ? thumbW : (int)(thumb.Width * Math.Min(Math.Min(214f / thumb.Width, 150f / thumb.Height), 1.4f));
+            int ix = (Width - iw) / 2;
+            try { using (var gp = Redonda(new Rectangle(ix, 10, iw, thumbH), 10)) { var cl = g.Clip; g.SetClip(gp); g.DrawImage(thumb, ix, 10, iw, thumbH); g.Clip = cl; } } catch { }
+        }
         using (var f = new Font("Segoe UI", 10.5f, FontStyle.Bold)) using (var br = new SolidBrush(Color.FromArgb(235, 237, 240)))
         using (var sf = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-            g.DrawString(nombre, f, br, new RectangleF(16, 8, Width - 28, 26), sf);
+            g.DrawString(nombre, f, br, new RectangleF(16, nameY, Width - 28, 26), sf);
         Boton(g, rAbrir, esCarpeta ? "\uE838" : "\uE8E5", Idioma.T(esCarpeta ? "Abrir carpeta" : "Abrir archivo"), hover == 0);
-        Boton(g, rCopiar, "\uE8C8", Idioma.T("Copiar ruta"), hover == 1);
+        if (!esCarpeta) Boton(g, rCarpeta, "\uE838", Idioma.T("Abrir carpeta"), hover == 1);
+        Boton(g, rCopiar, "\uE8C8", Idioma.T("Copiar ruta"), hover == 2);
         using (var pen = new Pen(Color.FromArgb(60, 255, 255, 255))) g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+    }
+}
+
+// Ventanita que aparece mientras se graba la pantalla: botón Terminar y ESC para cancelar.
+// Se excluye de la captura con SetWindowDisplayAffinity, así no sale en el video.
+public class ControlGrabacion : Form {
+    [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr hWnd, uint affinity);
+    const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
+    static ControlGrabacion actual;
+    Timer tTick; GanchoTecla ganchoEsc; Rectangle rTerminar; bool hover; bool blink; bool arrastrando; Point arrOff;
+
+    public static void Mostrar() {
+        try {
+            if (actual != null && !actual.IsDisposed) { actual.Reposicionar(); return; }
+            actual = new ControlGrabacion();
+            actual.Show();
+        } catch { }
+    }
+    public static void Ocultar() { try { if (actual != null && !actual.IsDisposed) actual.Close(); } catch { } actual = null; }
+
+    ControlGrabacion() {
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+        TopMost = true; DoubleBuffered = true; BackColor = Color.FromArgb(18, 18, 22);
+        Size = new Size(300, 62); rTerminar = new Rectangle(200, 14, 86, 34);
+        Reposicionar();
+        tTick = new Timer { Interval = 500 }; tTick.Tick += (s, e) => { blink = !blink; if (!Grabadora.Grabando) { Ocultar(); return; } Invalidate(); };
+        tTick.Start();
+        try { ganchoEsc = new GanchoTecla(0x1B, () => { try { Grabadora.Cancelar(); } catch { } }); } catch { }
+    }
+    void Reposicionar() { try { var s = Capturas.MonitorGrab ?? Screen.FromPoint(Cursor.Position); var wa = s.WorkingArea; Location = new Point(wa.Left + (wa.Width - Width) / 2, wa.Bottom - Height - 28); } catch { } }
+    static GraphicsPath Redonda(Rectangle r, int rad) { var p = new GraphicsPath(); p.AddArc(r.X, r.Y, rad, rad, 180, 90); p.AddArc(r.Right - rad, r.Y, rad, rad, 270, 90); p.AddArc(r.Right - rad, r.Bottom - rad, rad, rad, 0, 90); p.AddArc(r.X, r.Bottom - rad, rad, rad, 90, 90); p.CloseFigure(); return p; }
+
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x00000080 | 0x00000008; return p; } }   // NOACTIVATE | TOOLWINDOW | TOPMOST
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); try { SetWindowDisplayAffinity(Handle, WDA_EXCLUDEFROMCAPTURE); } catch { } }
+    protected override void OnFormClosed(FormClosedEventArgs e) { try { if (tTick != null) tTick.Dispose(); } catch { } try { if (ganchoEsc != null) ganchoEsc.Dispose(); } catch { } base.OnFormClosed(e); }
+
+    protected override void OnMouseMove(MouseEventArgs e) {
+        if (arrastrando) { Location = new Point(Cursor.Position.X - arrOff.X, Cursor.Position.Y - arrOff.Y); base.OnMouseMove(e); return; }
+        bool h = rTerminar.Contains(e.Location); if (h != hover) { hover = h; Invalidate(); }
+        Cursor = h ? Cursors.Hand : Cursors.SizeAll; base.OnMouseMove(e);
+    }
+    protected override void OnMouseDown(MouseEventArgs e) {
+        if (rTerminar.Contains(e.Location)) { try { Grabadora.Detener(); } catch { } Ocultar(); }
+        else if (e.Button == MouseButtons.Left) { arrastrando = true; arrOff = e.Location; }   // arrastrar para mover
+        base.OnMouseDown(e);
+    }
+    protected override void OnMouseUp(MouseEventArgs e) { arrastrando = false; base.OnMouseUp(e); }
+
+    protected override void OnPaint(PaintEventArgs e) {
+        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+        int w = Width, h = Height, rad = 18;
+        using (var gp = Redonda(new Rectangle(0, 0, w, h), rad)) {
+            using (var b = new SolidBrush(Color.FromArgb(18, 18, 22))) g.FillPath(b, gp);
+            using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255))) g.DrawPath(pen, gp);
+        }
+        // punto rojo que titila
+        using (var b = new SolidBrush(blink ? Color.FromArgb(255, 70, 70) : Color.FromArgb(120, 40, 40))) g.FillEllipse(b, 14, 19, 13, 13);
+        string t = "0:00";
+        try { var ts = DateTime.Now - Grabadora.Inicio; t = ts.TotalHours >= 1 ? ((int)ts.TotalHours) + ":" + ts.Minutes.ToString("00") + ":" + ts.Seconds.ToString("00") : ts.Minutes + ":" + ts.Seconds.ToString("00"); } catch { }
+        using (var f = new Font("Segoe UI", 10.5f, FontStyle.Bold)) using (var b = new SolidBrush(Color.White)) g.DrawString(Idioma.T("Grabando") + "  " + t, f, b, 34, 9);
+        using (var f = new Font("Segoe UI", 8.5f)) using (var b = new SolidBrush(Color.FromArgb(150, 155, 165))) g.DrawString(Idioma.T("Esc para cancelar"), f, b, 35, 33);
+        // botón Terminar
+        using (var gp = Redonda(rTerminar, 10)) {
+            using (var b = new SolidBrush(hover ? Color.FromArgb(226, 74, 74) : Color.FromArgb(200, 60, 60))) g.FillPath(b, gp);
+        }
+        using (var f = new Font("Segoe UI", 10f, FontStyle.Bold)) using (var b = new SolidBrush(Color.White))
+        using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            g.DrawString(Idioma.T("Terminar"), f, b, rTerminar, sf);
     }
 }

@@ -2,6 +2,8 @@
 
 **Monitor de hardware para Windows** con un panel de vidrio en el escritorio y una barra tipo **notch** (estilo Mac) arriba de la pantalla. CPU, GPU, RAM, temperaturas, red, FPS y ping, más un montón de herramientas rápidas: capturas, portapapeles, clima, calendario, recordatorios y comandos del sistema.
 
+**[Ver la página y descargar](https://nenelinux.github.io/RadarPC/)**
+
 Los ojitos del logo son los de **Bindi**, la gatita que cuida tu PC. 🐾
 
 ![Panel de Radar PC](docs/img/panel.png)
@@ -31,7 +33,7 @@ Al abrir un juego en pantalla completa, el panel se puede **separar en widgets c
 ### 🔔 El notch (barra superior estilo Mac)
 Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrada puede mostrar hora, clima y temperaturas. Al abrirse tiene solapas:
 
-- **Inicio** — buscador de archivos de la PC + herramientas de captura: **área**, **ventana**, **pantalla completa**, **color** (cuentagotas) y **texto por OCR**; además **grabación de pantalla** con selector de demora.
+- **Inicio** — buscador de archivos de la PC + herramientas de captura: **área**, **ventana**, **pantalla completa** y **texto por OCR**; **¿Qué suena?** reconoce la canción que está sonando en la PC (artista y tema); además **grabación de pantalla** con selector de demora.
 - **Clima** — pronóstico **animado** por hora y por día.
 - **Calendario** — con **feriados de Argentina** y sincronización opcional con **Google Calendar**.
 - **Recordatorios** y **temporizadores**.
@@ -45,7 +47,7 @@ Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrad
 ### ⌨️ Atajos globales
 - `Alt + Espacio` → abre Inicio directo en el buscador.
 - Doble `Alt` → abre la solapa Sistema lista para escribir un comando.
-- `Ctrl + Alt + A / V / T / C / R` → captura de área, ventana, texto, color y grabación.
+- `Ctrl + Alt + A / W / T / C / R` → captura de área, ventana, texto, color y grabación.
 - Y más, todos configurables.
 
 ### ⚙️ Otras cualidades
@@ -91,7 +93,7 @@ Doble clic en **`Compilar.bat`**: usa el compilador de C# que ya trae Windows, n
 
 Hecho en **C#** (Windows Forms + GDI+, ventanas por capas con `UpdateLayeredWindow`).
 
-> La integración con Google Calendar usa una clave OAuth propia que **no está** en el repositorio (vive en `privado/`, ignorada por git). Para compilar se usa `sin_clave/`, un marcador vacío. El calendario local, el clima y todo lo demás funcionan sin eso.
+> No hace falta ninguna clave para compilar. Los eventos de Google Calendar se leen, si querés, con la dirección secreta iCal de tu calendario.
 
 ---
 

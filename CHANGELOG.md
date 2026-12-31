@@ -1,5 +1,191 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.135
+- Configuracion > Widget de escritorio: el tema del widget (Clasico, Paneles, Horizonte, Horizonte gris y Horizonte negro) ahora esta arriba de todo, como "Tema del widget". Antes era "Estilo del panel", mas abajo.
+
+
+## 2.0.0-beta.134
+- Notch en Horizonte gris y Horizonte negro: los botones y tarjetas de todas las solapas ya no se ven gris claro, ahora son mucho mas sutiles.
+
+
+## 2.0.0-beta.133
+- Aviso de cambio de cancion mas bajo y mas ancho: queda del mismo alto que el notch cuando muestra la letra.
+
+
+## 2.0.0-beta.132
+- Buscador de archivos (Alt+Espacio y Ctrl+Alt+F): muestra los resultados a medida que los encuentra, usa el indice de Windows si esta activo, y una unidad de red o OneDrive lentos ya no frenan al resto. Ahora tambien busca en el resto de C:, en unidades de red y en los programas del menu Inicio, sin importar acentos ni el orden de las palabras.
+
+
+## 2.0.0-beta.131
+- Portapapeles: la barra de busqueda esta siempre a la vista, asi los items ya no se corren al abrir; se abre directamente con todas las filas, y las filas llegan hasta abajo (sin espacio vacio).
+- El cuadro donde se escribe tiene el mismo color que su barra.
+
+
+## 2.0.0-beta.130
+- "Que suena?" responde antes: empieza a buscar a los 5 segundos sin dejar de escuchar, y solo si no alcanza prueba con mas cancion.
+- Portapapeles (Alt+S): se cierra con un clic afuera del notch o con Esc.
+
+
+## 2.0.0-beta.129
+- Arreglado: "Que suena?" mostraba "No pude escuchar el sonido de la PC" apenas se tocaba el boton.
+
+
+## 2.0.0-beta.128
+- Nuevo boton "Que suena?" en Inicio: escucha unos segundos el sonido de la PC y dice el artista y el nombre de la cancion (hasta 10 por dia sin cuenta, o unas 1000 por mes con una clave gratis de AudioTag). Reemplaza al boton Color, que sigue con Ctrl+Alt+C.
+
+
+## 2.0.0-beta.127
+- Solapa Sistema: el notch se abre mas alto y muestra siempre, abajo de los botones, los 10 programas que mas CPU usan y los 10 que mas memoria usan. Ya no hay un boton aparte. Los botones de apagado ocupan menos lugar.
+
+
+## 2.0.0-beta.126
+- Nuevo: Procesos, en la solapa Sistema del notch. Muestra los programas que mas consumen (CPU o memoria), agrupados, y permite cerrarlos con confirmacion. Los de Windows y Radar PC estan protegidos. Solo mide mientras esa vista esta abierta.
+
+
+## 2.0.0-beta.125
+- Nuevo: temas Horizonte, Horizonte gris y Horizonte negro para el notch, en todas las solapas, los avisos y la barra chica. Se elige en Configuracion, "Tema del notch"; tambien puede seguir el estilo del widget. De entrada queda el negro clasico.
+
+
+## 2.0.0-beta.124
+- Widgets separados en tema Clasico con fondo negro: ahora tienen un fondo gris oscuro propio y borde, asi se distinguen del negro, y ya no aparecen manchas claras de lo que habia detras.
+- Widget de FPS (Clasico): el grafico deja aire arriba en vez de verse como un bloque lleno.
+
+
+## 2.0.0-beta.123
+- Tema Clasico: el clima tambien va en un recuadro oscuro, y la marca del dia de hoy es mucho mas suave.
+- Capturas: el aviso de "Captura lista" aparece en el monitor donde se hizo la captura.
+
+
+## 2.0.0-beta.122
+- Tema Clasico: los recuadros de cada grupo son mas oscuros.
+
+
+## 2.0.0-beta.121
+- Nuevo: brillo del widget. Se puede aclarar u oscurecer desde Configuracion (Widget de escritorio, Fondo del panel) o con clic derecho en el widget. Vale para todos los estilos y para los widgets separados.
+
+
+## 2.0.0-beta.120
+- Tema Clasico: si el color de acento ya es amarillo o naranja, el aviso por temperatura o uso pasa a naranja fuerte y rojo, para que no se confunda con el color normal. En los widgets de CPU y GPU, la linea de temperatura pasa a celeste en ese caso.
+- Tema Clasico: los textos chicos y el valor de la red sin trafico son mas claros, para que se lean mejor sobre fondos claros.
+
+
+## 2.0.0-beta.119
+- Tema Clasico: datos en bloques, total bajado y subido al lado de la velocidad, y las lineas de temperatura y uso pasan a ambar y rojo solo cuando el valor sube (si no, mantienen el color elegido).
+- Clima del Clasico: se marca el dia de hoy y cada dia tiene una barrita de la minima a la maxima.
+- Widget grande: la temperatura de cada disco aparece al lado del espacio libre.
+- Red sin trafico: el valor se ve mas tenue.
+
+
+## 2.0.0-beta.118
+- Temperaturas: el grafico usa la escala de 30 a 90 grados en vez de 0 a 100, asi se notan las subidas.
+- Temas Horizonte: las lineas de temperatura y de uso cambian de color segun el valor (celeste, verde, ambar, rojo).
+- Widget grande con tema Horizonte: los datos van agrupados en bloques (fecha, equipo, red, discos) y el total bajado y subido va al lado de la velocidad.
+- Horizonte gris: mas contraste entre el cielo y la loma.
+- Widgets separados: CPU y GPU muestran uso y temperatura en un solo grafico; FPS agrandado muestra promedio y minimo del ultimo minuto; discos con la temperatura al lado del espacio libre (la mitad de alto); RAM con un solo grafico; totales con numeros grandes. El estilo Paneles sigue igual.
+
+
+## 2.0.0-beta.117
+- Dos versiones oscuras del tema Horizonte: "Horizonte gris" y "Horizonte negro" (Configuracion, Widget de escritorio, Estilo del panel). Mismo paisaje, con letras claras y estrellas en las noches despejadas. Valen para el widget grande y los separados.
+
+
+## 2.0.0-beta.116
+- Tema Horizonte: el pronostico muestra el icono de cada dia (y de cada hora), con letras mas grandes y oscuras.
+- En los temas claros, los copos del icono de nieve ahora se ven (eran blancos sobre blanco).
+
+
+## 2.0.0-beta.115
+- Las letras suaves del tema Horizonte ahora estan en todos los temas (Clasico, Paneles, claro y oscuro), en el widget grande y en los separados.
+- Letras mas nitidas: cada renglon se apoya justo sobre un pixel.
+
+
+## 2.0.0-beta.114
+- Tema Horizonte: letras mas suaves y parejas, seminegrita en lugar de negrita, y los textos secundarios (GB libres, modelo) se leen mejor.
+- Tema Horizonte: el relleno de los graficos ya no termina en escalerita.
+
+
+## 2.0.0-beta.113
+- CORRECCION: las capturas con demora de 3 o 5 segundos no se tomaban. Al sacar el mouse del notch, la cuenta regresiva se cerraba antes de llegar a cero. Afectaba a area, ventana y pantalla completa.
+- Captura de un area con demora: ahora primero se elige la zona, despues corre la cuenta y la captura se toma sola. Asi hay tiempo de abrir un menu o preparar lo que se quiere mostrar.
+- Con la demora elegida, la espera se respeta tambien si el notch esta desactivado.
+
+
+## 2.0.0-beta.112
+- Tema nuevo "Horizonte" (Configuracion, Widget de escritorio, Estilo del panel): tarjeta clara de vidrio con esquinas redondas y un paisaje. En el clima, el sol, la luna o las nubes asoman detras de una loma, con el pronostico por hora (al tocarlo, la semana). En las metricas, el grafico es la loma. Vale para el widget grande y para todos los separados.
+- CORRECCION: los widgets separados no usaban los colores de advertencia, critico y barra elegidos en la configuracion.
+
+
+## 2.0.0-beta.111
+- Widgets separados: al agrandar un widget, el margen entre el borde y el contenido ya no crece. El grafico de FPS ocupa todo el espacio, con el mismo margen que los demas.
+
+
+## 2.0.0-beta.110
+- Widgets separados: el borde es igual en todos sin importar el tamano. Antes las esquinas se redondeaban mas en los agrandados.
+- CORRECCION: los bordes derecho y de abajo salian mas gruesos y difusos que los otros dos. Ahora los cuatro son de 1 pixel, nitidos (tambien en el widget grande).
+
+
+## 2.0.0-beta.109
+- Widgets separados: ahora se puede cambiar el ancho y el alto por separado. Borde derecho = ancho, borde de abajo = alto, esquina = los dos (por ejemplo, un FPS cuadrado). El grafico y las letras se adaptan al espacio.
+- Clic derecho en un widget separado: "Tamano original".
+
+
+## 2.0.0-beta.108
+- Widgets separados nuevos, todos con su historial: RAM (usada y disponible), temperatura de la placa madre, y total descargado y subido en MB.
+- El widget de discos muestra tambien la temperatura de cada disco, con historial.
+- Cada widget separado se puede agrandar o achicar: arrastrando su esquina de abajo a la derecha o con la ruedita del mouse. Doble clic = tamano normal. En Configuracion hay un boton para restablecer el lugar y tamano de todos.
+- Los widgets que todavia no tienen lugar se acomodan solos en un hueco libre, sin tapar a los demas.
+- Al cerrar el juego, el widget grande vuelve enseguida, completo, en su lugar y con su tamano, aunque el juego haya cambiado la resolucion.
+- CORRECCION: los widgets separados no tomaban los cambios de configuracion hasta reiniciar la app.
+
+
+## 2.0.0-beta.107
+- Widgets separados y fondo negro: ahora se mantienen hasta que se CIERRA el juego. Antes, al pasar a otra ventana (Alt+Tab), se iban. Tambien vuelven a la normalidad si el juego pasa a modo ventana.
+- Limpieza: se saco la conexion con la cuenta de Google (inicio de sesion, Google Tasks, crear eventos desde la app) y su clave. Ya no hacen falta las carpetas privado\ y sin_clave\ para compilar. Si habia un permiso de Google guardado en la PC, se borra al abrir.
+- El calendario sigue igual: feriados, recordatorios y, opcional, los eventos de Google Calendar por direccion secreta iCal (solo lectura, sin clave).
+
+
+## 2.0.0-beta.106
+- CORRECCION: "Fondo negro al jugar" no se veia porque era una opcion aparte, apagada de fabrica. Ahora viene encendida y actua junto con "Separar en widgets al abrir un juego".
+- El negro ahora cubre TODOS los monitores (antes salteaba el del juego) y tambien tapa los iconos del escritorio. Quedan a la vista el juego, los widgets, la barra de tareas y las ventanas abiertas.
+- Ya no se cambia el wallpaper de Windows: se usa una ventana negra al fondo de cada monitor. Funciona con presentaciones y fondos animados, y si la app se cierra de golpe el wallpaper queda intacto.
+
+
+## 2.0.0-beta.105
+- Nuevo: "Fondo negro en el otro monitor al jugar" (Configuracion > Notch, junto a separar widgets). Al entrar a un juego en pantalla completa, el wallpaper de los monitores que NO tienen el juego se pone en negro (ideal para jugar a oscuras, se ven solo los widgets); al salir del juego se restaura el wallpaper anterior. Si se cierra Radar PC jugando, tambien lo restaura. Apagado por defecto. Usa IDesktopWallpaper (fondo por monitor).
+
+
+## 2.0.0-beta.104
+- El borde del item seleccionado (morado) en Copiados ahora usa el mismo radio de esquina que las tarjetas (antes quedaba casi cuadrado). El recorte del contenido tambien.
+
+
+## 2.0.0-beta.103
+- Animacion del widget del escritorio (iconos/clima animados): apagada. Queda estatico. Se puede volver a activar en Configuracion > Notch > Animacion de los iconos. Ayuda al rendimiento en notebooks.
+
+
+## 2.0.0-beta.102
+- CORRECCION: en monitores con escalado de pantalla (tipico en notebooks), las tarjetas de la solapa Copiados (y Notificaciones) salian vacias/sin texto. Era un recorte que multiplicaba de mas por la escala; ahora usan coordenadas crudas como el resto del notch.
+
+
+## 2.0.0-beta.101
+- Guias de alineacion: vuelven a imantar por el borde de la ventana (como en beta.99), que dejaba a los widgets bien juntos sin quedar pegados/encimados.
+
+
+## 2.0.0-beta.100
+- Las guias de alineacion ahora imantan por el borde VISIBLE del panel (descontando la sombra), asi los widgets quedan pegaditos de verdad (sin el hueco que dejaba el margen de sombra).
+
+
+## 2.0.0-beta.99
+- Guias de alineacion al mover los widgets separados: aparece una regla invisible: al arrastrar un mini-widget, se "iman" (snap) cuando sus bordes o su centro se alinean con otro widget, y se muestra una linea rosa (vertical u horizontal) marcando la alineacion. Asi quedan prolijos en fila o en columna.
+
+
+## 2.0.0-beta.98
+- Widgets separados al jugar: ahora son EXACTAMENTE el widget grande partido en pedazos. Cada mini-widget usa el mismo panel (mismo efecto mica/acrilico, borde, relieve, colores, opacidad y sparkline), mostrando solo su metrica. Ya no tienen un diseno aparte.
+- Notificaciones del notch: mas anchas y menos altas (466x74), asi se ven mas largas hacia los costados y bajan menos.
+
+
+## 2.0.0-beta.97
+- Notificaciones del notch mas chicas todavia (374x84, con icono, fuentes y espaciado mas compactos). La que sale al copiar texto queda mas discreta.
+
+
 ## 2.0.0-beta.96
 - Animaciones del notch mas fluidas: la curva de expansion/contraccion (Copiados, Clima, Sistema) ahora es ease-in-out (sin arranque brusco) y se limita el paso de tiempo por cuadro para que un cuadro lento no haga saltar la animacion.
 
@@ -1112,7 +1298,7 @@ El número de build es `AAAAMMDD.n` (fecha y número de build de ese día).
 
 ## [2.0.0-alpha.11] — 2026-12-17
 ### Cambiado
-- Valores de fábrica = configuración actual de Ricardo (Villa de Mayo, acrílico, opacidades, etc.).
+- Valores de fábrica = configuración actual de Ricardo (acrílico, opacidades, etc.).
 - Configuración rediseñada: secciones en tarjetas redondeadas con separadores, menú lateral con íconos y botones redondeados.
 ### Mejorado
 - Menos RAM: se devuelve la memoria sin usar cada 30 s y al cerrar Configuración; contadores de GPU y sensor térmico se consultan con menos frecuencia.

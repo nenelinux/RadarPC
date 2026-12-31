@@ -142,7 +142,7 @@ public class Configuracion : Form {
     Dictionary<string, VFlow> paginas = new Dictionary<string, VFlow>();
     List<NavBoton> botonesNav = new List<NavBoton>();
     static readonly Dictionary<string, string> Iconos = new Dictionary<string, string> {
-        { "General", "\uE713" }, { "Panel", "\uE7F4" }, { "Apariencia", "\uE790" }, { "Notch", "\uE8A1" }, { "Métricas", "\uE9D9" }, { "Música", "\uE8D6" },
+        { "General", "\uE713" }, { "Widget de escritorio", "\uE7F4" }, { "Notch", "\uE8A1" }, { "Música", "\uE8D6" },
         { "Clima", "\uE753" }, { "Alarmas", "\uEA8F" }, { "Acerca de", "\uE946" } };
     List<Func<Dictionary<string, object>>> campos = new List<Func<Dictionary<string, object>>>();
     Font fA = new Font("Segoe UI", 8.5f);
@@ -379,6 +379,22 @@ public class Configuracion : Form {
         buscables.Add(f);
         return f;
     }
+    // Selector de color fijo para los fondos de los botones del notch (con botón "Auto" para volver al wallpaper)
+    void FilaColorBotones(VFlow p) {
+        var holder = new[] { cfg.S("color_botones") ?? "" };
+        var pan = new Panel { Width = 170, Height = 28, BackColor = Destino(p).BackColor };
+        var sw = new Panel { Width = 26, Height = 24, Location = new Point(0, 2), BorderStyle = BorderStyle.FixedSingle };
+        Action pintar = () => { try { sw.BackColor = string.IsNullOrEmpty(holder[0]) ? cNavSolido : ColorTranslator.FromHtml(holder[0]); } catch { sw.BackColor = cNavSolido; } };
+        pintar();
+        var bEleg = new Button { Text = "Elegir", Location = new Point(32, 1), Size = new Size(76, 26), FlatStyle = FlatStyle.Flat, BackColor = cNavSolido, ForeColor = cTxt };
+        var bAuto = new Button { Text = "Auto", Location = new Point(114, 1), Size = new Size(56, 26), FlatStyle = FlatStyle.Flat, BackColor = cNavSolido, ForeColor = cTxt };
+        bEleg.FlatAppearance.BorderColor = cBorde; bAuto.FlatAppearance.BorderColor = cBorde;
+        bEleg.Click += (s, e) => { using (var d = new ColorDialog { FullOpen = true }) { try { if (!string.IsNullOrEmpty(holder[0])) d.Color = ColorTranslator.FromHtml(holder[0]); } catch { } if (d.ShowDialog() == DialogResult.OK) { holder[0] = ColorTranslator.ToHtml(Color.FromArgb(d.Color.R, d.Color.G, d.Color.B)); pintar(); Cambio(); } } };
+        bAuto.Click += (s, e) => { holder[0] = ""; pintar(); Cambio(); };
+        pan.Controls.Add(sw); pan.Controls.Add(bEleg); pan.Controls.Add(bAuto);
+        Fila(p, "Color fijo de los botones", pan, "Elegí un color fijo para los fondos de los botones del notch. Con \"Auto\" vuelven a tomar el color del fondo de pantalla.");
+        campos.Add(() => new Dictionary<string, object> { { "color_botones", holder[0] ?? "" } });
+    }
     Interruptor Check(VFlow p, string texto, string clave, string ayuda = null) {
         var ch = new Interruptor { Acento = cAcento, Checked = cfg.B(clave), BackColor = cFondo };
         if (claro) ch.Apagado = cBorde;
@@ -387,14 +403,14 @@ public class Configuracion : Form {
         campos.Add(() => new Dictionary<string, object> { { clave, ch.Checked } });
         return ch;
     }
-    static readonly string[] NoExportar = { "portapapeles_datos", "google_token", "google_correo", "google_ics", "tuya_secreto", "x", "y" };
+    static readonly string[] NoExportar = { "portapapeles_datos", "google_ics", "tuya_secreto", "audiotag_clave", "x", "y" };
     void ExportarConfig() {
         using (var d = new SaveFileDialog { Filter = "Radar PC (*.radarpc.json)|*.radarpc.json", FileName = "Radar PC " + DateTime.Now.ToString("yyyy-MM-dd") + ".radarpc.json" }) {
             if (d.ShowDialog(this) != DialogResult.OK) return;
             try {
                 var js = new System.Web.Script.Serialization.JavaScriptSerializer();
                 var todo = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(Config.Ruta, System.Text.Encoding.UTF8));
-                foreach (var k in NoExportar) todo.Remove(k);   // lo privado o propio de esta PC no se exporta
+                foreach (var k in NoExportar) todo.Remove(k); todo.Remove("google_token"); todo.Remove("google_correo");   // lo privado o propio de esta PC no se exporta
                 File.WriteAllText(d.FileName, js.Serialize(todo), System.Text.Encoding.UTF8);
                 MessageBox.Show(this, Idioma.T("Listo. Se guardó la copia de seguridad."), "Radar PC", MessageBoxButtons.OK, MessageBoxIcon.Information);
             } catch (Exception ex) { MessageBox.Show(this, ex.Message, "Radar PC"); }
@@ -409,7 +425,8 @@ public class Configuracion : Form {
                 if (nuevo == null || !nuevo.ContainsKey("metricas")) throw new Exception(Idioma.T("Ese archivo no es una copia de seguridad de Radar PC."));
                 if (MessageBox.Show(this, Idioma.T("¿Reemplazar la configuración, notas y recordatorios actuales por los de la copia?"), "Radar PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                 var actual = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(Config.Ruta, System.Text.Encoding.UTF8));
-                foreach (var k in NoExportar) { nuevo.Remove(k); if (actual.ContainsKey(k)) nuevo[k] = actual[k]; }   // se conserva la cuenta de Google de esta PC
+                nuevo.Remove("google_token"); nuevo.Remove("google_correo");   // copias viejas: esa conexión ya no existe
+                foreach (var k in NoExportar) { nuevo.Remove(k); if (actual.ContainsKey(k)) nuevo[k] = actual[k]; }   // se conserva lo privado de esta PC
                 File.Copy(Config.Ruta, Config.Ruta + ".antes-de-importar", true);
                 File.WriteAllText(Config.Ruta, js.Serialize(nuevo), System.Text.Encoding.UTF8);
                 if (alGuardar != null) alGuardar();
@@ -463,15 +480,21 @@ public class Configuracion : Form {
         Check(p, "Atajos de teclado", "atajos", "Ctrl+Alt+A captura un área · Ctrl+Alt+W una ventana · Ctrl+Alt+T copia el texto de una zona (OCR) · Ctrl+Alt+C copia un color de la pantalla · Ctrl+Alt+R graba la pantalla · Alt+S abre el portapapeles · Alt+Espacio abre Inicio y busca archivos · Ctrl+Alt+F busca archivos · Ctrl+Alt+N abre el notch. Funcionan desde cualquier programa.");
         Seccion(p, "Esquina activa");
         Combo(p, "Esquina activa", "esquina_activa", new[] { new[] { "Desactivada", "ninguna" }, new[] { "Abajo a la derecha", "abajo_der" }, new[] { "Abajo a la izquierda", "abajo_izq" }, new[] { "Arriba a la derecha", "arriba_der" }, new[] { "Arriba a la izquierda", "arriba_izq" } }, "Dejá el mouse un instante en esa esquina de cualquier monitor y se abre la vista de tareas de Windows (como Win+Tab), con las ventanas de todos los monitores. No funciona mientras jugás.");
+        Seccion(p, "Tema");
+        Combo(p, "Tema", "tema", new[] { new[] { "Oscuro", "oscuro" }, new[] { "Claro", "claro" }, new[] { "Auto (como Windows)", "auto_windows" },
+              new[] { "Auto (según el fondo)", "auto_fondo" } }, "Afecta al notch y al widget de escritorio. En automático, Radar PC pasa solo a claro u oscuro cuando cambia el modo de Windows o tu fondo de pantalla.");
         Seccion(p, "Copia de seguridad");
         var cajaBk = new Panel { Size = new Size(212, 36), BackColor = Color.Transparent };
         var bExp = new BotonBonito { Text = Idioma.T("Exportar…"), Size = new Size(102, 32), Location = new Point(0, 2), Color1 = cPanel, Color2 = cPanel, SinBrillo = true, Contorno = cBorde, ForeColor = cTxt };
         var bImp = new BotonBonito { Text = Idioma.T("Importar…"), Size = new Size(102, 32), Location = new Point(110, 2), Color1 = cPanel, Color2 = cPanel, SinBrillo = true, Contorno = cBorde, ForeColor = cTxt };
         cajaBk.Controls.Add(bExp); cajaBk.Controls.Add(bImp);
         bExp.Click += (s, e) => ExportarConfig(); bImp.Click += (s, e) => ImportarConfig();
-        Fila(p, "Tus datos y ajustes", cajaBk, "Guarda todo en un archivo para pasarlo a otra PC o recuperarlo si reinstalás Windows. La cuenta de Google no se incluye: se vuelve a conectar.");
+        Fila(p, "Tus datos y ajustes", cajaBk, "Guarda todo en un archivo para pasarlo a otra PC o recuperarlo si reinstalás Windows. La dirección secreta de Google Calendar no se incluye.");
         cajaBk.BackColor = cajaBk.Parent.BackColor;
-        p = Pagina("Panel");
+        p = Pagina("Widget de escritorio");
+        Seccion(p, "Tema");
+        Combo(p, "Tema del widget", "estilo_panel", new[] { new[] { "Clásico", "clasico" }, new[] { "Paneles (como OCCT)", "paneles" }, new[] { "Horizonte (claro, con paisaje)", "horizonte" }, new[] { "Horizonte gris", "horizonte_gris" }, new[] { "Horizonte negro", "horizonte_negro" } },
+              "Paneles: cada métrica en un recuadro con encabezado de color y gráfico con escala. Horizonte: el sol o la luna detrás de una loma, en claro, gris o negro; usa sus propios colores, también en los widgets separados.");
         Seccion(p, "Cuándo se muestra");
         Check(p, "Mostrar siempre (no solo en juegos)", "mostrar_siempre");
         Check(p, "Fuera de juegos mostrar solo el clima", "solo_clima_fuera_de_juego");
@@ -489,21 +512,26 @@ public class Configuracion : Form {
         Seccion(p, "Tamaño");
         Slider(p, "Tamaño (escala)", "escala", 70, 160, 100, "%");
         Numero(p, "Ancho del panel (px)", "ancho_panel", 220, 500);
-        Check(p, "Mostrar encabezado con hora", "mostrar_encabezado");
-
+        Check(p, "Adaptar el tamaño al monitor", "panel_auto_escala", "Adem\u00e1s de la escala de arriba, el panel se achica solo en monitores chicos o de baja resoluci\u00f3n para que no ocupe tanto. Se adapta al conectar o desconectar un monitor.");
+        Seccion(p, "Al jugar");
+        Check(p, "Separar en widgets al abrir un juego", "separar_juego", "Al abrir un juego en pantalla completa, el panel se separa en widgets chicos e independientes (CPU, GPU, RAM, placa madre, FPS, red, totales, clima y discos) con una animaci\u00f3n; al cerrar el juego se vuelven a unir en uno solo. Cada widget se puede arrastrar y cambiar de tama\u00f1o: a lo ancho desde su borde derecho, a lo alto desde el de abajo, los dos a la vez desde la esquina, o proporcional con la ruedita (clic derecho = volver al tama\u00f1o original), y recuerda su lugar y su tama\u00f1o. Apagado = todo queda como ahora.");
+        var bMinis = new BotonBonito { Text = Idioma.T("Restablecer"), Size = new Size(130, 32), Color1 = cPanel, Color2 = cPanel, SinBrillo = true, Contorno = cBorde, ForeColor = cTxt };
+        bMinis.Click += (s, e) => {
+            var v = new Dictionary<string, object>();
+            foreach (var t in MiniWidgets.TIPOS) foreach (var k in new[] { "_x", "_y", "_esc", "_an", "_al" }) v["mini_" + t + k] = null;
+            cfg.SetVarios(v); if (alGuardar != null) alGuardar(); bMinis.Text = Idioma.T("Listo");
+        };
+        Fila(p, "Lugar y tama\u00f1o de los widgets", bMinis, "Vuelve a acomodar todos los widgets separados en su tama\u00f1o normal. Se ve la pr\u00f3xima vez que abras un juego.");
+        Check(p, "Fondo negro al jugar", "fondo_negro_juego", "Junto con los widgets separados, tapa de negro el fondo y los íconos del escritorio en todos los monitores. Quedan a la vista el juego, los widgets, la barra de tareas y las ventanas abiertas. Si cambiás de ventana sigue negro; al cerrar el juego vuelve todo como estaba. Necesita \"Separar en widgets al abrir un juego\".");
 
         Seccion(p, "En juegos");
         Check(p, "Barra arriba mientras juego", "modo_notch", "Al jugar en pantalla completa, el panel se convierte en una barra fina arriba y al centro (FPS, CPU, GPU, RAM, ping y red). Los clics la atraviesan y al cerrar el juego vuelve a la normalidad.");
+        Check(p, "Barra de juego solo si tapan el widget en otro monitor", "modo_notch_tapado", "Si estás jugando y una ventana tapa el widget de escritorio en el otro monitor (el que no tiene el juego), aparece sola la barra fina arriba del juego para no perder de vista las métricas. Al destaparse el widget, vuelve a la normalidad. Independiente de la opción de arriba.");
         Combo(p, "Estilo de la barra de juego", "estilo_notch_juego", new[] { new[] { "Tira (FPS, CPU, GPU, RAM, red y hora)", "tira" }, new[] { "Clásico (con ping y ojos de Bindi)", "clasico" } }, "Tira: una franja negra con barritas de uso; la GPU se pone roja cuando está al máximo.");
         Slider(p, "Opacidad de la barra", "opacidad_notch", 20, 100, 100, "%");
         Check(p, "Borde de la barra", "borde_notch");
         Check(p, "Ojos de Bindi en la barra", "ojos_bindi", "Los ojitos de Bindi parpadean en la barra y se ponen preocupados si algo está muy caliente o hay una alarma.");
-        p = Pagina("Apariencia");
-        Seccion(p, "Tema");
-        Combo(p, "Tema", "tema", new[] { new[] { "Oscuro", "oscuro" }, new[] { "Claro", "claro" }, new[] { "Auto (como Windows)", "auto_windows" },
-              new[] { "Auto (según el fondo)", "auto_fondo" } }, "En automático, Radar PC pasa solo a claro u oscuro cuando cambia el modo de Windows o tu fondo de pantalla.");
-        Combo(p, "Estilo del panel", "estilo_panel", new[] { new[] { "Clásico", "clasico" }, new[] { "Paneles (como OCCT)", "paneles" } },
-              "Paneles: cada métrica en un recuadro con encabezado de color y gráfico con escala.");
+        Seccion(p, "Apariencia");
         Combo(p, "Colores del panel", "paleta", new[] { new[] { "Mis colores", "personal" }, new[] { "Bindi (ámbar y verde)", "bindi" }, new[] { "Neón", "neon" },
               new[] { "Minimal", "minimal" }, new[] { "Océano", "oceano" }, new[] { "Atardecer", "atardecer" } }, "Temas listos para el tema oscuro. \"Mis colores\" usa los colores que elegiste abajo.");
         Check(p, "Aparecer suavemente", "animacion_entrada", "El panel aparece con un fundido en vez de mostrarse de golpe.");
@@ -512,14 +540,22 @@ public class Configuracion : Form {
         Combo(p, "Efecto del panel", "efecto_panel", new[] { new[] { "Acrílico (desenfoca lo que hay detrás)", "acrilico" }, new[] { "Mica (fondo de pantalla desenfocado)", "mica" }, new[] { "Solo transparencia", "ninguno" } },
               "Acrílico se actualiza cada 3 segundos y al mover el panel.");
         Slider(p, "Intensidad del desenfoque", "nivel_desenfoque", 2, 40, 1, "", "Más alto = más borroso. Afecta a Acrílico y Mica.");
+        Slider(p, "Brillo del widget", "brillo_panel", -100, 100, 100, "%", "A la izquierda, más oscuro; a la derecha, más claro; en 0, normal. Vale para todos los estilos y para los widgets separados.");
         Slider(p, "Opacidad del panel", "transparencia_vidrio", 10, 100, 100, "%", "Más bajo = más transparente.");
         Check(p, "Efecto en relieve", "relieve", "Brillo arriba, sombra abajo y borde biselado: el panel parece sobresalir de la pantalla.");
         Check(p, "Borde del panel", "borde_panel", "La línea fina clara alrededor del panel (sin relieve).");
         Seccion(p, "Colores");
         Check(p, "Colores según el fondo de pantalla", "acento_auto", "Las líneas de los gráficos toman el color de tu fondo de escritorio.");
-        Check(p, "Texto oscuro sobre fondos claros", "texto_auto", "Si detrás del panel hay un fondo blanco o muy claro, las letras pasan a oscuras para que se lean bien.");
+        Check(p, "Ajustar texto y gráficos según el fondo", "texto_auto", "Si lo que se ve detrás del panel es claro, las letras y las líneas de los gráficos se oscurecen para que se lean bien; si es oscuro, quedan claras. Depende de qué tan transparente esté el panel: con un panel bien opaco casi no cambia (el fondo no lo atraviesa). Para que reaccione más al wallpaper, bajá la opacidad o usá el efecto de vidrio.");
         p = Pagina("Notch");
+        Seccion(p, "Colores de los botones");
+        var chBW = Check(p, "Botones según el fondo de pantalla", "botones_wallpaper", "Los fondos de los botones del notch (en todas las solapas) se tiñen con el color que resalta de tu fondo de escritorio. Desactivalo para que queden grisáceos como antes.");
+        chBW.Checked = !cfg.Has("botones_wallpaper") || cfg.B("botones_wallpaper");
+        FilaColorBotones(p);
         Seccion(p, "Notch de escritorio");
+        var chAutoEsc = Check(p, "Adaptar el tamaño al monitor", "notch_auto_escala", "El notch se achica en monitores chicos o de baja resolución (por ejemplo 14\") para que no se vea enorme, y se adapta solo al conectar o desconectar un monitor. Desactivalo para que use solo la escala del sistema (DPI).");
+        chAutoEsc.Checked = !cfg.Has("notch_auto_escala") || cfg.B("notch_auto_escala");
+        Combo(p, "Tema del notch", "notch_tema", new[] { new[] { "Negro clásico", "clasico" }, new[] { "Horizonte", "horizonte" }, new[] { "Horizonte gris", "horizonte_gris" }, new[] { "Horizonte negro", "horizonte_negro" }, new[] { "Igual que el widget", "widget" } }, "Los temas Horizonte ponen un paisaje de lomas y tarjetas de vidrio en todas las solapas y avisos. \"Igual que el widget\" cambia solo cuando cambiás el estilo del widget (si no es Horizonte, queda el negro clásico).");
         Combo(p, "Estilo del notch", "notch_estilo", new[] { new[] { "Notch (pegado al borde de arriba)", "notch" }, new[] { "Isla (flotante, separada del borde)", "island" } }, "Notch: se engancha al borde superior, con las puntas curvas como una Mac. Isla: un recuadro flotante redondeado, separado del borde, estilo Dynamic Island.");
         Check(p, "Notch de escritorio", "notch_escritorio", "Fuera de los juegos, una barrita arriba con el clima, las temperaturas y la música. Al pasar el mouse se despliega con el reproductor, el volumen, capturas y el clima completo. Se esconde sola en juegos y videos en pantalla completa.");
         var mons = new List<string[]> { new[] { "Donde esté el mouse", "-2" }, new[] { "Todos los monitores", "-3" }, new[] { "Principal", "-1" } };
@@ -540,7 +576,7 @@ public class Configuracion : Form {
         Check(p, "Historial del portapapeles", "portapapeles", "Guarda los textos que copiás y los muestra en la solapa Copiados del notch. Se guardan cifrados en esta PC. Lo que copian los administradores de contraseñas no se guarda.");
         Numero(p, "Cantidad máxima de elementos", "portapapeles_max", 10, 10000);
         Numero(p, "Borrar automáticamente después de (días)", "portapapeles_dias", 0, 365, "0 = no borrar nunca. Los elementos anclados nunca se borran por antigüedad.");
-        Seccion(p, "Google y capturas");
+        Seccion(p, "Calendario y capturas");
         // Carpeta donde se guardan las capturas
         var lblCarp = new Label { AutoSize = false, Size = new Size(110, 34), TextAlign = ContentAlignment.MiddleRight, ForeColor = cGris, AutoEllipsis = true };
         string carpeta = cfg.S("carpeta_capturas");
@@ -554,10 +590,14 @@ public class Configuracion : Form {
                 if (d.ShowDialog(this) == DialogResult.OK) { carpeta = d.SelectedPath; ponerCarp(); Cambio(); }
             }
         };
-        var ics = new TextBox { Width = 212, Text = GoogleApi.Desproteger(cfg.S("google_ics")), BackColor = cPanel, ForeColor = cTxt, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f), UseSystemPasswordChar = true };
+        var ics = new TextBox { Width = 212, Text = Secretos.Desproteger(cfg.S("google_ics")), BackColor = cPanel, ForeColor = cTxt, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f), UseSystemPasswordChar = true };
         ics.TextChanged += (s, e) => Cambio();
-        campos.Add(() => new Dictionary<string, object> { { "google_ics", GoogleApi.Proteger(ics.Text.Trim()) } });   // se guarda cifrada
-        Fila(p, "Google Calendar (dirección iCal secreta)", ics, "Opcional: en Google Calendar (en la web): Configuración → tu calendario → Integrar el calendario → \"Dirección secreta en formato iCal\". Copiala y pegala acá. Así Radar PC solo lee tus eventos, sin necesidad de iniciar sesión.");
+        campos.Add(() => new Dictionary<string, object> { { "google_ics", Secretos.Proteger(ics.Text.Trim()) } });   // se guarda cifrada
+        var audd = new TextBox { Width = 212, Text = Secretos.Desproteger(cfg.S("audiotag_clave")), BackColor = cPanel, ForeColor = cTxt, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9.5f), UseSystemPasswordChar = true };
+        audd.TextChanged += (s, e) => Cambio();
+        campos.Add(() => new Dictionary<string, object> { { "audiotag_clave", Secretos.Proteger(audd.Text.Trim()) } });   // se guarda cifrada
+        Fila(p, "Clave de AudioTag (¿Qué suena?)", audd, "Opcional y gratis. Sin clave, el botón \"¿Qué suena?\" reconoce hasta 10 canciones por día. Con una cuenta gratis de audiotag.info son unas 1000 por mes: creala, generá una clave (API key) y pegala acá. Al tocar el botón, hasta 13 segundos del sonido de la PC se envían a AudioTag o AudD; no se guarda ninguna grabación.");
+        Fila(p, "Google Calendar (dirección iCal secreta)", ics, "Opcional: en Google Calendar (en la web): Configuración → tu calendario → Integrar el calendario → \"Dirección secreta en formato iCal\". Copiala y pegala acá. Radar PC solo lee tus eventos.");
         Fila(p, "Carpeta de capturas", cajaCarp, "Por defecto Imágenes\\Radar PC de esta PC (no la de OneDrive).");
         cajaCarp.BackColor = cajaCarp.Parent.BackColor; lblCarp.BackColor = cajaCarp.BackColor;
         campos.Add(() => new Dictionary<string, object> { { "carpeta_capturas", carpeta ?? "" } });
@@ -568,7 +608,7 @@ public class Configuracion : Form {
         Seccion(p, "Casa");
         Check(p, "Solapa Casa en el notch", "notch_casa", "Muestra la solapa Casa para controlar tus luces WiZ. Las luces se encuentran solas en tu wifi, no hace falta configurar nada.");
 
-        p = Pagina("Métricas");
+        p = paginas["Widget de escritorio"];   // las métricas del panel van dentro del apartado del widget
         var todasBase = new[] { "cpu_uso", "cpu_temp", "gpu_uso", "gpu_temp", "vram_uso", "ram_uso", "ram_gb", "red_bajada", "red_subida", "total_bajado", "total_subido", "ping", "bateria", "discos", "procesos", "volumen", "calendario" };
         Seccion(p, "Qué mostrar en el panel");
         var todas = new[] { new[] { "cpu_uso", "Uso de CPU" }, new[] { "cpu_temp", "Temperatura de CPU" }, new[] { "gpu_uso", "Uso de GPU" }, new[] { "gpu_temp", "Temperatura de GPU" },
@@ -678,6 +718,7 @@ public class Configuracion : Form {
         Check(p, "Mostrar lo que está sonando", "musica");
         Check(p, "Ignorar navegadores (YouTube, TikTok…)", "musica_ignorar_navegadores");
         Check(p, "Buscar la carátula en internet si falta", "musica_portada_internet");
+        Check(p, "Mantener la música en pausa mientras el reproductor esté abierto", "musica_mantener_pausa", "Si pausás una canción, se sigue mostrando en el notch sin importar cuánto tiempo pase; solo desaparece cuando cerrás el reproductor. Si lo desactivás, se oculta al minuto de estar en pausa.");
         Seccion(p, "Letras");
         Check(p, "Mostrar letras sincronizadas", "musica_letra", "Las letras se buscan en LRCLIB.");
         Check(p, "Mostrar la letra en el notch del monitor que no estás usando", "musica_letra_notch", "La barra chica se expande y muestra la letra de la canción en el notch del otro monitor (solo con un reproductor, no desde el navegador). Requiere tener el notch en todos los monitores.");

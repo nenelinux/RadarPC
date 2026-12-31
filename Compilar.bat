@@ -2,13 +2,10 @@
 cd /d "%~dp0"
 rem Compila Radar PC y su instalador con el compilador que ya trae Windows (sin instalar nada)
 set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
-rem La clave de Google esta en privado\ (no se sube a GitHub). Si no esta, se compila sin conexion con Google.
-set CLAVE=sin_clave\ClaveGoogle.cs
-rem (Conexion con Google retirada: se compila siempre sin el secreto embebido)
 if not exist build mkdir build
 
 echo [1/3] Compilando RadarPC.exe...
-"%CSC%" /nologo /target:winexe /optimize+ /win32icon:radar.ico /win32manifest:RadarPC.manifest /resource:bindi.jpg,bindi.jpg /out:build\RadarPC.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Web.Extensions.dll /r:System.Management.dll /r:System.Security.dll src\*.cs %CLAVE%
+"%CSC%" /nologo /target:winexe /optimize+ /win32icon:radar.ico /win32manifest:RadarPC.manifest /resource:bindi.jpg,bindi.jpg /out:build\RadarPC.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Data.dll /r:System.Web.Extensions.dll /r:System.Management.dll /r:System.Security.dll src\*.cs
 if errorlevel 1 goto error
 copy /y RadarPC.exe.config build\ >nul
 

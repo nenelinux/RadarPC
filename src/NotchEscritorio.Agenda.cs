@@ -135,13 +135,14 @@ public partial class NotchEscritorio {
     }
     void DibujarClimaIzq(Graphics g, InfoClima ic, float x, float y, float w, float h) {
         var rc = new RectangleF(x, y, w, h);
-        using (var p = Redondo(rc, 20)) using (var lg = new LinearGradientBrush(rc, Color.FromArgb(40, 120, 210), Color.FromArgb(18, 70, 150), 90f)) g.FillPath(lg, p);
-        DibujarPrecip(g, rc, ic.Kind);
+        if (TemaH > 0) TarjetaPaisaje(g, rc, ic.Kind);
+        else using (var p = Redondo(rc, 20)) using (var lg = new LinearGradientBrush(rc, Color.FromArgb(40, 120, 210), Color.FromArgb(18, 70, 150), 90f)) g.FillPath(lg, p);
+        if (TemaH == 0 || (ic.Kind >= 3 && ic.Kind <= 5)) DibujarPrecip(g, rc, ic.Kind);   // con paisaje, solo lluvia o nieve: el sol y la luna ya están
         Icono(g, "\uE81D", rc.X + 20, rc.Y + 24, 12, Color.White);
         using (var f = F(15, true)) TextoC(g, ic.Ciudad, f, Color.White, new RectangleF(rc.X + 34, rc.Y + 13, w - 70, 22), false);
         var rr = new RectangleF(rc.Right - 38, rc.Y + 11, 26, 26); Icono(g, "\uE72C", rr.X + 13, rr.Y + 13, 12, Color.White); Zona(rr, "clima_act");
-        iconos.DrawWeatherIcon(g, ic.Kind, rc.X + 54, rc.Y + 96, 46);
-        using (var f = new Font(FuenteTexto() == "Segoe UI" ? "Segoe UI Light" : "Segoe UI Variable Display Light", 60, GraphicsUnit.Pixel)) Texto(g, Math.Round(ic.Temp * apRev) + "°", f, Color.White, rc.X + 104, rc.Y + 62);
+        if (TemaH == 0) iconos.DrawWeatherIcon(g, ic.Kind, rc.X + 54, rc.Y + 96, 46);
+        using (var f = new Font(FuenteTexto() == "Segoe UI" ? "Segoe UI Light" : "Segoe UI Variable Display Light", 60, GraphicsUnit.Pixel)) Texto(g, Math.Round(ic.Temp * apRev) + "°", f, Color.White, TemaH > 0 ? rc.X + 12 : rc.X + 104, TemaH > 0 ? rc.Y + 44 : rc.Y + 62);
         using (var f = F(16, true)) TextoC(g, Idioma.T(ic.Desc), f, Color.White, new RectangleF(rc.X + 20, rc.Y + 150, w - 36, 24), false);
         float yy = rc.Y + 186;
         if (!double.IsNaN(ic.SensTermica)) { using (var f = F(13)) Texto(g, Idioma.T("Sensación") + " " + Math.Round(ic.SensTermica) + "°", f, Color.FromArgb(220, 255, 255, 255), rc.X + 20, yy); yy += 24; }
@@ -155,12 +156,12 @@ public partial class NotchEscritorio {
     void TarjViento(Graphics g, InfoClima ic, RectangleF r) {
         TarjEncab(g, r, "Viento");
         float cxv = r.X + 44, cyv = r.Y + r.Height - 46, rad = 26;
-        using (var pn = new Pen(Color.FromArgb(70, 255, 255, 255), 1.4f)) g.DrawEllipse(pn, cxv - rad, cyv - rad, rad * 2, rad * 2);
+        using (var pn = new Pen(Tinta(Color.FromArgb(70, 255, 255, 255)), 1.4f)) g.DrawEllipse(pn, cxv - rad, cyv - rad, rad * 2, rad * 2);
         using (var f = F(9)) { TextoC(g, "N", f, cGris, new RectangleF(cxv - 8, cyv - rad - 2, 16, 12)); TextoC(g, "S", f, cGris, new RectangleF(cxv - 8, cyv + rad - 10, 16, 12)); }
         if (ic.Viento >= 0) {
             double ang = (ic.VientoDir + 180) * Math.PI / 180.0 * apRev;   // barre desde el norte al abrir
             float ax = cxv + (float)Math.Sin(ang) * (rad - 6), ay = cyv - (float)Math.Cos(ang) * (rad - 6);
-            using (var pn = new Pen(Color.White, 2f) { EndCap = System.Drawing.Drawing2D.LineCap.ArrowAnchor }) g.DrawLine(pn, cxv, cyv, ax, ay);
+            using (var pn = new Pen(Tinta(Color.White), 2f) { EndCap = System.Drawing.Drawing2D.LineCap.ArrowAnchor }) g.DrawLine(pn, cxv, cyv, ax, ay);
             using (var f = F(20, true)) Texto(g, Math.Round(ic.Viento * apRev).ToString(), f, Color.White, r.X + 82, r.Y + r.Height - 58);
             using (var f = F(11)) { Texto(g, "km/h", f, cGris, r.X + 82, r.Y + r.Height - 32); TextoC(g, Idioma.T(PuntoCardinal(ic.VientoDir)), f, cGris, new RectangleF(r.X + 82, r.Y + r.Height - 20, r.Right - (r.X + 82) - 10, 16), false); }
         }
@@ -216,7 +217,7 @@ public partial class NotchEscritorio {
             var rb = new RectangleF(r.X + 16, r.Y + r.Height - 30, r.Width - 32, 6);
             using (var p = Redondo(rb, 3)) using (var lb = new LinearGradientBrush(rb, Color.FromArgb(90, 210, 120), Color.FromArgb(230, 90, 90), 0f)) g.FillPath(lb, p);
             float k = (float)Math.Max(0, Math.Min(1, ic.UV / 11.0)) * apRev;
-            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, rb.X + rb.Width * k - 5, rb.Y - 2, 10, 10);
+            using (var b = new SolidBrush(TemaH == 1 ? Color.FromArgb(40, 52, 78) : Color.White)) g.FillEllipse(b, rb.X + rb.Width * k - 5, rb.Y - 2, 10, 10);
         }
     }
     float apRev = 1f;   // progreso 0→1 del revelado de las tarjetas del clima
@@ -230,6 +231,7 @@ public partial class NotchEscritorio {
         using (var f = F(10.5f, true)) {
             float tw = g.MeasureString(et, f).Width;
             var rb = new RectangleF(rh.X + (rh.Width - tw - 20) / 2, rh.Y - 2, tw + 20, 18);
+            Superficie(rb, true);
             using (var b = new SolidBrush(Color.FromArgb(150, 20, 20, 24))) using (var pth = Redondo(rb, 9)) g.FillPath(b, pth);
             Icono(g, "\uE787", rb.X + 10, rb.Y + 9, 7, Color.FromArgb(150, 255, 255, 255));
             Texto(g, et, f, Color.FromArgb(220, 255, 255, 255), rb.X + 17, rb.Y + 2);
@@ -266,7 +268,7 @@ public partial class NotchEscritorio {
             // barrita min→max
             if (ic.Max != null && ic.Min != null) {
                 float bw = Math.Min(cw - 26, 62f), bx = cx - bw / 2, by = rh.Y + oy + 78;
-                using (var b = new SolidBrush(Color.FromArgb(45, 255, 255, 255))) g.FillRectangle(b, bx, by, bw, 4);
+                using (var b = new SolidBrush(Hueco(Color.FromArgb(45, 255, 255, 255)))) g.FillRectangle(b, bx, by, bw, 4);
                 float a = (float)((ic.Min[i] - gmin) / rng), b2 = (float)((ic.Max[i] - gmin) / rng);
                 using (var lb = new LinearGradientBrush(new RectangleF(bx, by, bw, 4), Color.FromArgb(90, 190, 255), Color.FromArgb(255, 170, 70), 0f))
                     g.FillRectangle(lb, bx + bw * a, by, Math.Max(3f, bw * (b2 - a)), 4);
@@ -282,6 +284,7 @@ public partial class NotchEscritorio {
         var rc = new RectangleF(x, y, w, h);
         var ic = Clima.Actual;
         if (ic == null) { Caja(g, rc, cCaja, 20); using (var f = F(13)) TextoC(g, Idioma.T("Activá el clima en Configuración → Clima para verlo acá."), f, cGris, rc, true, true); return; }
+        Superficie(rc, true);
         using (var p = Redondo(rc, 20)) using (var lg = new LinearGradientBrush(rc, Color.FromArgb(40, 140, 230), Color.FromArgb(20, 95, 190), 90f)) g.FillPath(lg, p);
         Icono(g, "\uE81D", rc.X + 20, rc.Y + 22, 12, Color.White);
         using (var f = F(14, true)) TextoC(g, ic.Ciudad, f, Color.White, new RectangleF(rc.X + 32, rc.Y + 11, w - 66, 22), false);
@@ -310,7 +313,7 @@ public partial class NotchEscritorio {
     }
     // ---- Calendario: mes con feriados, recordatorios y eventos de Google; a la derecha, lo del día elegido
     void DibujarCalendario(Graphics g, float x, float y, float w, float h) {
-        GoogleCal.Revisar(GoogleApi.Desproteger(cfg.S("google_ics")));
+        GoogleCal.Revisar(Secretos.Desproteger(cfg.S("google_ics")));
         var cult = Idioma.Ingles ? System.Globalization.CultureInfo.GetCultureInfo("en-US") : System.Globalization.CultureInfo.GetCultureInfo("es-AR");
         float wm = Math.Min(420, w * 0.62f); var rm = new RectangleF(x, y, wm, h); Caja(g, rm, cCaja, 18);
         string mes = mesVista.ToString("MMMM yyyy", cult); mes = mes.Substring(0, 1).ToUpper() + mes.Substring(1);
@@ -329,6 +332,7 @@ public partial class NotchEscritorio {
             var rc = new RectangleF(gx + (i % 7) * cw, gy + (i / 7) * ch, cw, ch);
             bool esMes = dia.Month == mesVista.Month, hoy = dia == DateTime.Today, sel = dia == diaSel;
             var circ = new RectangleF(rc.X + cw / 2 - 17, rc.Y + ch / 2 - 17, 34, 34);
+            if (hoy) Superficie(circ, true);
             if (hoy) using (var b = new LinearGradientBrush(circ, Color.FromArgb(47, 168, 232), Color.FromArgb(124, 108, 255), 45f)) g.FillEllipse(b, circ);
             else if (sel) using (var pn = new Pen(Color.FromArgb(140, 160, 200, 255), 1.5f)) g.DrawEllipse(pn, circ);
             bool feriado = feriadosMes.ContainsKey(dia);

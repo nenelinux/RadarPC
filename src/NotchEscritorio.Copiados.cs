@@ -44,11 +44,12 @@ public partial class NotchEscritorio {
             // terminó de expandirse: colocamos y mostramos el campo de edición real
             copEditRect = new RectangleF(rcard.X + 6, rcard.Y + 6, rcard.Width - 12, rcard.Height - 12);
             UbicarEditorCopiado();
+            if (copEditForm != null) copEditForm.Colores(Solido(cCaja, copEditRect.Y + copEditRect.Height / 2), LetraCampo);
             if (copEditForm != null && !copEditForm.Visible) copEditForm.Mostrar(copEditTexto);
         } else {
             // durante la animación mostramos un adelanto del texto (el campo real aparece al final)
             if (copEditForm != null && copEditForm.Visible) copEditForm.Ocultar();
-            var cl = g.Clip; using (var pth = Redondo(new RectangleF(rcard.X * esc, rcard.Y * esc, rcard.Width * esc, rcard.Height * esc), 14 * esc)) g.SetClip(pth);
+            var cl = g.Clip; using (var pth = Redondo(new RectangleF(rcard.X, rcard.Y, rcard.Width, rcard.Height), 14)) g.SetClip(pth);
             using (var f = F(11.5f)) TextoC(g, copEditTexto, f, Color.FromArgb((int)(200 * e), 232, 234, 238), new RectangleF(rcard.X + 12, rcard.Y + 10, rcard.Width - 24, rcard.Height - 20), false, true);
             g.Clip = cl;
         }
@@ -57,14 +58,14 @@ public partial class NotchEscritorio {
         int ab = (int)(255 * Math.Max(0, (e - 0.5f) * 2));
         using (var f = F(12.5f, true)) {
             var rc = new RectangleF(x, by, 120, 36); Caja(g, rc, Color.FromArgb((int)(cCaja.A * e), cCaja), 14); Icono(g, "\uE711", rc.X + 20, rc.Y + 18, 12, Color.FromArgb(ab, cGris)); Texto(g, Idioma.T("Cancelar"), f, Color.FromArgb(ab, 255, 255, 255), rc.X + 34, rc.Y + 9); Zona(rc, "coped_cancelar");
-            var rg2 = new RectangleF(x + w - 180, by, 174, 36); using (var pth = Redondo(rg2, 14)) using (var b = new SolidBrush(Color.FromArgb((int)(255 * e), ColTab["copiados"]))) g.FillPath(b, pth); Icono(g, "\uE8C8", rg2.X + 22, rg2.Y + 18, 12, Color.FromArgb(ab, 255, 255, 255)); Texto(g, Idioma.T("Guardar y copiar"), f, Color.FromArgb(ab, 255, 255, 255), rg2.X + 36, rg2.Y + 9); Zona(rg2, "coped_copiar");
+            var rg2 = new RectangleF(x + w - 180, by, 174, 36); using (var pth = Redondo(rg2, 14)) using (var b = new SolidBrush(Color.FromArgb((int)(255 * e), ColTab["copiados"]))) { g.FillPath(b, pth); Superficie(rg2, true); } Icono(g, "\uE8C8", rg2.X + 22, rg2.Y + 18, 12, Color.FromArgb(ab, 255, 255, 255)); Texto(g, Idioma.T("Guardar y copiar"), f, Color.FromArgb(ab, 255, 255, 255), rg2.X + 36, rg2.Y + 9); Zona(rg2, "coped_copiar");
             var rg = new RectangleF(x + w - 180 - 130, by, 124, 36); Caja(g, rg, Color.FromArgb((int)(cCaja.A * e), cCaja), 14); Icono(g, "\uE74E", rg.X + 20, rg.Y + 18, 12, Color.FromArgb(ab, 255, 255, 255)); Texto(g, Idioma.T("Guardar"), f, Color.FromArgb(ab, 255, 255, 255), rg.X + 34, rg.Y + 9); Zona(rg, "coped_guardar");
         }
     }
     void DibujarCopiados(Graphics g, float x, float y, float w, float h) {
         if (copEditId != null) { DibujarCopiadosEdicion(g, x, y, w, h); return; }
         if (copEditForm != null && copEditForm.Visible) copEditForm.Ocultar();
-        Color cItem = Color.FromArgb(255, 46, 47, 53);   // fondo de los ítems, un poco más claro (como la solapa Sistema)
+        Color cItem = Tinte(Color.FromArgb(255, 46, 47, 53), 0.24f);   // fondo de los ítems (se tinta con el wallpaper si está activo)
         var todas = Portapapeles.Lista();
         var l = Filtrar(todas, it => it.Texto);
         using (var f = F(13)) TextoC(g, todas.Count == 0 ? Idioma.T("Todavía no copiaste nada") : l.Count + " " + Idioma.T("copiados") + "  ·  " + Idioma.T("se guardan hasta") + " " + Portapapeles.Maximo, f, cGris, new RectangleF(x + 2, y, w - 360, 30), false);
@@ -72,11 +73,11 @@ public partial class NotchEscritorio {
             float bw = g.MeasureString(Idioma.T("Borrar todo"), f).Width + 40;
             var rb = new RectangleF(x + w - bw, y, bw, 30); Caja(g, rb, cItem, 15);
             Icono(g, "\uE74D", rb.X + 17, rb.Y + 15, 12, cGris); Texto(g, Idioma.T("Borrar todo"), f, Color.White, rb.X + 30, rb.Y + 7); Zona(rb, "cop_borrar");
-            var rz = new RectangleF(rb.X - 8 - 34, y, 34, 30); Caja(g, rz, buscando ? ColTab["copiados"] : cItem, 15); Icono(g, "\uE721", rz.X + 17, rz.Y + 15, 13, Color.White); Zona(rz, "buscar_toggle");
         }
         if (DateTime.UtcNow < destelloHasta) using (var f = F(12)) TextoC(g, "✓ " + Idioma.T(destello), f, ColorTranslator.FromHtml("#4CD07D"), new RectangleF(x + w - 500, y, 160, 30), false);
         float yc = y + 40, hc = h - 40;
-        if (buscando) { DibujarBarraBusqueda(g, x, y + 40, w); yc = y + 86; hc = h - 86; }
+        // La barra de búsqueda está siempre: si apareciera después de abrir, correría todos los ítems de lugar
+        if (todas.Count > 0) { if (!buscando) Zona(new RectangleF(x, y + 40, w, 38), "buscar_abrir"); DibujarBarraBusqueda(g, x, y + 40, w); yc = y + 86; hc = h - 86; }
         if (l.Count == 0) {
             var re = new RectangleF(x, yc, w, hc); Caja(g, re, cCaja, 18);
             bool buscVacio = buscando && busqueda.Trim() != "";
@@ -85,14 +86,21 @@ public partial class NotchEscritorio {
             return;
         }
         // Dos columnas de renglones; la ruedita del mouse pasa de página
-        float rh = 78, gap = 7; int filas = Math.Max(1, (int)((hc - 30) / (rh + gap))), porPag = filas * 2;
-        int pags = (l.Count + porPag - 1) / porPag; copPag = Math.Max(0, Math.Min(copPag, pags - 1));
+        float gap = 7; int filas = Math.Max(1, (int)((hc + gap) / (78 + gap)));
+        bool conPag = l.Count > filas * 2; float util = conPag ? hc - 28 : hc; if (conPag) filas = Math.Max(1, (int)((util + gap) / (78 + gap)));   // el renglón de páginas solo ocupa lugar si hace falta
+        float rh = Math.Min(104, (util - gap * (filas - 1)) / filas);   // las filas se estiran hasta abajo: no queda un hueco
+        int porPag = filas * 2, pags = (l.Count + porPag - 1) / porPag; copPag = Math.Max(0, Math.Min(copPag, pags - 1));
+        copFilas = filas; copPorPag = porPag;   // para la navegación con teclado
+        if (copSel >= l.Count) copSel = l.Count - 1;
         float cw = (w - 10) / 2;
         var vis = l.Skip(copPag * porPag).Take(porPag).ToList();
         for (int i = 0; i < vis.Count; i++) {
             var it = vis[i]; var r = new RectangleF(x + (i / filas) * (cw + 10), yc + (i % filas) * (rh + gap), cw, rh);
-            Caja(g, r, cItem, 3);
-            var clItem = g.Clip; using (var formaIt = Redondo(new RectangleF(r.X * esc, r.Y * esc, r.Width * esc, r.Height * esc), 3 * esc)) g.SetClip(formaIt);   // nada se sale de la tarjeta
+            bool sel = (copPag * porPag + i) == copSel;   // seleccionado con las flechas (Alt+S tipo Ditto)
+            float radItem = Math.Max(3, Math.Min(22, Math.Min(r.Width, r.Height) / 2));   // mismo radio que usa Caja para las tarjetas
+            Caja(g, r, sel ? (TemaH > 0 ? Color.FromArgb(90, ColTab["copiados"]) : Mezcla(cItem, ColTab["copiados"], 0.32f)) : cItem, 3);
+            if (sel) using (var pen = new Pen(ColTab["copiados"], 2f)) using (var fp = Redondo(new RectangleF(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), radItem)) g.DrawPath(pen, fp);
+            var clItem = g.Clip; using (var formaIt = Redondo(new RectangleF(r.X, r.Y, r.Width, r.Height), radItem)) g.SetClip(formaIt);   // nada se sale de la tarjeta
             float tx0 = r.X + 14;
             if (it.EsImagen) {
                 var mini = Portapapeles.MiniaturaDe(it);
@@ -134,7 +142,7 @@ public partial class NotchEscritorio {
             Zona(new RectangleF(r.X, r.Y, r.Width - (esCarp ? 66 : 96), rh), "cop:" + it.Id);
         }
         if (pags > 1) {
-            float py = y + h - 24;
+            float py = y + h - 21;
             using (var f = F(11.5f)) TextoC(g, (copPag + 1) + " / " + pags, f, cGris, new RectangleF(x + w / 2 - 40, py, 80, 22));
             var ra = new RectangleF(x + w / 2 - 74, py, 26, 22); Icono(g, "\uE76B", ra.X + 13, ra.Y + 11, 10, cGris); Zona(ra, "cop_ant");
             var rn = new RectangleF(x + w / 2 + 48, py, 26, 22); Icono(g, "\uE76C", rn.X + 13, rn.Y + 11, 10, cGris); Zona(rn, "cop_sig");

@@ -215,7 +215,7 @@ public static class Casa {
     static string token = ""; static DateTime tokenVence = DateTime.MinValue;
     static string Hex(byte[] b) { var sb = new StringBuilder(); foreach (var x in b) sb.Append(x.ToString("x2")); return sb.ToString(); }
     static Dictionary<string, object> Tuya(string metodo, string ruta, string cuerpo, bool conToken = true) {
-        string id = Cfg.S("tuya_id"), sec = GoogleApi.Desproteger(Cfg.S("tuya_secreto"));
+        string id = Cfg.S("tuya_id"), sec = Secretos.Desproteger(Cfg.S("tuya_secreto"));
         if (conToken && (token == "" || DateTime.UtcNow > tokenVence)) {
             var r = Tuya("GET", "/v1.0/token?grant_type=1", "", false);
             var res = (Dictionary<string, object>)r["result"];

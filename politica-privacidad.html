@@ -4,22 +4,15 @@
 <style>body{font-family:Segoe UI,system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#1b1b1f}h1{font-size:28px}h2{font-size:19px;margin-top:28px}small{color:#666}</style></head>
 <body>
 <h1>Radar PC – Política de privacidad</h1>
-<small>Última actualización: 21 de diciembre de 2026</small>
+<small>Última actualización: 31 de diciembre de 2026</small>
 
-<p>Radar PC es una aplicación gratuita para Windows que muestra el estado de la computadora (temperaturas, uso, clima) y ofrece un notch con calendario, notas, recordatorios y tareas. Esta política explica qué datos usa y qué hace con ellos.</p>
+<p>Radar PC es una aplicación gratuita para Windows que muestra el estado de la computadora (temperaturas, uso, clima) y ofrece un notch con calendario, notas y recordatorios. Esta política explica qué datos usa y qué hace con ellos.</p>
 
-<h2>Datos de Google</h2>
-<p>Si el usuario conecta su cuenta de Google de forma voluntaria, Radar PC pide acceso a:</p>
-<ul>
-<li><b>Google Calendar</b>: para mostrar los eventos en el calendario del notch y crear los eventos que el usuario agregue desde la app.</li>
-<li><b>Google Tasks</b>: para mostrar las tareas, crear tareas nuevas y marcarlas como completadas.</li>
-<li><b>Correo electrónico de la cuenta</b>: solo para mostrar con qué cuenta está conectado.</li>
-</ul>
-<p>Estos datos se leen directamente desde Google hacia la computadora del usuario. <b>No se envían a ningún servidor del desarrollador ni de terceros</b>, no se venden, no se usan para publicidad y no se usan para entrenar modelos de inteligencia artificial.</p>
-<p>El uso que hace Radar PC de la información recibida de las API de Google cumple con la <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de datos del usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado.</p>
+<h2>Google Calendar (opcional)</h2>
+<p>Radar PC no pide iniciar sesión con Google. Si el usuario pega la dirección secreta iCal de su calendario, la app lee los eventos directamente desde Google para mostrarlos en el notch. Solo lectura: <b>no se envían a ningún servidor del desarrollador ni de terceros</b>.</p>
 
 <h2>Dónde se guardan los datos</h2>
-<p>Toda la información (configuración, notas, recordatorios y el permiso de acceso a Google) se guarda únicamente en la computadora del usuario, en <code>%LOCALAPPDATA%\RadarPC</code>. El permiso de Google se guarda cifrado con la protección de datos de Windows (DPAPI), de modo que solo puede leerlo el mismo usuario de Windows.</p>
+<p>Toda la información (configuración, notas y recordatorios) se guarda únicamente en la computadora del usuario, en <code>%LOCALAPPDATA%\RadarPC</code>. La dirección secreta del calendario se guarda cifrada con la protección de datos de Windows (DPAPI), de modo que solo puede leerla el mismo usuario de Windows.</p>
 
 <h2>Otros servicios</h2>
 <ul>
@@ -27,12 +20,13 @@
 <li><b>Casa</b>: las luces WiZ se controlan dentro de la red local. Si el usuario configura Smart Life, los comandos y el estado de sus dispositivos pasan por la nube de Tuya con las claves de su propio proyecto.</li>
 <li><b>Historial del portapapeles</b>: los textos copiados se guardan cifrados (DPAPI) solo en esta PC y nunca se envían a ningún lado. Se puede apagar y borrar desde Configuración.</li>
 <li><b>Traducción</b>: solo cuando el usuario toca "Traducir", el texto se envía al servicio MyMemory (mymemory.translated.net) para traducirlo.</li>
+<li><b>¿Qué suena?</b>: solo cuando el usuario toca ese botón, hasta 13 segundos del sonido que sale de la PC se envían a los servicios AudioTag (audiotag.info) o AudD (audd.io) para reconocer la canción. Radar PC no guarda esa grabación. La clave de AudioTag, si se carga una, se guarda cifrada en esta PC.</li>
 <li><b>Notificaciones de Windows</b>: se leen en la propia computadora para mostrarlas en el notch; no se guardan ni se envían a ningún lado.</li>
 <li><b>Capturas y texto (OCR)</b>: se procesan en la propia computadora; las imágenes se guardan en la carpeta que elija el usuario.</li>
 </ul>
 
 <h2>Cómo borrar los datos</h2>
-<p>Desde <i>Configuración → Cuenta de Google → Desconectar</i> se borra el permiso guardado. También se puede quitar el acceso en <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Al desinstalar Radar PC y borrar la carpeta <code>%LOCALAPPDATA%\RadarPC</code> no queda ningún dato.</p>
+<p>La dirección del calendario se borra vaciando ese campo en Configuración. Al desinstalar Radar PC y borrar la carpeta <code>%LOCALAPPDATA%\RadarPC</code> no queda ningún dato.</p>
 
 <h2>Contacto</h2>
 <p>Consultas sobre privacidad: <a href="mailto:nenericardo@gmail.com">nenericardo@gmail.com</a></p>

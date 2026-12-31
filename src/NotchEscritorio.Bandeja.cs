@@ -50,6 +50,7 @@ public partial class NotchEscritorio {
                 if (ext != "") using (var fe = F(9.5f, true)) {
                     float ew = g.MeasureString(ext, fe).Width + 14;
                     var re = new RectangleF(rimg.X + (rimg.Width - ew) / 2, rimg.Bottom - 20, ew, 16);
+                    Superficie(re, true);
                     using (var b = new SolidBrush(Color.FromArgb(150, 20, 20, 24))) using (var pa = Redondo(re, 8)) g.FillPath(b, pa);
                     TextoC(g, ext, fe, Color.FromArgb(220, 230, 230, 236), re, false);
                 }

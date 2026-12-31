@@ -94,8 +94,7 @@ public static class GoogleCal {
         }
         return l.OrderBy(x => x.Inicio).ToList();
     }
-    // Con la cuenta de Google conectada se usan sus eventos; si no, los de la dirección secreta
-    public static IEnumerable<Evento> Del(DateTime dia) { return (GoogleApi.Conectado ? GoogleApi.Eventos : Eventos).Where(e => e.Inicio.Date == dia.Date); }
+    public static IEnumerable<Evento> Del(DateTime dia) { return Eventos.Where(e => e.Inicio.Date == dia.Date); }
 }
 
 // ============================================================ Ventanita para crear un recordatorio
@@ -226,44 +225,5 @@ public class NotaVentana : Form {
             Controls.Add(borrar);
         }
         Shown += (s, e) => { tb.Focus(); tb.SelectionStart = tb.Text.Length; };
-    }
-}
-
-
-// ============================================================ Crear un evento en Google Calendar o una tarea en Google Tasks
-public class NuevoGoogle : Form {
-    public NuevoGoogle(bool esTarea, DateTime dia) {
-        Color cF = Color.FromArgb(12, 12, 14), cP = Color.FromArgb(28, 28, 32), cG = Color.FromArgb(160, 164, 172);
-        string tit = Idioma.T(esTarea ? "Nueva tarea de Google" : "Nuevo evento en Google Calendar");
-        Text = tit; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        StartPosition = FormStartPosition.CenterScreen; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; MinimizeBox = false; TopMost = true;
-        ClientSize = new Size(460, esTarea ? 250 : 300); BackColor = cF; ForeColor = Color.White; Font = new Font("Segoe UI", 10f); AutoScaleMode = AutoScaleMode.Dpi;
-        HandleCreated += (s, e) => Dwm.Estilo(Handle, true, "mica", false);
-        Controls.Add(new Label { Text = tit, Font = new Font("Segoe UI Semibold", 14f), AutoSize = true, Location = new Point(18, 12) });
-        Controls.Add(new Label { Text = Idioma.T(esTarea ? "Tarea" : "Título"), ForeColor = cG, AutoSize = true, Location = new Point(20, 54) });
-        var tb = new TextBox { Location = new Point(20, 76), Width = 420, BackColor = cP, ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
-        Controls.Add(tb);
-        var chk = new CheckBox { Text = Idioma.T(esTarea ? "Con fecha" : "Todo el día"), AutoSize = true, Location = new Point(20, 118), ForeColor = Color.White, Checked = esTarea && dia.Date != DateTime.Today ? true : false };
-        var fd = new DateTimePicker { Format = DateTimePickerFormat.Short, Location = new Point(130, 114), Width = 140, Value = dia.Date };
-        DateTime h0 = DateTime.Now.AddHours(1); h0 = new DateTime(h0.Year, h0.Month, h0.Day, h0.Hour, 0, 0);
-        var fh = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "HH:mm", ShowUpDown = true, Location = new Point(280, 114), Width = 80, Value = h0 };
-        var dur = new ComboBonito { Location = new Point(20, 156), Width = 200, Fondo = cP, Borde = Color.FromArgb(60, 62, 70), Texto = Color.White };
-        foreach (var x in new[] { "30 min", "1 hora", "1 h 30 min", "2 horas", "3 horas" }) dur.Items.Add(Idioma.T(x)); dur.SelectedIndex = 1;
-        int[] mins = { 30, 60, 90, 120, 180 };
-        Controls.Add(chk); Controls.Add(fd);
-        if (!esTarea) { Controls.Add(fh); Controls.Add(dur); chk.CheckedChanged += (s, e) => { fh.Enabled = dur.Enabled = !chk.Checked; }; }
-        else { fd.Enabled = chk.Checked; chk.CheckedChanged += (s, e) => fd.Enabled = chk.Checked; }
-        var estado = new Label { ForeColor = cG, AutoSize = true, Location = new Point(20, esTarea ? 162 : 204) }; Controls.Add(estado);
-        var ok = new BotonBonito { Text = Idioma.T("Crear"), Size = new Size(130, 40), Location = new Point(310, esTarea ? 196 : 246), Color1 = ColorTranslator.FromHtml("#2FA8E8"), Color2 = ColorTranslator.FromHtml("#7C6CFF") };
-        Action crear = () => {
-            string t = tb.Text.Trim(); if (t == "") { tb.Focus(); return; }
-            ok.Enabled = false; estado.Text = Idioma.T("Guardando en Google…");
-            Action<string> fin = err => BeginInvoke((Action)(() => { if (err == null) Close(); else { ok.Enabled = true; estado.ForeColor = Color.FromArgb(255, 120, 120); estado.Text = err.Length > 70 ? err.Substring(0, 70) + "…" : err; } }));
-            if (esTarea) GoogleApi.CrearTarea(t, chk.Checked ? (DateTime?)fd.Value.Date : null, fin);
-            else GoogleApi.CrearEvento(t, chk.Checked ? fd.Value.Date : fd.Value.Date.AddHours(fh.Value.Hour).AddMinutes(fh.Value.Minute), mins[Math.Max(0, dur.SelectedIndex)], chk.Checked, fin);
-        };
-        ok.Click += (s, e) => crear(); Controls.Add(ok);
-        tb.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { crear(); e.SuppressKeyPress = true; } };
-        Shown += (s, e) => tb.Focus();
     }
 }

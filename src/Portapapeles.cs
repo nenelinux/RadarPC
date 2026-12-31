@@ -159,6 +159,11 @@ public static class Portapapeles {
         if (it == null || !it.EsArchivo || string.IsNullOrEmpty(it.Archivo) || it.Archivo.IndexOf('\n') >= 0) return false;
         return EsExtImagen(it.Archivo);
     }
+    // Ruta del .png guardado de una imagen copiada al portapapeles (su "carpeta de destino"), o null
+    public static string RutaImagenCopiada(ItemCopiado it) {
+        if (it == null || !it.EsImagen) return null;
+        try { var f = Path.Combine(CarpetaImg, it.Id + ".png"); return File.Exists(f) ? f : null; } catch { return null; }
+    }
     // Rutas de archivo que se pueden mandar a la Bandeja (solo archivos, no carpetas)
     public static string[] RutasParaBandeja(ItemCopiado it) {
         if (it == null) return new string[0];

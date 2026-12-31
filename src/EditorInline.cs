@@ -27,6 +27,7 @@ public class EditorInline : Form {
         Padding = new Padding(10, 8, 10, 8);
     }
 
+    public void Colores(Color fondo, Color letra) { if (BackColor == fondo && tb.ForeColor == letra) return; BackColor = fondo; tb.BackColor = fondo; tb.ForeColor = letra; }
     public void Mostrar(string texto) { tb.Text = texto ?? ""; if (!Visible) Show(); BringToFront(); try { Activate(); tb.Focus(); tb.SelectionStart = tb.TextLength; tb.ScrollToCaret(); } catch { } }
     public void Ocultar() { if (Visible) Hide(); }
 }

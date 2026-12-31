@@ -114,8 +114,10 @@ public static class Media {
         var info = Call(ses, "GetPlaybackInfo");
         string estado = S(info, "PlaybackStatus"); bool sonando = estado == "Playing";
         if (sonando) pausaDesde = DateTime.MinValue; else if (pausaDesde == DateTime.MinValue) pausaDesde = DateTime.UtcNow;
+        // Mientras el reproductor esté abierto en pausa, mantener la música en el notch sin límite de tiempo (opción, por defecto activada).
+        bool mantenerPausa = !Cfg.Has("musica_mantener_pausa") || Cfg.B("musica_mantener_pausa");
         double ocultar = Cfg.Has("musica_ocultar_pausa_s") ? Cfg.D("musica_ocultar_pausa_s") : 60;
-        if (!sonando && (estado != "Paused" || (DateTime.UtcNow - pausaDesde).TotalSeconds > ocultar)) { Actual = null; return; }
+        if (!sonando && (estado != "Paused" || (!mantenerPausa && (DateTime.UtcNow - pausaDesde).TotalSeconds > ocultar))) { Actual = null; return; }
         var props = Esperar(Call(ses, "TryGetMediaPropertiesAsync"));
         if (props.Nulo) return;
         string titulo = S(props, "Title"), artista = S(props, "Artist"), album = S(props, "AlbumTitle");

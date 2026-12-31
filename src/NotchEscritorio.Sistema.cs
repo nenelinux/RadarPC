@@ -9,6 +9,16 @@ using System.Windows.Forms;
 
 public partial class NotchEscritorio {
     string cmdTexto = ""; bool cmdAdmin; CmdNotch cmdForm; RectangleF cmdBarRect;
+    // ---- Pantalla (tema de Windows claro/oscuro) ----
+    bool sisTemaClaro; DateTime sisLeido = DateTime.MinValue; bool sisLeyendo = false;
+    // Lee el tema actual de Windows en segundo plano para no trabar el dibujo
+    void RefrescarSistema() {
+        if (sisLeyendo || (DateTime.UtcNow - sisLeido).TotalSeconds < 1.5) return;
+        sisLeyendo = true; sisLeido = DateTime.UtcNow;
+        System.Threading.Tasks.Task.Run(() => {
+            try { bool tc = SistemaWin.TemaClaro(); sisTemaClaro = tc; } catch { } finally { sisLeyendo = false; try { BeginInvoke((Action)Pintar); } catch { } }
+        });
+    }
     int apagarMin = 10; int apagarModo; bool apagarCaptura; DateTime? apagarCuando; DateTime apagarDesde; Timer tApagar;
 
     // Abre el notch directo en la solapa Sistema con la barra de CMD lista para escribir (doble Alt)
@@ -40,6 +50,7 @@ public partial class NotchEscritorio {
     public void OcultarCmd() { try { if (cmdForm != null && !cmdForm.IsDisposed) cmdForm.Ocultar(); } catch { } }
     // Mantiene la barra de comando visible y bien ubicada solo mientras la solapa Sistema está abierta
     void GestionCmd() {
+        GestionProc();
         bool quiere = pestana == "sistema" && t >= 1 && tabK >= 1 && !modoAviso && Visible;
         if (quiere) {
             if (cmdForm == null || cmdForm.IsDisposed) cmdForm = new CmdNotch(this);
@@ -52,7 +63,7 @@ public partial class NotchEscritorio {
         var m = Monitor().Bounds; float w = Ancho() * esc;
         int sx = (int)(m.Left + (m.Width - w) / 2f), sy = m.Top;
         var r = cmdBarRect;
-        cmdForm.Bounds = new Rectangle(sx + (int)((r.X + 40) * esc), sy + (int)((r.Y + 10) * esc), (int)((r.Width - 52) * esc), (int)(24 * esc));
+        cmdForm.Bounds = new Rectangle(sx + (int)((r.X + 40) * esc), sy + (int)((r.Y + (r.Height - 24) / 2) * esc), (int)((r.Width - 52) * esc), (int)(24 * esc));
     }
 
     void ProgramarApagado() {
@@ -97,73 +108,64 @@ public partial class NotchEscritorio {
     void VerUltimaCapturaApagado() { var r = UltimaCapturaApagado(); if (r == null) return; try { EditorCaptura.Abrir(r); } catch { try { Process.Start(new ProcessStartInfo(r) { UseShellExecute = true }); } catch { } } Cerrar(); }
 
     void DibujarSistema(Graphics g, float x, float y, float w, float h) {
-        Color cBtn = Color.FromArgb(255, 46, 47, 53);   // fondo de los botones de esta solapa, un poco más claro que el resto
+        RefrescarSistema();
+        Color cBtn = Tinte(Color.FromArgb(255, 46, 47, 53), 0.24f);   // fondo de los botones de esta solapa (se tinta con el wallpaper si está activo)
         Action<RectangleF, bool> chk = (bx, on) => { Caja(g, bx, on ? TabCol : cBtn, 7); if (on) Icono(g, "\uE73E", bx.X + bx.Width / 2, bx.Y + bx.Height / 2, 11, Color.White); };
+        Action<RectangleF, string, string, Color, string> boton = (r, glifo, txt, fondo, zona) => {
+            Caja(g, r, fondo, 12); Icono(g, glifo, r.X + 20, r.Y + r.Height / 2, 12, Color.White);
+            using (var f = F(12.5f, true)) TextoC(g, txt, f, Color.White, new RectangleF(r.X + 34, r.Y, r.Width - 40, r.Height), false);
+            Zona(r, zona);
+        };
 
         // ===== Comando CMD =====
-        float cy = y;
+        float cy = y, barH = 38, runW = 116, chkW = 118;
         using (var f = F(12.5f, true)) Texto(g, Idioma.T("Ejecutar comando (CMD)"), f, Color.White, x, cy);
-        cy += 26;
-        float barH = 42, runW = 116, chkW = 130;
+        cy += 23;
         var runBtn = new RectangleF(x + w - runW, cy, runW, barH);
         var adminBox = new RectangleF(runBtn.X - chkW, cy + (barH - 24) / 2, 24, 24);
         var cmdBar = new RectangleF(x, cy, adminBox.X - 18 - x, barH);
         cmdBarRect = cmdBar;
         Caja(g, cmdBar, cBtn, 12);
+        if (cmdForm != null && !cmdForm.IsDisposed) cmdForm.FijarColor(TemaH > 0 ? Solido(Vidrio(1), cmdBar.Y + barH / 2) : cBtn, LetraCampo);   // el cuadro del CMD se tiñe igual que los botones
         Icono(g, "\uE756", cmdBar.X + 22, cmdBar.Y + barH / 2, 13, cGris);
         if (string.IsNullOrEmpty(cmdTexto) && (cmdForm == null || !cmdForm.Visible))
             using (var f = F(13)) Texto(g, Idioma.T("Escribí un comando…"), f, cGris, cmdBar.X + 44, cmdBar.Y + barH / 2 - 10);
         Zona(cmdBar, "sis_cmd");
-        // Admin
         chk(adminBox, cmdAdmin);
         using (var f = F(12.5f)) Texto(g, Idioma.T("Admin"), f, Color.White, adminBox.Right + 8, adminBox.Y + 3);
         Zona(new RectangleF(adminBox.X, cy, chkW - 12, barH), "sis_admin");
-        // Ejecutar
-        using (var pth = Redondo(runBtn, 12)) using (var b = new SolidBrush(TabCol)) g.FillPath(b, pth);
-        Icono(g, "\uE768", runBtn.X + 26, runBtn.Y + barH / 2, 12, Color.White);
-        using (var f = F(12.5f, true)) Texto(g, Idioma.T("Ejecutar"), f, Color.White, runBtn.X + 42, runBtn.Y + barH / 2 - 10);
-        Zona(runBtn, "sis_run");
+        boton(runBtn, "\uE768", Idioma.T("Ejecutar"), TabCol, "sis_run");
 
-        // ===== Apagado programado =====
-        float sy = cy + barH + 28;
-        using (var f = F(12.5f, true)) Texto(g, Idioma.T("Apagado programado"), f, Color.White, x, sy);
-        sy += 28;
-        // Stepper de minutos
-        var bMenos = new RectangleF(x, sy, 40, 40); Caja(g, bMenos, cBtn, 20); Icono(g, "\uE738", bMenos.X + 20, bMenos.Y + 20, 13, Color.White); Zona(bMenos, "sis_min_menos");
-        var rt = new RectangleF(bMenos.Right + 8, sy, 104, 40); Caja(g, rt, cBtn, 12); using (var f = F(14, true)) TextoC(g, apagarMin + " " + Idioma.T("min"), f, Color.White, rt);
-        var bMas = new RectangleF(rt.Right + 8, sy, 40, 40); Caja(g, bMas, cBtn, 20); Icono(g, "\uE710", bMas.X + 20, bMas.Y + 20, 13, Color.White); Zona(bMas, "sis_min_mas");
-        // Modo apagar / reiniciar / suspender — mismo ancho y separación, para que queden parejos
-        float mw = 116, mg = 8, mx = bMas.Right + 18;
-        var mA = new RectangleF(mx, sy, mw, 40); Caja(g, mA, apagarModo == 0 ? TabCol : cBtn, 12); Icono(g, "\uE7E8", mA.X + 20, mA.Y + 20, 12, Color.White); using (var f = F(12f, true)) Texto(g, Idioma.T("Apagar"), f, Color.White, mA.X + 36, mA.Y + 11); Zona(mA, "sis_modo_apagar");
-        var mR = new RectangleF(mA.Right + mg, sy, mw, 40); Caja(g, mR, apagarModo == 1 ? TabCol : cBtn, 12); Icono(g, "\uE72C", mR.X + 20, mR.Y + 20, 12, Color.White); using (var f = F(12f, true)) Texto(g, Idioma.T("Reiniciar"), f, Color.White, mR.X + 36, mR.Y + 11); Zona(mR, "sis_modo_reiniciar");
-        var mS = new RectangleF(mR.Right + mg, sy, mw, 40); Caja(g, mS, apagarModo == 2 ? TabCol : cBtn, 12); Icono(g, "\uE708", mS.X + 20, mS.Y + 20, 12, Color.White); using (var f = F(12f, true)) Texto(g, Idioma.T("Suspender"), f, Color.White, mS.X + 36, mS.Y + 11); Zona(mS, "sis_modo_suspender");
-        // Captura antes
-        float sy2 = sy + 54;
-        var capBox = new RectangleF(x, sy2, 24, 24); chk(capBox, apagarCaptura);
-        using (var f = F(12.5f)) Texto(g, Idioma.T("Tomar una captura de pantalla antes"), f, Color.White, capBox.Right + 10, sy2 + 3);
-        Zona(new RectangleF(capBox.X, sy2 - 4, 340, 32), "sis_captura");
-        // Botón programar / estado
-        float sy3 = sy2 + 42;
-        if (apagarCuando == null) {
-            var rp = new RectangleF(x, sy3, 250, 44); using (var pth = Redondo(rp, 12)) using (var b = new SolidBrush(TabCol)) g.FillPath(b, pth);
-            Icono(g, "\uE823", rp.X + 26, rp.Y + 22, 13, Color.White);
-            using (var f = F(13, true)) Texto(g, Idioma.T(apagarModo == 2 ? "Programar suspensión" : apagarModo == 1 ? "Programar reinicio" : "Programar apagado"), f, Color.White, rp.X + 44, rp.Y + 13);
-            Zona(rp, "sis_programar");
-            // Si hubo una captura antes de un apagado/reinicio anterior, botón para verla
-            if (UltimaCapturaApagado() != null) {
-                var rv = new RectangleF(rp.Right + 12, sy3, 230, 44); Caja(g, rv, cBtn, 12);
-                Icono(g, "\uE7C5", rv.X + 24, rv.Y + 22, 13, Color.White);
-                using (var f = F(12.5f, true)) Texto(g, Idioma.T("Ver última captura"), f, Color.White, rv.X + 42, rv.Y + 14);
-                Zona(rv, "sis_ver_captura");
-            }
-        } else {
+        // ===== Apagado programado: minutos, modo y botón en un solo renglón =====
+        float sy = cy + barH + 13, bh = 36;
+        string titulo = Idioma.T("Apagado programado");
+        if (apagarCuando != null) {
             var rem = apagarCuando.Value - DateTime.Now; if (rem.TotalSeconds < 0) rem = TimeSpan.Zero;
-            string mmss = ((int)rem.TotalMinutes).ToString("00") + ":" + rem.Seconds.ToString("00");
-            using (var f = F(14, true)) Texto(g, Idioma.T(apagarModo == 2 ? "Se suspende en" : apagarModo == 1 ? "Se reinicia en" : "Se apaga en") + "  " + mmss, f, Color.White, x, sy3 + 10);
-            var rc = new RectangleF(x + w - 160, sy3, 160, 44); Caja(g, rc, Color.FromArgb(70, 230, 90, 90), 12);
-            Icono(g, "\uE711", rc.X + 26, rc.Y + 22, 12, Color.FromArgb(240, 150, 150));
-            using (var f = F(13, true)) Texto(g, Idioma.T("Cancelar"), f, Color.White, rc.X + 42, rc.Y + 13);
-            Zona(rc, "sis_cancelar_apagado");
+            titulo = Idioma.T(apagarModo == 2 ? "Se suspende en" : apagarModo == 1 ? "Se reinicia en" : "Se apaga en") + "  " + ((int)rem.TotalMinutes).ToString("00") + ":" + rem.Seconds.ToString("00");
         }
+        using (var f = F(12.5f, true)) Texto(g, titulo, f, Color.White, x, sy);
+        sy += 23;
+        var bMenos = new RectangleF(x, sy, bh, bh); Caja(g, bMenos, cBtn, 18); Icono(g, "\uE738", bMenos.X + bh / 2, bMenos.Y + bh / 2, 12, Color.White); Zona(bMenos, "sis_min_menos");
+        var rt = new RectangleF(bMenos.Right + 6, sy, 84, bh); Caja(g, rt, cBtn, 12); using (var f = F(13.5f, true)) TextoC(g, apagarMin + " " + Idioma.T("min"), f, Color.White, rt);
+        var bMas = new RectangleF(rt.Right + 6, sy, bh, bh); Caja(g, bMas, cBtn, 18); Icono(g, "\uE710", bMas.X + bh / 2, bMas.Y + bh / 2, 12, Color.White); Zona(bMas, "sis_min_mas");
+        float mx = bMas.Right + 12, mg = 6, anProg = 200, mw = (x + w - anProg - 12 - mx - mg * 2) / 3;
+        boton(new RectangleF(mx, sy, mw, bh), "\uE7E8", Idioma.T("Apagar"), apagarModo == 0 ? TabCol : cBtn, "sis_modo_apagar");
+        boton(new RectangleF(mx + mw + mg, sy, mw, bh), "\uE72C", Idioma.T("Reiniciar"), apagarModo == 1 ? TabCol : cBtn, "sis_modo_reiniciar");
+        boton(new RectangleF(mx + (mw + mg) * 2, sy, mw, bh), "\uE708", Idioma.T("Suspender"), apagarModo == 2 ? TabCol : cBtn, "sis_modo_suspender");
+        var rp = new RectangleF(x + w - anProg, sy, anProg, bh);
+        if (apagarCuando == null) boton(rp, "\uE823", Idioma.T(apagarModo == 2 ? "Programar suspensión" : apagarModo == 1 ? "Programar reinicio" : "Programar apagado"), TabCol, "sis_programar");
+        else boton(rp, "\uE711", Idioma.T("Cancelar"), Color.FromArgb(200, 64, 64), "sis_cancelar_apagado");
+
+        // ===== Captura antes de apagar, última captura y tema de Windows =====
+        float sy2 = sy + bh + 9, ch = 34, xd = x + w - 178;
+        var capBox = new RectangleF(x + 4, sy2 + (ch - 24) / 2, 24, 24); chk(capBox, apagarCaptura);
+        using (var f = F(12.5f)) Texto(g, Idioma.T("Tomar una captura de pantalla antes"), f, Color.White, capBox.Right + 10, capBox.Y + 3);
+        Zona(new RectangleF(x, sy2, 300, ch), "sis_captura");
+        boton(new RectangleF(xd, sy2, 178, ch), sisTemaClaro ? "\uE706" : "\uE708", Idioma.T("Tema") + ": " + Idioma.T(sisTemaClaro ? "Claro" : "Oscuro"), cBtn, "sis_tema");
+        if (UltimaCapturaApagado() != null) boton(new RectangleF(xd - 8 - 196, sy2, 196, ch), "\uE7C5", Idioma.T("Ver última captura"), cBtn, "sis_ver_captura");
+
+        // ===== Programas que más consumen =====
+        float yp = sy2 + ch + 14;
+        DibujarProcesos(g, x, yp, w, y + h - yp);
     }
 }

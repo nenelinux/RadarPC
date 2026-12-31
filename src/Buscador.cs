@@ -1,5 +1,5 @@
 // Radar PC — Buscador de archivos (tipo Spotlight): se abre con Ctrl+Alt+F, escribís y muestra archivos para abrir.
-// Busca por nombre en tus carpetas principales (Escritorio, Documentos, Descargas, Imágenes, Videos, Música) y OneDrive.
+// La búsqueda en sí está en MotorBusqueda.cs.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -28,7 +28,7 @@ public class BuscadorArchivos : Form {
     }
 
     TextBox caja; FlowLayoutPanel lista; Label estado;
-    System.Windows.Forms.Timer debounce; Thread hilo; volatile int gen;
+    System.Windows.Forms.Timer debounce; volatile int gen;
     static readonly Color cFondo = Color.FromArgb(28, 28, 32), cTxt = Color.White, cGris = Color.FromArgb(150, 155, 165);
 
     BuscadorArchivos() {
@@ -63,68 +63,20 @@ public class BuscadorArchivos : Form {
         int g = ++gen; lista.Controls.Clear();
         if (q.Length < 2) { estado.Text = "Escribí al menos 2 letras"; return; }
         estado.Text = "Buscando…";
-        hilo = new Thread(() => {
-            var res = new List<string>();
-            foreach (var raiz in Carpetas()) {
+        int mostrados = -1;
+        MotorBusqueda.Buscar(q, () => g == gen && !IsDisposed, r => {
+            try { BeginInvoke((Action)(() => {
                 if (g != gen) return;
-                BuscarEn(raiz, q.ToLowerInvariant(), res, g, 0);
-                if (res.Count >= 80) break;
-            }
-            if (g != gen) return;
-            try { BeginInvoke((Action)(() => Mostrar(res, g))); } catch { }
-        }) { IsBackground = true };
-        hilo.Start();
-    }
-    void BuscarEn(string dir, string q, List<string> res, int g, int prof) {
-        if (g != gen || res.Count >= 80 || prof > 6) return;
-        try {
-            foreach (var f in Directory.EnumerateFiles(dir)) {
-                if (g != gen || res.Count >= 80) return;
-                if (Path.GetFileName(f).ToLowerInvariant().Contains(q)) res.Add(f);
-            }
-        } catch { }
-        try {
-            foreach (var sub in Directory.EnumerateDirectories(dir)) {
-                if (g != gen || res.Count >= 80) return;
-                var n = Path.GetFileName(sub);
-                if (n.StartsWith(".") || n.Equals("node_modules", StringComparison.OrdinalIgnoreCase) || n.Equals("AppData", StringComparison.OrdinalIgnoreCase)) continue;
-                BuscarEn(sub, q, res, g, prof + 1);
-            }
-        } catch { }
-    }
-    static IEnumerable<string> Carpetas() {
-        var l = new List<string>();
-        foreach (var sf in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyVideos, Environment.SpecialFolder.MyMusic })
-            try { var p = Environment.GetFolderPath(sf); if (Directory.Exists(p) && !l.Contains(p)) l.Add(p); } catch { }
-        try { var dl = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"); if (Directory.Exists(dl)) l.Add(dl); } catch { }
-        try { foreach (var od in Directory.EnumerateDirectories(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "OneDrive*")) if (Directory.Exists(od)) l.Add(od); } catch { }
-        // Otras unidades fijas (D:, E:, …): se busca en su raíz; C: se deja a las carpetas del usuario para que sea rápido
-        try { string sys = Path.GetPathRoot(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)); foreach (var d in DriveInfo.GetDrives()) { try { if (d.DriveType == DriveType.Fixed && d.IsReady && !string.Equals(d.RootDirectory.FullName, sys, StringComparison.OrdinalIgnoreCase)) l.Add(d.RootDirectory.FullName); } catch { } } } catch { }
-        return l;
-    }
-    // Búsqueda reutilizable (la usa también la solapa Inicio del notch). Corre en segundo plano; cancela comparando gen.
-    public static void BuscarAsync(string q, int g, Func<int> genActual, Action<List<string>> listo) {
-        var hilo = new Thread(() => {
-            var res = new List<string>();
-            if (q != null && q.Trim().Length >= 2) {
-                string ql = q.Trim().ToLowerInvariant();
-                foreach (var raiz in Carpetas()) { if (g != genActual()) return; BuscarEnEst(raiz, ql, res, g, genActual, 0); if (res.Count >= 80) break; }
-            }
-            if (g != genActual()) return;
-            listo(res);
-        }) { IsBackground = true };
-        hilo.Start();
-    }
-    static void BuscarEnEst(string dir, string q, List<string> res, int g, Func<int> genActual, int prof) {
-        if (g != genActual() || res.Count >= 80 || prof > 6) return;
-        try { foreach (var f in Directory.EnumerateFiles(dir)) { if (g != genActual() || res.Count >= 80) return; if (Path.GetFileName(f).ToLowerInvariant().Contains(q)) res.Add(f); } } catch { }
-        try { foreach (var sub in Directory.EnumerateDirectories(dir)) { if (g != genActual() || res.Count >= 80) return; var n = Path.GetFileName(sub); if (n.StartsWith(".") || n.Equals("node_modules", StringComparison.OrdinalIgnoreCase) || n.Equals("AppData", StringComparison.OrdinalIgnoreCase) || n.Equals("Windows", StringComparison.OrdinalIgnoreCase) || n.Equals("$Recycle.Bin", StringComparison.OrdinalIgnoreCase)) continue; BuscarEnEst(sub, q, res, g, genActual, prof + 1); } } catch { }
+                if (r.Archivos.Count != mostrados || r.Fin) { mostrados = r.Archivos.Count; Mostrar(r.Archivos, g); }
+                if (!r.Fin) estado.Text = "Buscando…  " + r.Archivos.Count + " encontrados, " + r.Revisados.ToString("N0") + " archivos revisados";
+            })); } catch { }
+        });
     }
     void Mostrar(List<string> res, int g) {
         if (g != gen) return;
         lista.Controls.Clear();
         estado.Text = res.Count == 0 ? "No se encontraron archivos" : res.Count + (res.Count >= 80 ? "+ resultados" : " resultados");
-        foreach (var f in res.OrderBy(x => Path.GetFileName(x), StringComparer.CurrentCultureIgnoreCase).Take(80)) lista.Controls.Add(Fila(f));
+        foreach (var f in res) lista.Controls.Add(Fila(f));
     }
     Control Fila(string ruta) {
         var p = new Panel { Width = lista.ClientSize.Width - 20, Height = 50, BackColor = cFondo, Margin = new Padding(0, 0, 0, 2), Cursor = Cursors.Hand, Tag = ruta };

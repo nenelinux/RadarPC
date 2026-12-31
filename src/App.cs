@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 public static class Programa {
-    public const string Version = "2.0.0-beta.54";
+    public const string Version = "2.0.0-beta.135";
     [STAThread]
     static void Main() {
         bool nuevo;
@@ -60,8 +60,28 @@ public class Radar {
     string aviso; DateTime avisoHasta = DateTime.MinValue; bool saludoPendiente;
     int estado = 0;            // 1 = hay un juego en pantalla completa
     bool notch = false;
+    Rectangle panelHome;       // última posición "normal" del widget (para ver si lo tapan mientras se juega)
+    MiniWidgets minis;         // widgets separados (CPU/GPU/red/discos) que aparecen al jugar si está activada la opción
+    bool autoBarra = false; DateTime autoBarraDesde = DateTime.UtcNow;   // estado de la barra automática + desde cuándo la condición difiere (anti-parpadeo)
+    // Mientras se juega, si una ventana tapa el widget en OTRO monitor (el 2°), se activa la barra de juego automáticamente.
+    // Con histéresis: la condición tiene que mantenerse ~1,5 s antes de prender o apagar, para que no oscile.
+    bool AutoBarraTapado() {
+        try {
+            if ((cfg.Has("modo_notch_tapado") && !cfg.B("modo_notch_tapado"))   // opción desactivada
+                || estado != 1 || Screen.AllScreens.Length < 2 || panelHome.Width <= 0) {
+                autoBarra = false; autoBarraDesde = DateTime.UtcNow; return false;   // al dejar de jugar vuelve enseguida
+            }
+            var sPanel = Screen.FromRectangle(panelHome);
+            var sJuego = Screen.FromHandle(Notch.Fg());
+            bool crudo = sJuego.DeviceName != sPanel.DeviceName   // el widget en un monitor distinto al del juego
+                         && Debajo.Hay(panelHome, form.Handle);   // y tapado por una ventana
+            if (crudo == autoBarra) { autoBarraDesde = DateTime.UtcNow; return autoBarra; }   // estable: sin cambios
+            if ((DateTime.UtcNow - autoBarraDesde).TotalMilliseconds >= 1500) { autoBarra = crudo; autoBarraDesde = DateTime.UtcNow; }
+            return autoBarra;
+        } catch { autoBarra = false; return false; }
+    }
     bool? topAplicado = null;
-    bool parpadeo = false, forzarPorAlerta = false;
+    bool parpadeo = false, forzarPorAlerta = false; bool? tbClaroAnt = null;
     Point? drag; Point dragOrigen;
     string presentMon;
     Dictionary<string, List<double>> hist = new Dictionary<string, List<double>>();
@@ -96,8 +116,9 @@ public class Radar {
         if (m == "discos") {
             bool g = !primero;
             foreach (var x in Sensores.Discos) {
-                int nv = x.LibreGB < 10 ? 2 : x.LibreGB < 30 ? 1 : 0;
-                dash.AddRowMax(Idioma.T("Disco") + " " + x.Nombre + "\t" + x.LibreGB.ToString("N0") + " " + Idioma.T("GB libres"), x.Usado.ToString("N0") + "%", x.Usado / 100.0, nv, null, false, g, 0);
+                string kt = "disco_temp_" + x.Nombre; bool hayT = d.ContainsKey(kt); double td = hayT ? d[kt] : 0;
+                int nv = x.LibreGB < 10 || td >= 75 ? 2 : x.LibreGB < 30 || td >= 65 ? 1 : 0;
+                dash.AddRowMax(Idioma.T("Disco") + " " + x.Nombre + "\t" + (hayT ? td.ToString("N0") + "°C  ·  " : "") + x.LibreGB.ToString("N0") + " " + Idioma.T("GB libres"), x.Usado.ToString("N0") + "%", x.Usado / 100.0, nv, null, false, g, 0);
                 g = false; primero = false;
             }
             return true;
@@ -152,7 +173,9 @@ public class Radar {
         Idioma.Ingles = cfg.S("idioma") == "en";
         OrdenarVram();
         // La dirección secreta del calendario se guarda cifrada (antes quedaba a la vista en config.json)
-        try { string ics = cfg.S("google_ics"); if (ics != "" && !ics.StartsWith("dpapi:")) cfg.SetVarios(new Dictionary<string, object> { { "google_ics", GoogleApi.Proteger(ics) } }); } catch { }
+        try { string ics = cfg.S("google_ics"); if (ics != "" && !ics.StartsWith("dpapi:")) cfg.SetVarios(new Dictionary<string, object> { { "google_ics", Secretos.Proteger(ics) } }); } catch { }
+        // La conexión con la cuenta de Google ya no existe: borrar el permiso que haya quedado guardado
+        if (cfg.S("google_token") != "" || cfg.S("google_correo") != "") cfg.SetVarios(new Dictionary<string, object> { { "google_token", "" }, { "google_correo", "" } });
         if (!cfg.B("notch_monitor_v2")) cfg.SetVarios(new Dictionary<string, object> { { "notch_monitor", -2 }, { "notch_monitor_v2", true } });
         // Programas y volumen: activados, pero solo mientras se juega (una sola vez)
         if (!cfg.B("solo_juego_v1")) {
@@ -170,6 +193,7 @@ public class Radar {
         if (!cfg.B("efecto_ventana_v1")) cfg.SetVarios(new Dictionary<string, object> { { "efecto_ventana", "ninguno" }, { "efecto_ventana_v1", true } });
         if (!cfg.B("estilo_notch_juego_v1")) cfg.SetVarios(new Dictionary<string, object> { { "estilo_notch_juego", "tira" }, { "estilo_notch_juego_v1", true } });
         if (!cfg.B("modo_juego_v2")) cfg.SetVarios(new Dictionary<string, object> { { "modo_juego", false }, { "modo_juego_v2", true } });
+        if (!cfg.B("anim_widget_off_v102")) cfg.SetVarios(new Dictionary<string, object> { { "clima_animacion", "no" }, { "anim_widget_off_v102", true } });   // apagar la animación del clima en el widget del escritorio
         if (primeraVez) { var t0 = new System.Windows.Forms.Timer { Interval = 1500 }; t0.Tick += (s, e) => { t0.Stop(); t0.Dispose(); Asistente(); }; t0.Start(); }
         else saludoPendiente = true;   // el saludo se muestra dentro del notch, apenas se crea
         string baseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -189,7 +213,7 @@ public class Radar {
         } catch { }
         Sensores.IntervaloMs = Math.Max(500, cfg.I("refresco_ms"));
         Sensores.Iniciar();
-        Media.Cfg = cfg; Clima.Cfg = cfg; GoogleApi.Cfg = cfg;
+        Media.Cfg = cfg; Clima.Cfg = cfg;
         Media.Iniciar(); Clima.Iniciar();
 
         form = new OverlayForm();
@@ -201,7 +225,7 @@ public class Radar {
         bandeja.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) MostrarPanel(); };
         bandeja.MouseDoubleClick += (s, e) => { if (e.Button == MouseButtons.Left) AbrirConfiguracion(); };
         form.DoubleClick += (s, e) => AbrirConfiguracion();
-        form.MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) { drag = Cursor.Position; dragOrigen = form.Location; } };
+        form.MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && !cfg.B("anclado")) { drag = Cursor.Position; dragOrigen = form.Location; } };
         form.MouseMove += (s, e) => { if (drag.HasValue && e.Button == MouseButtons.Left) { var c = Cursor.Position; form.Location = new Point(dragOrigen.X + c.X - drag.Value.X, dragOrigen.Y + c.Y - drag.Value.Y); } };
         form.MouseUp += (s, e) => {
             if (drag.HasValue && e.Button == MouseButtons.Left) {
@@ -264,18 +288,30 @@ public class Radar {
     Icon Icono() { try { return Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { return SystemIcons.Application; } }
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
     // Icono monocromático (blanco, plano) para la bandeja del sistema, para que combine con el resto de los iconos
+    // ¿La barra de tareas de Windows está en tema claro? (para que el ícono se vea)
+    bool TaskbarClaro() {
+        try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) { var v = k != null ? k.GetValue("SystemUsesLightTheme") : null; if (v is int) return (int)v == 1; } } catch { }
+        return false;
+    }
+    // Ícono de bandeja: los ojitos de Bindi, planos, blancos o negros según el tema del sistema
     Icon IconoBandeja() {
         try {
+            Color col = TaskbarClaro() ? Color.FromArgb(28, 28, 30) : Color.White;
             int s = 32;
             using (var bmp = new Bitmap(s, s)) {
                 using (var g = Graphics.FromImage(bmp)) {
                     g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.Clear(Color.Transparent);
-                    float cx = 16, cy = 16.5f;
-                    using (var p = new Pen(Color.White, 2.3f)) g.DrawEllipse(p, cx - 11, cy - 11, 22, 22);                 // anillo exterior
-                    using (var p = new Pen(Color.FromArgb(150, 255, 255, 255), 1.7f)) g.DrawEllipse(p, cx - 5.5f, cy - 5.5f, 11, 11);  // anillo interno
-                    using (var p = new Pen(Color.White, 2.3f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
-                        g.DrawLine(p, cx, cy, cx + 8.5f, cy - 7f);                                                        // línea de barrido
-                    using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, cx + 7.5f, cy - 9.5f, 4.2f, 4.2f);       // blip
+                    // Ícono plano: un velocímetro (monitor de rendimiento)
+                    using (var b = new SolidBrush(col)) {
+                        float cx = 16f, cy = 22.5f, r = 13f;
+                        using (var pen = new Pen(col, 3.6f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+                            g.DrawArc(pen, cx - r, cy - r, 2 * r, 2 * r, 180, 180);   // arco superior
+                        double ang = Math.PI * (1 + 0.72);                            // aguja apuntando arriba a la derecha
+                        float nx = cx + (float)Math.Cos(ang) * (r - 2f), ny = cy + (float)Math.Sin(ang) * (r - 2f);
+                        using (var pen = new Pen(col, 3.1f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+                            g.DrawLine(pen, cx, cy, nx, ny);
+                        g.FillEllipse(b, cx - 2.9f, cy - 2.9f, 5.8f, 5.8f);           // eje
+                    }
                 }
                 IntPtr h = bmp.GetHicon();
                 try { using (var tmp = Icon.FromHandle(h)) return (Icon)tmp.Clone(); }
@@ -297,7 +333,12 @@ public class Radar {
         if (cfg.S("tema") == "claro" || !cfg.Has("paleta")) return null;
         string[] p; return Paletas.TryGetValue(cfg.S("paleta"), out p) ? p : null;
     }
-    Color C(string k) {
+    // Tema "Horizonte": colores propios del panel y de los mini widgets, sin tocar los que eligió el usuario
+    bool Horizonte { get { return cfg.S("estilo_panel").StartsWith("horizonte"); } }   // claro, gris o negro
+    int TonoH { get { return DashPanel.TonoDe(cfg.S("estilo_panel")); } }
+    Color CBarra(string k) { return C(k, false); }   // la barra de juego sigue con los colores de siempre
+    Color C(string k, bool panel = true) {
+        if (panel && Horizonte) { string hz = DashPanel.ColorHorizonte(k, TonoH); if (hz != null) return DashPanel.Hex(hz); }
         var p = PaletaActiva();
         if (p != null) { int i = Array.IndexOf(ClavesPaleta, k); if (i >= 0) return DashPanel.Hex(p[i]); }
         return DashPanel.Hex(cfg.S(k));
@@ -317,8 +358,23 @@ public class Radar {
         nt.Click += (s, e) => { cfg.Set("modo_notch", nt.Checked); };
         menu.Items.Add(nt);
         var top = new ToolStripMenuItem("Siempre encima") { CheckOnClick = true, Checked = cfg.B("siempre_encima") };
-        top.Click += (s, e) => { cfg.Set("siempre_encima", top.Checked); topAplicado = null; };
+        var bajo = new ToolStripMenuItem("Debajo de todo") { CheckOnClick = true, Checked = DebajoDeTodo };
+        top.Click += (s, e) => { cfg.Set("siempre_encima", top.Checked); if (top.Checked) { cfg.Set("debajo_de_todo", false); bajo.Checked = false; } topAplicado = null; };
+        bajo.Click += (s, e) => { cfg.Set("debajo_de_todo", bajo.Checked); if (bajo.Checked) { cfg.Set("siempre_encima", false); top.Checked = false; } topAplicado = null; };
         menu.Items.Add(top);
+        menu.Items.Add(bajo);
+        var anclar = new ToolStripMenuItem("Anclar widget (evitar moverlo)") { CheckOnClick = true, Checked = cfg.B("anclado") };
+        anclar.Click += (s, e) => { cfg.Set("anclado", anclar.Checked); };
+        menu.Items.Add(anclar);
+        var brillo = new ToolStripMenuItem("Brillo del widget");
+        foreach (var o in new[] { new KeyValuePair<string, double>("Mucho más oscuro", -0.8), new KeyValuePair<string, double>("Un poco más oscuro", -0.4), new KeyValuePair<string, double>("Normal", 0), new KeyValuePair<string, double>("Un poco más claro", 0.4), new KeyValuePair<string, double>("Mucho más claro", 0.8) }) {
+            double v = o.Value; var it = new ToolStripMenuItem(o.Key) { Tag = v };
+            it.Click += (s, e) => { cfg.Set("brillo_panel", v); Pintar(); };
+            brillo.DropDownItems.Add(it);
+        }
+        brillo.DropDownOpening += (s, e) => { foreach (ToolStripMenuItem it in brillo.DropDownItems) it.Checked = Math.Abs((double)it.Tag - Luz) < 0.01; };
+        Idioma.Traducir(brillo.DropDownItems);
+        menu.Items.Add(brillo);
         menu.Items.Add("Restablecer posición", null, (s, e) => { cfg.Set("x", null); cfg.Set("y", null); Posicionar(); });
         menu.Items.Add(new ToolStripSeparator());
         var itNotch = new ToolStripMenuItem("Notch de escritorio") { Checked = !cfg.Has("notch_escritorio") || cfg.B("notch_escritorio") };
@@ -405,8 +461,9 @@ public class Radar {
         if (notchEsc != null) { notchEsc.SetConfig(cfg); notchEsc.Actualizar(estado == 1); }
         foreach (var n in notchExtras) n.SetConfig(cfg);
         SincronizarNotches(estado == 1, false);
+        if (minis != null) minis.SetConfig(cfg);
         Idioma.Ingles = cfg.S("idioma") == "en";
-        Media.Cfg = cfg; Clima.Cfg = cfg; GoogleApi.Cfg = cfg; Clima.Forzar();
+        Media.Cfg = cfg; Clima.Cfg = cfg; Clima.Forzar();
         Sensores.IntervaloMs = Math.Max(500, cfg.I("refresco_ms"));
         Construir(); topAplicado = null;
         var viejo = menu; CrearMenu(); bandeja.ContextMenuStrip = menu; form.ContextMenuStrip = menu; viejo.Dispose();
@@ -414,6 +471,7 @@ public class Radar {
     }
 
     void Salir() {
+        try { FondoJuego.Restaurar(); } catch { }   // por si se cierra jugando, sacar el fondo negro
         try { FpsMon.Stop(); } catch { }
         try { Notch.PingDetener(); } catch { }
         try { tDatos.Stop(); tPantalla.Stop(); tAnim.Stop(); } catch { }
@@ -422,9 +480,11 @@ public class Radar {
     }
 
     // Clic izquierdo en la bandeja: SOLO mostrar el panel (nunca ocultarlo por accidente).
+    // "Debajo de todo" viene activado de fábrica: queda detrás de todas las ventanas salvo que lo apagues
+    bool DebajoDeTodo { get { return !cfg.Has("debajo_de_todo") || cfg.B("debajo_de_todo"); } }
     void MostrarPanel() {
         if (!cfg.B("mostrar_siempre")) { AlternarMostrar(); return; }
-        try { if (!form.Visible) Aparecer(); else Win.SetTop(form.Handle, true); } catch { }
+        try { if (!form.Visible) Aparecer(); else if (DebajoDeTodo) Win.SetBottom(form.Handle); else Win.SetTop(form.Handle, true); } catch { }
     }
     void AlternarMostrar() {
         bool v = !cfg.B("mostrar_siempre");
@@ -436,9 +496,10 @@ public class Radar {
     void Construir() {
         if (dash != null) dash.Dispose();
         dash = new DashPanel();
-        dash.BackColor = cfg.S("tema") == "claro" ? DashPanel.Hex("#F4F6F9") : C("color_fondo");
+        dash.Horizonte = Horizonte; dash.Tono = TonoH;
+        dash.BackColor = !Horizonte && cfg.S("tema") == "claro" ? DashPanel.Hex("#F4F6F9") : C("color_fondo");
         dash.Title = cfg.S("titulo"); dash.FontName = cfg.S("fuente_etiqueta");
-        dash.PanelWidth = cfg.I("ancho_panel"); dash.Escala = (float)Math.Max(0.5, cfg.D("escala"));
+        dash.PanelWidth = cfg.I("ancho_panel"); dash.Escala = EscalaAutoPanel((float)Math.Max(0.5, cfg.D("escala")));
         dash.CText = C("color_texto"); dash.CLabel = C("color_etiqueta");
         if (textoOscuro) ColoresTexto(true);
         dash.CAccent1 = C("color_acento1"); dash.CAccent2 = C("color_acento2");
@@ -497,6 +558,15 @@ public class Radar {
     // "Todos los monitores": el notch principal va en la pantalla principal y se crea uno más por cada otra pantalla
     List<NotchEscritorio> notchExtras = new List<NotchEscritorio>();
     List<NotchEscritorio> notchLetras = new List<NotchEscritorio>();
+    // El notch que vive en el monitor donde se está grabando (para que contador y aviso final salgan ahí)
+    NotchEscritorio NotchGrab() { return NotchEn(Capturas.MonitorGrab); }
+    NotchEscritorio NotchEn(Screen s) {
+        if (s != null) {
+            try { if (notchEsc != null && notchEsc.MonitorActual().DeviceName == s.DeviceName) return notchEsc; } catch { }
+            foreach (var n in notchExtras) { try { if (n.MonitorActual().DeviceName == s.DeviceName) return n; } catch { } }
+        }
+        return notchEsc;
+    }
     void SincronizarNotches(bool juego, bool pc) {
         if (notchEsc == null) return;
         bool todos = cfg.I("notch_monitor") == -3;
@@ -554,19 +624,26 @@ public class Radar {
                 notchEsc = new NotchEscritorio(cfg, () => AbrirConfiguracion(), () => MenuAudio());
                 if (saludoPendiente) { saludoPendiente = false; var ns = notchEsc; var ts = new System.Windows.Forms.Timer { Interval = 500 }; ts.Tick += (s2, e2) => { ts.Stop(); ts.Dispose(); try { ns.MostrarSaludo(); } catch { } }; ts.Start(); }
                 Capturas.UI = form; Capturas.CarpetaElegida = cfg.S("carpeta_capturas");
+                minis = new MiniWidgets(cfg, () => form.Bounds, ConfigurarMini) { Terminado = RestaurarPanel };
                 ActivarAtajos();
                 EsquinaActiva.Iniciar(cfg, () => estado == 1);
                 Casa.Cfg = cfg; Casa.Cambio = () => { try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.Pintar(); foreach (var n in notchExtras) n.Pintar(); })); } catch { } };
                 Portapapeles.Iniciar(cfg); Portapapeles.Cambio = () => { try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.Pintar(); })); } catch { } };
                 Notificaciones.Cambio = () => { try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.Pintar(); })); } catch { } };
                 Ocr.AlNotch = txt => notchEsc != null && notchEsc.MostrarOcr(txt);
-                GoogleApi.Cambio = () => { try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.Pintar(); foreach (var n in notchExtras) n.Pintar(); })); } catch { } };
                 Capturas.Avisar = msg => { try { bandeja.ShowBalloonTip(5000, "Radar PC", msg, ToolTipIcon.Info); } catch { } };
-                Capturas.ContadorGrab = alCero => { try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.IniciarContadorGrab(alCero); else alCero(); })); } catch { try { alCero(); } catch { } } };
-                Capturas.VistaCapturaNotch = ruta => { try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.AvisoCapturaGuardada(ruta); else VistaCaptura.Mostrar(ruta, Screen.PrimaryScreen); })); } catch { } };
+                Capturas.ContadorCaptura = (mon, seg, alCero) => { try { form.BeginInvoke((Action)(() => { var n = NotchEn(mon); if (n != null) n.IniciarContadorCaptura(seg, alCero); else Capturas.Esperar(seg, alCero); })); } catch { Capturas.Esperar(seg, alCero); } };
+                Capturas.ContadorGrab = alCero => { try { form.BeginInvoke((Action)(() => { var n = NotchGrab(); if (n != null) n.IniciarContadorGrab(alCero); else alCero(); })); } catch { try { alCero(); } catch { } } };
+                // El aviso sale en el monitor donde se hizo la captura; si el notch está fijo en otro, se usa la ventanita flotante
+                Capturas.VistaCapturaNotch = (ruta, mon) => { try { form.BeginInvoke((Action)(() => {
+                    var n = NotchEn(mon);
+                    if (n == null || (n.Habilitado && estado != 1 && !n.PasarA(mon))) VistaCaptura.Mostrar(ruta, mon); else n.AvisoCapturaGuardada(ruta);
+                })); } catch { } };
                 CapturasWin.Activo = () => cfg.B("notch_capturas");
                 CapturasWin.AlNotch = (ruta, mini) => { try { form.BeginInvoke((Action)(() => {
-                    if (notchEsc != null) notchEsc.AvisoCaptura(Idioma.T("Captura de pantalla"), Path.GetFileName(ruta), mini, Idioma.T("Abrir carpeta"), () => { try { Process.Start("explorer.exe", "/select,\"" + ruta + "\""); } catch { } });
+                    var mon = Screen.FromPoint(Cursor.Position); var n = NotchEn(mon);   // Windows no dice en qué pantalla fue: vale la del mouse
+                    if (n != null) n.PasarA(mon);
+                    if (n != null) n.AvisoCaptura(Idioma.T("Captura de pantalla"), Path.GetFileName(ruta), mini, Idioma.T("Abrir carpeta"), () => { try { Process.Start("explorer.exe", "/select,\"" + ruta + "\""); } catch { } });
                     else mini.Dispose();
                 })); } catch { } };
                 CapturasWin.Iniciar();
@@ -575,9 +652,17 @@ public class Radar {
                         if (notchEsc == null || !notchEsc.AvisoRadar(ti, tx, seg, gl, bt, ac)) try { bandeja.ShowBalloonTip((int)(seg * 1000), ti, tx, ToolTipIcon.Info); } catch { }
                     })); } catch { }
                 };
-                Grabadora.Terminado = ruta => Capturas.AvisoNotch(Idioma.T("Grabación guardada"), Path.GetDirectoryName(ruta) + "\\" + Path.GetFileName(ruta), 8, "\uE714", "Abrir carpeta",
-                    () => { try { Process.Start("explorer.exe", "/select,\"" + ruta + "\""); } catch { } });
-                Grabadora.Error = msg => Capturas.AvisoNotch(Idioma.T("No se pudo guardar la grabación"), msg, 6, "\uE783", null, null);
+                Grabadora.Terminado = ruta => { try { form.BeginInvoke((Action)(() => {
+                    Action abrir = () => { try { Process.Start("explorer.exe", "/select,\"" + ruta + "\""); } catch { } };
+                    var n = NotchGrab();
+                    if (n == null || !n.AvisoRadar(Idioma.T("Grabación guardada"), Path.GetDirectoryName(ruta) + "\\" + Path.GetFileName(ruta), 8, "\uE714", "Abrir carpeta", abrir))
+                        try { bandeja.ShowBalloonTip(8000, Idioma.T("Grabación guardada"), Path.GetFileName(ruta), ToolTipIcon.Info); } catch { }
+                })); } catch { } };
+                Grabadora.Error = msg => { try { form.BeginInvoke((Action)(() => {
+                    var n = NotchGrab();
+                    if (n == null || !n.AvisoRadar(Idioma.T("No se pudo guardar la grabación"), msg, 6, "\uE783", null, null))
+                        try { bandeja.ShowBalloonTip(6000, Idioma.T("No se pudo guardar la grabación"), msg, ToolTipIcon.Warning); } catch { }
+                })); } catch { } };
                 Portapapeles.TextoCopiado = txt => {
                     string una = System.Text.RegularExpressions.Regex.Replace(txt.Trim(), @"\s+", " ");
                     if (una.Length > 90) una = una.Substring(0, 90) + "…";
@@ -601,14 +686,21 @@ public class Radar {
             notchEsc.Actualizar(estado == 1, eCrudo == 1);
             SincronizarNotches(estado == 1, eCrudo == 1);
         } catch (Exception ex) { Log.Error("notch escritorio: " + ex.Message); }
-        bool mostrar = cfg.B("mostrar_siempre") || estado == 1 || forzarPorAlerta;
+        // Widgets separados al jugar (si está activada la opción): al entrar en juego se separan, al cerrarlo se unen
+        bool jugando = SesionJuego.Sigue(eCrudo == 1, estado == 1, FpsMon.ForegroundPid());   // sigue en Alt+Tab, hasta que el juego se cierra
+        if (minis != null) { try { minis.Juego(jugando); } catch (Exception exm) { Log.Error("minis: " + exm.Message); } }
+        FondoJuego.Juego(cfg, jugando);   // fondo negro en todos los monitores, junto con los widgets separados
+        bool miniActivo = minis != null && minis.Activo;
+        bool mostrar = (cfg.B("mostrar_siempre") || estado == 1 || forzarPorAlerta) && !miniActivo;   // con minis activos, el panel unido se oculta
         if (mostrar && !form.Visible) { Aparecer(); }
         else if (!mostrar && form.Visible) form.Hide();
         if (notch && estado != 1) SalirNotch();
         if (form.Visible && !notch) {
-            bool top = cfg.B("siempre_encima");
-            if (top || topAplicado != top) { Win.SetTop(form.Handle, top); topAplicado = top; }
+            if (DebajoDeTodo) { if (!FondoJuego.Activo) Win.SetBottom(form.Handle); topAplicado = null; }
+            else { bool top = cfg.B("siempre_encima"); if (top || topAplicado != top) { Win.SetTop(form.Handle, top); topAplicado = top; } }
         }
+        // Si cambia el tema de Windows (barra de tareas clara/oscura), rehago el ícono para que se vea
+        try { bool tc = TaskbarClaro(); if (tbClaroAnt == null || tbClaroAnt.Value != tc) { tbClaroAnt = tc; if (bandeja != null) { var vi = IconoBandeja(); var ant = bandeja.Icon; bandeja.Icon = vi; if (ant != null) ant.Dispose(); } } } catch { }
     }
 
     // ---------------------------------------------------------------- datos
@@ -616,6 +708,7 @@ public class Radar {
         var d = Sensores.Ultimo;
         Alarmas(d);
         Chequear();
+        if (minis != null) { try { minis.Refrescar(); } catch { } }   // actualizar valores de los widgets separados
         if (presentMon != null && cfg.B("mostrar_fps")) {
             try {
                 if (estado == 1) {
@@ -624,7 +717,10 @@ public class Radar {
                 } else FpsMon.Stop();
             } catch { }
         }
-        foreach (var k in new[] { "cpu_uso", "cpu_temp", "gpu_uso", "gpu_temp", "ram_uso", "vram_uso", "red_bajada", "red_subida", "fps" }) {
+        fpsUlt = d.ContainsKey("fps") ? d["fps"] : -1;   // para el mini-widget de FPS
+        if (fpsUlt > 0) fpsMin.Add(new KeyValuePair<DateTime, double>(DateTime.UtcNow, fpsUlt));
+        fpsMin.RemoveAll(z => (DateTime.UtcNow - z.Key).TotalSeconds > 60);
+        foreach (var k in new[] { "cpu_uso", "cpu_temp", "gpu_uso", "gpu_temp", "ram_uso", "vram_uso", "red_bajada", "red_subida", "fps", "ram_libre", "placa_temp", "total_bajado", "total_subido" }.Concat(d.Keys.Where(z => z.StartsWith("disco_temp_")))) {
             if (!d.ContainsKey(k)) continue;
             if (!hist.ContainsKey(k)) hist[k] = new List<double>();
             hist[k].Add(d[k]); while (hist[k].Count > 40) hist[k].RemoveAt(0);
@@ -656,9 +752,11 @@ public class Radar {
         }
         if (!form.Visible) return;
         parpadeo = !parpadeo;
-        if (cfg.B("modo_notch") && estado == 1) { DibujarNotch(d); return; }
+        if (minis != null && minis.Activo) return;   // en modo widgets separados, no se dibuja el panel unido ni la barra de juego
+        if (estado == 1 && (cfg.B("modo_notch") || AutoBarraTapado())) { DibujarNotch(d); return; }
         if (notch) SalirNotch();
         DibujarPanel(d);
+        if (!notch) panelHome = form.Bounds;   // recordar dónde está el widget para el chequeo de "tapado" al jugar
     }
 
     string Formato(string m, Dictionary<string, double> d) {
@@ -675,7 +773,7 @@ public class Radar {
     void DibujarPanel(Dictionary<string, double> d) {
         if (dash.VerHoras && DateTime.UtcNow > horasHasta) dash.VerHoras = false;
         dash.Header = cfg.B("mostrar_encabezado");
-        dash.Claro = cfg.S("tema") == "claro" || textoOscuro;
+        dash.Horizonte = Horizonte; dash.Tono = TonoH; dash.Claro = Horizonte ? TonoH == 0 : cfg.S("tema") == "claro" || textoOscuro;
         var mi = Media.Actual;
         // El panel respeta sus propias opciones aunque el notch esté leyendo la música
         if (mi != null && (!cfg.B("musica") || (cfg.B("musica_ignorar_navegadores") && Media.EsDeNavegador(mi)))) mi = null;
@@ -687,9 +785,12 @@ public class Radar {
             string[] lin = cfg.B("musica_letra") ? Media.LineasLetra(pos) : null;
             if (lin != null) { dash.MLyrics = true; dash.MLine1 = lin[0]; dash.MLine2 = lin[1]; } else dash.MLyrics = false;
         } else { dash.MShow = false; dash.MArt = null; dash.MLyrics = false; }
-        if (cfg.B("acento_auto") && cfg.S("tema") != "claro") { Acento.Actualizar(); }
-        if (cfg.B("acento_auto") && cfg.S("tema") != "claro" && PaletaActiva() == null && !Acento.C1.IsEmpty) { dash.CAccent1 = Acento.C1; dash.CAccent2 = Acento.C2; }
+        if ((cfg.B("acento_auto") || !cfg.Has("botones_wallpaper") || cfg.B("botones_wallpaper")) && cfg.S("tema") != "claro") { Acento.Actualizar(); }
+        if (!Horizonte && cfg.B("acento_auto") && cfg.S("tema") != "claro" && PaletaActiva() == null && !Acento.C1.IsEmpty) { dash.CAccent1 = Acento.C1; dash.CAccent2 = Acento.C2; }
         else { dash.CAccent1 = C("color_acento1"); dash.CAccent2 = C("color_acento2"); }
+        // Contraste automático: sobre fondo claro también se oscurecen las líneas de los gráficos (el texto lo maneja TextoSegunFondo).
+        // Se aplica cada cuadro para que no se pise con el reseteo de arriba.
+        if (textoOscuro) { dash.CAccent1 = MezclaC(dash.CAccent1, Color.Black, 0.5f); dash.CAccent2 = MezclaC(dash.CAccent2, Color.Black, 0.5f); }
         var ic = Clima.Actual;
         if (ic != null) { dash.SetCurrent(ic.Temp, ic.Kind, Idioma.T(ic.Desc), ic.Extra); dash.SetWeather(ic.Titulo, Idioma.Ingles ? ic.Dias.Select(Idioma.T).ToArray() : ic.Dias, ic.Tipos, ic.Max, ic.Min); dash.SetHours(ic.Horas, ic.TiposHora, ic.TempHora, ic.LluviaHora); } else dash.ClearWeather();
         // El modo "solo clima" no depende de que el clima ya haya cargado (si no, al abrir se veían todas las métricas)
@@ -703,6 +804,8 @@ public class Radar {
         Sensores.QuiereTop = lista.Contains("procesos") && (estado == 1 || !SoloJuego("procesos"));
         dash.LluviaAnimada = !cfg.Has("clima_fondo_animado") || cfg.B("clima_fondo_animado");
         dash.Clear();
+        bool bloques = cfg.S("estilo_panel") != "paneles";   // Clásico y Horizonte: datos en bloques y totales al lado de la velocidad
+        dash.Bloques = bloques; dash.Bloque("fps");
         bool primero = true;
         if (d.ContainsKey("fps")) {
             double fv = d["fps"]; int nf = fv < 30 ? 2 : fv < 50 ? 1 : 0;
@@ -715,6 +818,9 @@ public class Radar {
         foreach (var m in lista) {
             if (m.StartsWith("sep")) { var pp = m.Split(':'); dash.SepPendiente = pp.Length > 1 ? pp[1] : "linea"; continue; }
             if (!Etq.ContainsKey(m)) continue;
+            dash.Bloque(m == "calendario" ? "fecha" : m.StartsWith("cpu_") || m.StartsWith("gpu_") || m.StartsWith("ram_") || m.StartsWith("vram_") ? "equipo" : m.StartsWith("red_") || m.StartsWith("total_") || m == "ping" ? "red" : m);
+            // El total va al lado de la velocidad, no en un renglón aparte
+            if (bloques && ((m == "total_bajado" && lista.Contains("red_bajada")) || (m == "total_subido" && lista.Contains("red_subida")))) continue;
             // Las que el usuario marcó "solo al jugar" no se muestran fuera de un juego
             if (estado != 1 && ((m == "procesos" && SoloJuego("procesos")) || (m == "volumen" && SoloJuego("volumen")))) continue;
             bool nueva = m == "ping" || m == "bateria" || m == "discos" || m == "procesos" || m == "volumen" || m.StartsWith("sep")
@@ -733,9 +839,14 @@ public class Radar {
                 if (m == "cpu_uso" && Sensores.CpuNombre != "") et += "\t" + Sensores.CpuNombre;
                 if (m == "gpu_uso" && Sensores.GpuNombre != "") et += "\t" + Sensores.GpuNombre;
             }
+            string tot = m == "red_bajada" ? "total_bajado" : m == "red_subida" ? "total_subido" : "";
+            if (bloques && tot != "" && lista.Contains(tot) && d.ContainsKey(tot)) et += "\t" + Idioma.T("total") + " " + Formato(tot, d);
             dash.AddRowMax(et, Formato(m, d), -1, Nv(m), h, compact, gap, hmax);
             dash.Clave(m);
+            if (m.StartsWith("red_") && SinTrafico(m, d)) dash.EnReposo();
+            if (h != null) { if (m.EndsWith("_temp")) dash.Termica(); else if (m.EndsWith("_uso")) dash.DeUso(); }
         }
+        dash.Bloque("temporizador");
         if (Temporizador.Activo) {
             string tt = Temporizador.Pomodoro ? Idioma.T("Pomodoro") + (Temporizador.Descanso ? " · " + Idioma.T("descanso") : "") : Temporizador.Texto;
             dash.AddRowMax("⏱  " + tt, Temporizador.Restante(), -1, 0, null, true, true, 0); dash.Clave("temporizador");
@@ -748,27 +859,67 @@ public class Radar {
         Pintar();
     }
 
+    // Letras oscuras sobre vidrio claro: con menos opacidad no se leerían sobre un fondo negro
+    int AlfaHorizonte(int alfa) { return Math.Max(TonoH == 0 ? 225 : 243, alfa); }   // los oscuros, casi opacos: si no, el color de atrás los ensucia
+    float Luz { get { return cfg.Has("brillo_panel") ? (float)Math.Max(-1, Math.Min(1, cfg.D("brillo_panel"))) : 0; } }   // más oscuro (-1) o más claro (1)
     void Pintar() {
         if (notch || dash == null || !form.IsHandleCreated) return;
         int alfa = (int)(Math.Max(0.05, Math.Min(1.0, cfg.D("transparencia_vidrio"))) * 255);
         dash.Sombra = cfg.B("sombra") ? 18 : 0;
         dash.Borde = cfg.B("borde_panel");
         dash.Relieve = !cfg.Has("relieve") || cfg.B("relieve");
+        // Animación de alto: cuando cambia el contenido (abrir/cerrar un juego agrega o quita ítems),
+        // el panel crece/encoge de a poco en vez de saltar. Se renderiza a una altura intermedia.
+        int objetivo = dash.Size.Height;
+        if (panelAlto < 0) { panelAlto = objetivo; panelAltoObj = objetivo; }
+        if (objetivo != panelAltoObj) {
+            bool anim = (!cfg.Has("animacion_entrada") || cfg.B("animacion_entrada")) && form.Visible && !notch;
+            if (anim && Math.Abs(objetivo - panelAlto) > 14) AnimarAlto(panelAlto, objetivo);
+            else { panelAlto = objetivo; panelAltoObj = objetivo; }
+        }
+        int realH = dash.Size.Height;
+        bool usarAnim = panelAlto >= 0 && panelAlto != realH;
+        if (usarAnim) dash.Size = new Size(dash.Width, Math.Max(1, panelAlto));
         var tam = TamPanel();
         if (form.Size != tam) form.Size = tam;
-        FondoPanel();
-        if (dash.Backdrop != null) alfa = (int)(alfa * 0.7);   // con efecto, el tinte deja ver más el desenfoque
+        if (!animandoAlto) FondoPanel();   // durante la animación de alto NO re-capturar el fondo (eso recapturaba la pantalla por cuadro y causaba los tirones): se reusa el ya capturado al alto final
+        dash.Luz = Luz;
+        if (Horizonte) alfa = AlfaHorizonte(alfa);
+        else {
+            if (dash.Backdrop != null) alfa = (int)(alfa * 0.7);   // con efecto, el tinte deja ver más el desenfoque
+            alfa = DashPanel.AlfaConLuz(alfa, dash.BackColor, Luz);
+        }
         dash.GlassAlpha = alfa;
         TextoSegunFondo(alfa);
         using (var bmp = dash.RenderBitmap(alfa)) Glass.Apply(form.Handle, bmp);
+        if (usarAnim) dash.Size = new Size(dash.Width, realH);   // restaurar el alto real para el layout
+    }
+    // ---- animación de alto del panel (expandir/colapsar) ----
+    System.Windows.Forms.Timer tAlto; DateTime altoDesde; int altoIni; int panelAlto = -1, panelAltoObj = -1; bool animandoAlto;
+    void AnimarAlto(int desde, int hasta) {
+        altoIni = desde; panelAltoObj = hasta; altoDesde = DateTime.UtcNow;
+        try { FondoPanel(); } catch { }   // capturar el fondo UNA sola vez, al alto final, y reusarlo durante toda la animación
+        animandoAlto = true;
+        if (tAlto == null) {
+            tAlto = new System.Windows.Forms.Timer { Interval = 15 };
+            tAlto.Tick += (s, e) => {
+                double t = Math.Min(1, (DateTime.UtcNow - altoDesde).TotalMilliseconds / 300.0);
+                double k = 1 - Math.Pow(1 - t, 3);   // arranca rápido y frena suave
+                panelAlto = (int)Math.Round(altoIni + (panelAltoObj - altoIni) * k);
+                try { Pintar(); } catch { }
+                if (t >= 1) { tAlto.Stop(); panelAlto = panelAltoObj; animandoAlto = false; try { Pintar(); } catch { } }
+            };
+        }
+        tAlto.Stop(); tAlto.Start();
     }
 
     // ---------------------------------------------------------------- aparecer suave
     System.Windows.Forms.Timer tFade; DateTime fadeDesde;
     void Aparecer() {
         bool anim = !cfg.Has("animacion_entrada") || cfg.B("animacion_entrada");
-        if (!anim || notch) { Glass.Alfa = 255; form.Show(); Pintar(); return; }
-        Glass.Alfa = 0; form.Show(); Pintar();
+        if (!anim || notch) { Glass.Alfa = 255; form.Show(); if (!notch && DebajoDeTodo) Win.SetBottom(form.Handle); Pintar(); return; }
+        Glass.Alfa = 0; form.Show(); if (DebajoDeTodo) Win.SetBottom(form.Handle); Pintar();
+        try { int h = dash.Size.Height; if (h > 60) AnimarAlto((int)(h * 0.82), h); } catch { }   // al abrir: además del fundido, el panel crece un poco
         fadeDesde = DateTime.UtcNow;
         if (tFade == null) {
             tFade = new System.Windows.Forms.Timer { Interval = 15 };
@@ -787,7 +938,7 @@ public class Radar {
     bool textoOscuro = false; double lumFondo = -1; DateTime lumLeida = DateTime.MinValue; string lumFirma = "";
     void TextoSegunFondo(int alfa) {
         bool auto = !cfg.Has("texto_auto") || cfg.B("texto_auto");
-        if (!auto || cfg.S("tema") == "claro") { if (textoOscuro) { textoOscuro = false; ColoresTexto(false); } return; }
+        if (!auto || Horizonte || cfg.S("tema") == "claro") { if (textoOscuro) { textoOscuro = false; ColoresTexto(false); } return; }
         // Brillo de lo que hay detrás: la captura del Acrílico o, si no, el fondo de pantalla
         double fondo = -1;
         if (dash.Backdrop != null && modoCaptura == "acrilico" && Glass.LastLum >= 0) fondo = Glass.LastLum;
@@ -804,11 +955,120 @@ public class Radar {
         }
         if (fondo < 0) return;
         // Lo que ve el ojo: el tinte del panel encima del fondo
-        var oscuroBase = C("color_fondo");   // siempre con el tinte oscuro de base, así la decisión no se da vuelta sola
+        var oscuroBase = DashPanel.ConLuz(C("color_fondo"), Luz);   // siempre con el tinte oscuro de base, así la decisión no se da vuelta sola
         double a = alfa / 255.0, bgc = (0.2126 * oscuroBase.R + 0.7152 * oscuroBase.G + 0.0722 * oscuroBase.B) / 255.0;
         double visto = a * bgc + (1 - a) * fondo;
         bool oscuro = textoOscuro ? visto > 0.42 : visto > 0.52;   // con margen, para que no cambie a cada rato
         if (oscuro != textoOscuro) { textoOscuro = oscuro; ColoresTexto(oscuro); }
+    }
+    static Color MezclaC(Color a, Color b, float k) { return Color.FromArgb(a.A, (int)(a.R + (b.R - a.R) * k), (int)(a.G + (b.G - a.G) * k), (int)(a.B + (b.B - a.B) * k)); }
+    double fpsUlt = -1;
+    readonly List<KeyValuePair<DateTime, double>> fpsMin = new List<KeyValuePair<DateTime, double>>();   // FPS del último minuto (promedio y mínimo)
+    // Deja un DashPanel con el MISMO estilo que el widget grande y SOLO las filas del tipo pedido (para los mini-widgets al jugar).
+    void ConfigurarMini(DashPanel p, string tipo) {
+        var d = Sensores.Ultimo;
+        p.BackColor = dash.BackColor; p.Escala = dash.Escala; p.FontName = dash.FontName; p.PanelWidth = dash.PanelWidth;
+        p.Sombra = dash.Sombra; p.Borde = dash.Borde; p.Relieve = dash.Relieve;
+        p.Claro = dash.Claro; p.CText = dash.CText; p.CLabel = dash.CLabel; p.CAccent1 = dash.CAccent1; p.CAccent2 = dash.CAccent2;
+        p.Horizonte = dash.Horizonte; p.Tono = dash.Tono; p.CWarn = dash.CWarn; p.CCrit = dash.CCrit; p.CTrack = dash.CTrack;
+        p.Paneles = dash.Paneles; p.SepAuto = dash.SepAuto; p.Header = false; p.Title = "";
+        p.MShow = false; p.MArt = null; p.MLyrics = false; p.ClearWeather(); p.Clear();
+        int alfa = (int)(Math.Max(0.05, Math.Min(1.0, cfg.D("transparencia_vidrio"))) * 255);
+        p.Luz = Luz;
+        if (Horizonte) alfa = AlfaHorizonte(alfa); else alfa = DashPanel.AlfaConLuz(p.Backdrop != null ? (int)(alfa * 0.7) : alfa, p.BackColor, Luz);
+        p.GlassAlpha = alfa;
+        bool propio = MiniWidgets.FondoPropio(cfg);
+        if (propio) {
+            p.Backdrop = null; p.GlassAlpha = 255; p.Borde = true;
+            if (cfg.S("tema") != "claro") {
+                // Gris oscuro que se despega del negro. "Brillo del widget" también vale acá, con menos recorrido hacia lo oscuro para que no desaparezca
+                p.Claro = false; p.CText = C("color_texto"); p.CLabel = C("color_etiqueta"); p.BackColor = DashPanel.Hex("#1B1D22"); p.Luz = Luz < 0 ? Luz * 0.5f : Luz;
+            }
+        }
+        if (tipo == "clima") {
+            var ic = Clima.Actual;
+            if (ic != null) { p.SetCurrent(ic.Temp, ic.Kind, Idioma.T(ic.Desc), ic.Extra); p.SetWeather(ic.Titulo, Idioma.Ingles ? ic.Dias.Select(Idioma.T).ToArray() : ic.Dias, ic.Tipos, ic.Max, ic.Min); p.SetHours(ic.Horas, ic.TiposHora, ic.TempHora, ic.LluviaHora); }
+            p.LluviaAnimada = !cfg.Has("clima_fondo_animado") || cfg.B("clima_fondo_animado");
+            return;
+        }
+        Action<string, bool> fila = (m, gap) => {
+            double[] h = hist.ContainsKey(m) ? hist[m].ToArray() : null; double hmax = (h != null && !m.StartsWith("red_")) ? 100 : 0;
+            string et = Idioma.T(Etq[m][0]);
+            if (cfg.B("mostrar_modelos")) { if (m == "cpu_uso" && Sensores.CpuNombre != "") et += "\t" + Sensores.CpuNombre; if (m == "gpu_uso" && Sensores.GpuNombre != "") et += "\t" + Sensores.GpuNombre; }
+            p.AddRowMax(et, Formato(m, d), -1, Nv(m), h, false, gap, hmax); p.Clave(m);
+            if (m.StartsWith("red_") && SinTrafico(m, d)) p.EnReposo();
+        };
+        // Uso y temperatura en un solo gráfico, cada uno con su color
+        Action<string, string> combinada = (uso, temp) => {
+            string et = Idioma.T(Etq[uso][0]), mod = uso == "cpu_uso" ? Sensores.CpuNombre : Sensores.GpuNombre;
+            p.AddRowMax(et + (cfg.B("mostrar_modelos") && mod != "" ? "\t" + mod : ""), Formato(uso, d), -1, Nv(uso), null, false, false, 0); p.Clave(uso); p.Punto(p.ColorUso);
+            p.AddRowMax(Idioma.T("Temperatura"), Formato(temp, d), -1, Nv(temp), Historia(uso), false, false, 100); p.Clave(temp);
+            p.Punto(p.ColorTemp(Nv(temp))); p.SegundaTermica(Historia(temp), p.ColorTemp(Nv(temp)));
+        };
+        bool pan = p.Paneles;   // el estilo Paneles sigue con un recuadro por dato
+        if (!pan && (tipo == "cpu" || tipo == "gpu") && Historia(tipo + "_uso").Length > 1) combinada(tipo + "_uso", tipo + "_temp");
+        else if (tipo == "cpu") { fila("cpu_uso", false); fila("cpu_temp", false); }
+        else if (tipo == "gpu") { fila("gpu_uso", false); fila("gpu_temp", false); }
+        else if (tipo == "red") { fila("red_bajada", false); fila("red_subida", false); }
+        else if (tipo == "fps") {
+            double fv = fpsUlt; if (fv < 0 && hist.ContainsKey("fps") && hist["fps"].Count > 0) fv = hist["fps"][hist["fps"].Count - 1];
+            int nf = fv < 30 ? 2 : fv < 50 ? 1 : 0;
+            p.AddRowMax("FPS", fv >= 0 ? fv.ToString("N0") : "\u2014", -1, nf, hist.ContainsKey("fps") ? hist["fps"].ToArray() : null, false, false, propio && hist.ContainsKey("fps") && hist["fps"].Count > 0 ? Math.Max(1, hist["fps"].Max() * 1.25) : 0);   // con aire arriba: si no, unos FPS parejos llenan todo el gráfico
+            if (fpsMin.Count > 1) p.Pie(fpsMin.Average(z => z.Value).ToString("N0") + "\t" + fpsMin.Min(z => z.Value).ToString("N0"));   // del último minuto
+        } else if (tipo == "disco" && !pan) {
+            foreach (var x in Sensores.Discos) {
+                string kt = "disco_temp_" + x.Nombre; bool hayT = d.ContainsKey(kt); double t = hayT ? d[kt] : 0;
+                int nv = x.Usado >= 90 || t >= 75 ? 2 : x.Usado >= 75 || t >= 65 ? 1 : 0;
+                p.AddRowMax(Idioma.T("Disco") + " " + x.Nombre + "\t" + (hayT ? t.ToString("N0") + "°C  ·  " : "") + x.LibreGB.ToString("N0") + " " + Idioma.T("GB libres"), x.Usado.ToString("N0") + "%", x.Usado / 100.0, nv, null, false, false, 0);
+            }
+        } else if (tipo == "disco") {
+            foreach (var x in Sensores.Discos) {
+                int nv = x.Usado >= 90 ? 2 : x.Usado >= 75 ? 1 : 0; p.AddRowMax(Idioma.T("Disco") + " " + x.Nombre + "\t" + x.LibreGB.ToString("N0") + " " + Idioma.T("GB libres"), x.Usado.ToString("N0") + "%", x.Usado / 100.0, nv, null, false, false, 0);
+                string kt = "disco_temp_" + x.Nombre; if (!d.ContainsKey(kt)) continue;   // discos sin sensor (USB, algunos RAID): solo el espacio
+                double t = d[kt]; p.AddRowMax(Idioma.T("Temperatura") + " " + x.Nombre, t.ToString("N0") + "°C", -1, t >= 75 ? 2 : t >= 65 ? 1 : 0, Historia(kt), false, false, 100); p.Clave("disco_temp");
+            }
+        } else if (tipo == "ram") {
+            if (!d.ContainsKey("ram_gb")) return;
+            if (!pan) { p.AddRowMax(Idioma.T("RAM disponible"), d["ram_libre_gb"].ToString("N1") + " GB", -1, 0, null, false, false, 0); p.Clave("ram_uso"); }
+            p.AddRowMax(Idioma.T("RAM usada") + "\t" + d["ram_uso"].ToString("N0") + "% " + Idioma.T("de") + " " + d["ram_total_gb"].ToString("N0") + " GB", d["ram_gb"].ToString("N1") + " GB", -1, Nv("ram_uso"), Historia("ram_uso"), false, false, 100); p.Clave("ram_uso");
+            p.DeUso();
+            if (pan) { p.AddRowMax(Idioma.T("RAM disponible"), d["ram_libre_gb"].ToString("N1") + " GB", -1, 0, Historia("ram_libre"), false, false, 100); p.Clave("ram_uso"); }
+        } else if (tipo == "placa") {
+            bool hay = d.ContainsKey("placa_temp"); double t = hay ? d["placa_temp"] : 0;
+            string mod = cfg.B("mostrar_modelos") && Sensores.PlacaNombre != "" ? "\t" + Sensores.PlacaNombre : "";
+            p.AddRowMax(Idioma.T("Placa madre") + mod, hay ? t.ToString("N0") + "°C" : "N/D", -1, t >= 80 ? 2 : t >= 70 ? 1 : 0, Historia("placa_temp"), false, false, 100); p.Clave("placa_temp"); if (hay) p.Termica();
+        } else if (tipo == "totales") {
+            foreach (var m in new[] { "total_bajado", "total_subido" }) {
+                if (!pan) { p.AddRowMax(Idioma.T(Etq[m][0]), d.ContainsKey(m) ? (d[m] / 1048576).ToString("N0") + " MB" : "N/D", -1, 0, null, false, false, 0); p.Clave(m); p.NumeroGrande(); continue; }
+                double[] h = Historia(m); double min = h.Length > 0 ? h.Min() : 0;   // el gráfico muestra cuánto fue sumando
+                p.AddRowMax(Idioma.T(Etq[m][0]), d.ContainsKey(m) ? (d[m] / 1048576).ToString("N0") + " MB" : "N/D", -1, 0, h.Select(v => (v - min) / 1048576).ToArray(), false, false, 0); p.Clave(m);
+            }
+        }
+    }
+    static bool SinTrafico(string m, Dictionary<string, double> d) { return !d.ContainsKey(m) || d[m] < 0.1; }   // en Mbps
+    double[] Historia(string k) { return hist.ContainsKey(k) ? hist[k].ToArray() : new double[0]; }
+    // Al cerrar el juego: el widget grande vuelve entero, en su lugar y con su tamaño, aunque el juego haya cambiado la resolución
+    void RestaurarPanel() {
+        if (estado == 1) return;
+        try {
+            if (tAlto != null) tAlto.Stop();
+            if (tFade != null) tFade.Stop();
+            Glass.Alfa = 255; animandoAlto = false; panelAlto = -1; panelAltoObj = -1; ultimaCaptura = DateTime.MinValue; topAplicado = null;
+            if (notch) SalirNotch();
+            Posicionar(); dash.Escala = EscalaAutoPanel((float)Math.Max(0.5, cfg.D("escala")));
+            DibujarPanel(Sensores.Ultimo); Posicionar();
+            if (cfg.B("mostrar_siempre") || forzarPorAlerta) { if (!form.Visible) Aparecer(); else Pintar(); }
+            panelHome = form.Bounds;
+        } catch (Exception e) { Log.Error("restaurar panel: " + e.Message); }
+    }
+    // Autoescalado del panel grande según el monitor: en pantallas chicas se achica un poco para no verse enorme.
+    float EscalaAutoPanel(float escManual) {
+        if (cfg.Has("panel_auto_escala") && !cfg.B("panel_auto_escala")) return escManual;   // activado por defecto
+        try {
+            var s = Screen.FromHandle(form.Handle).Bounds;
+            float f = Math.Max(0.7f, Math.Min(1f, s.Height / 1080f));   // ref 1080 de alto; no agranda, y no baja de 70%
+            return escManual * f;
+        } catch { return escManual; }
     }
     void ColoresTexto(bool oscuro) {
         // Sobre fondo claro el vidrio también se aclara (como un Acrílico claro) y las letras pasan a oscuras
@@ -904,7 +1164,7 @@ public class Radar {
         Notch.Preocupado = alertas.Count > 0 || ni.Any(x => x >= 2);
         ultimoNotch = d; Parpadeo();
         using (var bmp = Notch.Render(et.ToArray(), va.ToArray(), ni.ToArray(), (float)Math.Max(0.5, cfg.D("escala")), cfg.S("tema") == "claro", alfa,
-                                      C("color_acento1"), C("color_advertencia"), C("color_critico"), cfg.S("fuente_etiqueta"))) {
+                                      CBarra("color_acento1"), CBarra("color_advertencia"), CBarra("color_critico"), cfg.S("fuente_etiqueta"))) {
             var sc = Screen.FromHandle(Notch.Fg()).Bounds;
             form.Size = bmp.Size;
             form.Location = new Point(sc.Left + (sc.Width - bmp.Width) / 2, sc.Top);
@@ -932,7 +1192,7 @@ public class Radar {
         if (alertas.Count > 0) it.Add(new Notch.Item { Etq = "⚠", Val = alertas[0], Nivel = 2 });
         int alfa = (int)(Math.Max(0.2, Math.Min(1.0, cfg.D("opacidad_notch"))) * 255);
         ultimoNotch = d; Parpadeo();
-        using (var bmp = Notch.RenderTira(it, (float)Math.Max(0.5, cfg.D("escala")), alfa, C("color_advertencia"), C("color_critico"), DateTime.Now.ToString("t"))) {
+        using (var bmp = Notch.RenderTira(it, (float)Math.Max(0.5, cfg.D("escala")), alfa, CBarra("color_advertencia"), CBarra("color_critico"), DateTime.Now.ToString("t"))) {
             var sc = Screen.FromHandle(Notch.Fg()).Bounds;
             form.Size = bmp.Size;
             form.Location = new Point(sc.Left + (sc.Width - bmp.Width) / 2, sc.Top);

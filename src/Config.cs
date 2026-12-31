@@ -33,7 +33,7 @@ public class Config {
         d["unidad_red"] = "Mbps";
         d["tema"] = "oscuro";
         d["sombra"] = true;
-        d["modo_notch"] = false; d["estilo_notch_juego"] = "tira"; d["notch_estilo"] = "notch";
+        d["modo_notch"] = false; d["estilo_notch_juego"] = "tira"; d["notch_estilo"] = "notch"; d["notch_tema"] = "clasico";
         d["opacidad_notch"] = 0.53;
         d["efecto_panel"] = "acrilico";
         d["nivel_desenfoque"] = 4;
@@ -42,10 +42,12 @@ public class Config {
         d["borde_notch"] = false;
         d["color_fondo"] = "#08090B";
         d["mostrar_fps"] = true;
+        d["modo_notch_tapado"] = true;
         d["mostrar_encabezado"] = false;
         d["ancho_panel"] = 290;
         d["escala"] = 1;
         d["transparencia_vidrio"] = 0.69;
+        d["brillo_panel"] = 0;   // -1 más oscuro, 1 más claro
         d["fuente_etiqueta"] = "Segoe UI Variable Text";
         d["alarma_sonido"] = true;
         d["alarma_notificacion"] = true;
@@ -58,7 +60,7 @@ public class Config {
         d["limite_vram_uso"] = new object[] { 90, 98 };
         d["metricas"] = new object[] { "cpu_uso", "cpu_temp", "gpu_uso", "gpu_temp", "vram_uso", "ram_uso", "ram_gb", "red_bajada", "red_subida", "total_bajado", "total_subido", "bateria" };
         d["solo_clima_fuera_de_juego"] = true;
-        d["solo_clima_red"] = true; d["solo_clima_calendario"] = true; d["no_juegos"] = ""; d["juegos_en_navegador"] = false; d["estilo_panel"] = "clasico"; d["solo_clima_temps"] = true; d["notch_escritorio"] = true; d["notch_monitor"] = -2; d["carpeta_capturas"] = ""; d["google_ics"] = ""; d["recordatorios"] = new object[0]; d["notas"] = new object[0]; d["google_token"] = ""; d["google_correo"] = ""; d["notch_ocultar_maximizada"] = true; d["atajos"] = true; d["notch_avisos"] = true; d["tuya_id"] = ""; d["tuya_secreto"] = ""; d["tuya_region"] = "us"; d["casa_nombres"] = ""; d["casa_grupos"] = ""; d["notch_casa"] = false; d["esquina_activa"] = "ninguna"; d["notch_hora"] = false; d["notch_clima"] = true; d["notch_temps"] = true; d["notch_adaptativo"] = true; d["notch_retardo_ms"] = 1000; d["notch_aviso_musica"] = true; d["notch_capturas"] = true; d["portapapeles"] = true; d["portapapeles_max"] = 1000; d["portapapeles_dias"] = 0; d["accesos"] = "";
+        d["solo_clima_red"] = true; d["solo_clima_calendario"] = true; d["no_juegos"] = ""; d["juegos_en_navegador"] = false; d["estilo_panel"] = "clasico"; d["solo_clima_temps"] = true; d["notch_escritorio"] = true; d["notch_monitor"] = -2; d["carpeta_capturas"] = ""; d["google_ics"] = ""; d["recordatorios"] = new object[0]; d["notas"] = new object[0]; d["notch_ocultar_maximizada"] = true; d["atajos"] = true; d["notch_avisos"] = true; d["tuya_id"] = ""; d["tuya_secreto"] = ""; d["tuya_region"] = "us"; d["casa_nombres"] = ""; d["casa_grupos"] = ""; d["notch_casa"] = false; d["esquina_activa"] = "ninguna"; d["notch_hora"] = false; d["notch_clima"] = true; d["notch_temps"] = true; d["notch_adaptativo"] = true; d["notch_retardo_ms"] = 1000; d["notch_aviso_musica"] = true; d["notch_capturas"] = true; d["portapapeles"] = true; d["portapapeles_max"] = 1000; d["portapapeles_dias"] = 0; d["accesos"] = "";
         d["musica"] = false;
         d["musica_letra"] = true; d["musica_letra_notch"] = true;
         d["musica_letra_ajuste_ms"] = 0;
@@ -71,12 +73,14 @@ public class Config {
         d["clima_lat"] = null;
         d["clima_lon"] = null;
         d["clima_cada_min"] = 15;
-        d["clima_animacion"] = "periodica";
+        d["clima_animacion"] = "no";
         d["acento_auto"] = true;
         d["iniciar_con_windows"] = true;
         d["efecto_ventana"] = "ninguno";
         d["ping_host"] = "1.1.1.1"; d["titulo"] = "RADAR PC"; d["alarma_repetir_cada_s"] = 60;
-        d["mostrar_modelos"] = true; d["modo_juego"] = false; d["modo_juego_v2"] = true; d["solo_juego_procesos"] = true; d["solo_juego_volumen"] = true; d["solo_juego_v1"] = true; d["paleta"] = "personal"; d["animacion_entrada"] = true; d["ojos_bindi"] = true; d["idioma"] = "es"; d["separadores_auto"] = true; d["clima_fondo_animado"] = true; d["texto_auto"] = true;
+        d["mostrar_modelos"] = true; d["modo_juego"] = false; d["modo_juego_v2"] = true; d["solo_juego_procesos"] = true; d["solo_juego_volumen"] = true; d["solo_juego_v1"] = true; d["paleta"] = "personal"; d["animacion_entrada"] = true; d["ojos_bindi"] = true; d["idioma"] = "es"; d["separadores_auto"] = true; d["clima_fondo_animado"] = true; d["texto_auto"] = true; d["musica_mantener_pausa"] = true; d["notch_auto_escala"] = true; d["panel_auto_escala"] = true; d["fondo_negro_juego"] = false;
+        d["fondo_negro_juego"] = true;   // solo actúa junto con "separar_juego"
+        d["debajo_de_todo"] = true; d["botones_wallpaper"] = true; d["color_botones"] = "";
         d["x"] = null; d["y"] = null;
         return d;
     }

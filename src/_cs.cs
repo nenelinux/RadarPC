@@ -24,6 +24,8 @@ public static class Win {
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     // Encima de todo (o no), sin mover, redimensionar ni activar la ventana
     public static void SetTop(IntPtr h, bool top) { SetWindowPos(h, new IntPtr(top ? -1 : -2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
+    // Mandar la ventana al fondo, debajo de todas las demás (HWND_BOTTOM), sin mover ni activar
+    public static void SetBottom(IntPtr h) { SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);

@@ -110,6 +110,7 @@ public static class Sensores {
 
     // ---- Discos: espacio usado y libre (cada 30 s)
     public class Disco { public string Nombre; public double Usado, LibreGB; }
+    public static volatile string PlacaNombre = "";
     public static volatile Disco[] Discos = new Disco[0];
     static DateTime discosLeidos = DateTime.MinValue;
     static void LeerDiscos() {
@@ -160,6 +161,7 @@ public static class Sensores {
         if (GlobalMemoryStatusEx(m)) {
             double usado = m.ullTotalPhys - m.ullAvailPhys;
             d["ram_uso"] = usado / m.ullTotalPhys * 100; d["ram_gb"] = usado / (1024.0 * 1024 * 1024);
+            d["ram_libre"] = 100 - d["ram_uso"]; d["ram_libre_gb"] = m.ullAvailPhys / (1024.0 * 1024 * 1024); d["ram_total_gb"] = m.ullTotalPhys / (1024.0 * 1024 * 1024);
         }
         long rx, tx; RedBytes(out rx, out tx); var ahora = DateTime.UtcNow;
         double dt = Math.Max((ahora - redT).TotalSeconds, 0.001);
@@ -200,6 +202,7 @@ public static class Sensores {
                 var wc = new WebClientCorto();
                 string json = wc.DownloadString("http://127.0.0.1:8085/data.json");
                 var raiz = new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.DeserializeObject(json) as Dictionary<string, object>;
+                try { PlacaYDiscos(raiz, d); } catch (Exception ex) { if (!avisoPlaca) { avisoPlaca = true; Log.Error("placa y discos: " + ex.Message); } }
                 var temps = new Dictionary<string, double>();
                 var pila = new Stack<KeyValuePair<Dictionary<string, object>, bool>>();
                 pila.Push(new KeyValuePair<Dictionary<string, object>, bool>(raiz, false));
@@ -234,6 +237,76 @@ public static class Sensores {
             } catch { }
         }
         return d;
+    }
+    // ---- Temperatura de la placa madre y de cada disco (también de LibreHardwareMonitor)
+    static bool avisoPlaca;
+    class Sensor { public string Nombre, Id; public double Valor; }
+    class FisicoLhm { public string Modelo, Id; public double Temp; }
+    static readonly Regex NoEsTemp = new Regex("warning|critical|limit|resolution|threshold", RegexOptions.IgnoreCase);
+    static void PlacaYDiscos(Dictionary<string, object> raiz, Dictionary<string, double> d) {
+        var placa = new List<Sensor>(); var discos = new List<FisicoLhm>();
+        Recorrer(raiz, "", placa, discos);
+        double tp = TempPlaca(placa); if (tp > 0) d["placa_temp"] = tp;
+        if (discos.Count == 0) return;
+        LeerMapaDiscos();
+        foreach (var kv in mapaDiscos) {
+            string modelo = Simple(kv.Value.Modelo); int n = kv.Value.Numero;
+            // Mismo modelo; si hay dos iguales, el que además coincide en número. Si ningún modelo coincide, no se adivina.
+            var iguales = discos.Where(x => { string a = Simple(x.Modelo); return a != "" && modelo != "" && (a.Contains(modelo) || modelo.Contains(a)); }).ToList();
+            var f = iguales.Count == 1 ? iguales[0] : iguales.FirstOrDefault(x => x.Id.EndsWith("/" + n));
+            if (f != null) d["disco_temp_" + kv.Key] = f.Temp;
+        }
+    }
+    static string Simple(string s) { return Regex.Replace((s ?? "").ToLowerInvariant(), "[^a-z0-9]", ""); }
+    static void Recorrer(Dictionary<string, object> n, string hw, List<Sensor> placa, List<FisicoLhm> discos) {
+        string id = Txt(n, "HardwareId"), img = Txt(n, "ImageURL").ToLowerInvariant();
+        var hijos = n.ContainsKey("Children") ? n["Children"] as object[] : null;
+        if (id != "") hw = id;
+        if (img.Contains("mainboard") && PlacaNombre == "") PlacaNombre = Txt(n, "Text");
+        if (id != "" && img.Contains("hdd")) {
+            var l = new List<Sensor>(); Temperaturas(n, l);
+            var s = l.FirstOrDefault(x => !NoEsTemp.IsMatch(x.Nombre) && x.Valor > 0 && x.Valor < 120);
+            if (s != null) discos.Add(new FisicoLhm { Modelo = Txt(n, "Text"), Id = id, Temp = s.Valor });
+            return;
+        }
+        if (id != "" && (id.StartsWith("/lpc/") || id.StartsWith("/ec"))) { Temperaturas(n, placa); return; }
+        if (hijos != null) foreach (var h in hijos) { var hd = h as Dictionary<string, object>; if (hd != null) Recorrer(hd, hw, placa, discos); }
+    }
+    static void Temperaturas(Dictionary<string, object> n, List<Sensor> l) {
+        var hijos = n.ContainsKey("Children") ? n["Children"] as object[] : null;
+        string val = Txt(n, "Value");
+        if ((hijos == null || hijos.Length == 0) && val.Contains("°C")) {
+            var m = Regex.Match(val, @"\d+([.,]\d+)?");
+            if (m.Success) l.Add(new Sensor { Nombre = Txt(n, "Text"), Id = Txt(n, "SensorId"), Valor = double.Parse(m.Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture) });
+        }
+        if (hijos != null) foreach (var h in hijos) { var hd = h as Dictionary<string, object>; if (hd != null) Temperaturas(hd, l); }
+    }
+    static double TempPlaca(List<Sensor> l) {
+        var ok = l.Where(x => x.Valor >= 10 && x.Valor < 120 && !NoEsTemp.IsMatch(x.Nombre)).ToList();
+        var s = ok.FirstOrDefault(x => Regex.IsMatch(x.Nombre, "motherboard|mainboard", RegexOptions.IgnoreCase))
+             ?? ok.FirstOrDefault(x => Regex.IsMatch(x.Nombre, @"^system( ?#?\d)?$", RegexOptions.IgnoreCase))
+             // Placas que LibreHardwareMonitor no conoce: en los chips Nuvoton nuevos el sensor 2 es SYSTIN (la placa)
+             ?? ok.FirstOrDefault(x => Regex.IsMatch(x.Id, @"/nct67(79|9\d)\w*/\d+/temperature/2$", RegexOptions.IgnoreCase))
+             ?? ok.FirstOrDefault(x => !Regex.IsMatch(x.Nombre, "cpu|core|vrm|mos|pch|chipset|dimm|m\\.?2", RegexOptions.IgnoreCase));
+        return s == null ? -1 : s.Valor;
+    }
+    // Qué disco físico hay detrás de cada letra (se relee cada 10 minutos o si cambian las unidades)
+    class Fisico { public string Modelo; public int Numero; }
+    static Dictionary<string, Fisico> mapaDiscos = new Dictionary<string, Fisico>(); static DateTime mapaT = DateTime.MinValue; static string mapaFirma = "";
+    static void LeerMapaDiscos() {
+        string firma = string.Join(",", Discos.Select(x => x.Nombre));
+        if (firma == mapaFirma && (DateTime.UtcNow - mapaT).TotalMinutes < 10) return;
+        mapaFirma = firma; mapaT = DateTime.UtcNow;
+        var modelos = new Dictionary<int, string>(); var mapa = new Dictionary<string, Fisico>();
+        using (var s = new System.Management.ManagementObjectSearcher("SELECT Index, Model FROM Win32_DiskDrive"))
+            foreach (var o in s.Get()) modelos[Convert.ToInt32(o["Index"])] = Convert.ToString(o["Model"]);
+        using (var s = new System.Management.ManagementObjectSearcher("SELECT Antecedent, Dependent FROM Win32_LogicalDiskToPartition"))
+            foreach (var o in s.Get()) {
+                var a = Regex.Match(Convert.ToString(o["Antecedent"]), @"#(\d+),"); var b = Regex.Match(Convert.ToString(o["Dependent"]), "\"([A-Z]:)\"");
+                int n; string mod;
+                if (a.Success && b.Success && int.TryParse(a.Groups[1].Value, out n) && modelos.TryGetValue(n, out mod)) mapa[b.Groups[1].Value] = new Fisico { Modelo = mod, Numero = n };
+            }
+        mapaDiscos = mapa;
     }
     static string Txt(Dictionary<string, object> n, string k) { object o; return n != null && n.TryGetValue(k, out o) && o != null ? o.ToString() : ""; }
 }

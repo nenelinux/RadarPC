@@ -33,13 +33,14 @@ public partial class NotchEscritorio {
         var viejo = avisoMini;
         if (AvisoRadar(titulo, texto, 4, "\uE722", boton, accion)) { avisoMini = mini; if (viejo != null && viejo != mini) viejo.Dispose(); Pintar(); } else mini.Dispose();
     }
+    bool avisoSinGuardar;
     public bool AvisoRadar(string titulo, string texto, double seg, string glifo, string boton, Action accion, Color c1 = default(Color), Color c2 = default(Color)) {
         if (!Habilitado || enJuego) return false;
         if (t > 0 && !modoAviso) return false;   // ya está abierto el notch completo
         avisoMusica = false; arrastrando = false;
         avisoApp = "Radar PC"; avisoTitulo = titulo; avisoTexto = texto ?? "";
         avisoGlifo = glifo; avisoBoton = boton; avisoAccion = accion; avisoC1 = c1; avisoC2 = c2; avisoMini = null;
-        Notificaciones.Agregar(titulo, texto, glifo, false);
+        if (!avisoSinGuardar) Notificaciones.Agregar(titulo, texto, glifo, false);
         avisoInicio = DateTime.UtcNow; avisoHasta = avisoInicio.AddSeconds(seg);
         if (modoAviso && t > 0) { IniciarAnim(); return true; }
         modoAviso = true; hoverZ = null;
@@ -88,7 +89,7 @@ public partial class NotchEscritorio {
         float gap = 10, tw = (x1 - x0 - gap * 2) / 3, ty = 38, th = H - ty - 14;
         for (int i = 0; i < 3; i++) {
             var r = new RectangleF(x0 + i * (tw + gap), ty, tw, th); var c = ColorTranslator.FromHtml(ops[i][3]); bool on = arrHover == ops[i][0];
-            using (var p = Redondo(r, 18)) using (var b = new SolidBrush(on ? Mezcla(caja2Base, c, 0.45f) : Mezcla(cajaBase, c, 0.12f))) g.FillPath(b, p);
+            using (var p = Redondo(r, 18)) using (var b = new SolidBrush(TemaH > 0 ? Color.FromArgb(on ? 150 : 46, c) : on ? Mezcla(caja2Base, c, 0.45f) : Mezcla(cajaBase, c, 0.12f))) Velo(g, b, p);
             Icono(g, ops[i][1], r.X + r.Width / 2, r.Y + r.Height / 2 - 12, 22, on ? Color.White : c);
             using (var f = F(12f, true)) TextoC(g, Idioma.T(ops[i][2]), f, Color.White, new RectangleF(r.X + 4, r.Y + r.Height / 2 + 8, r.Width - 8, 32), true, true);
             Zona(r, ops[i][0]);
@@ -130,7 +131,7 @@ public partial class NotchEscritorio {
         var st = g.Save(); g.TranslateTransform(cx, cy);
         float px = saludoCaja.Left + saludoCaja.Width * k + 2;
         var cl = g.Clip; g.SetClip(new RectangleF(saludoCaja.Left - 4, saludoCaja.Top - 8, px - saludoCaja.Left + 4, saludoCaja.Height + 16));
-        using (var b = new SolidBrush(Color.White)) g.FillPath(b, saludoTrazo);
+        using (var b = new SolidBrush(Tinta(Color.White))) g.FillPath(b, saludoTrazo);
         g.Clip = cl;
         if (k < 1f) using (var b = new SolidBrush(Color.FromArgb(150, 170, 210, 255))) g.FillEllipse(b, px - 3, saludoCaja.Bottom - 10, 6, 6);
         g.Restore(st);
@@ -159,14 +160,14 @@ public partial class NotchEscritorio {
         if (avisoBoton != null) {
             using (var f = F(12.5f, true)) {
                 float bw = g.MeasureString(Idioma.T(avisoBoton), f).Width + 30;
-                var rbt = new RectangleF(x1 - bw, 30, bw, 34); x1 = rbt.X - 10;
+                var rbt = new RectangleF(x1 - bw, 21, bw, 32); x1 = rbt.X - 10;
                 using (var p = Redondo(rbt, 17)) using (var b = new SolidBrush(c1)) g.FillPath(b, p);
                 using (var b = new SolidBrush(Color.White)) using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center }) g.DrawString(Idioma.T(avisoBoton), f, b, rbt, sf);
                 Zona(rbt, "aviso_boton");
             }
         }
         var mini = avisoMini;
-        var ri = mini != null ? new RectangleF(x0 + 4, 12, 68, H - 30) : new RectangleF(x0 + 6, 16, 56, 56);
+        var ri = mini != null ? new RectangleF(x0 + 4, 11, 54, H - 22) : new RectangleF(x0 + 6, 14, 46, 46);
         if (mini != null) {
             // Miniatura de la imagen copiada (recortada al centro)
             using (var p = Redondo(ri, 12)) {
@@ -176,18 +177,19 @@ public partial class NotchEscritorio {
                 g.Clip = cl;
             }
         } else {
-            using (var p = Redondo(ri, 16)) using (var b = new LinearGradientBrush(ri, c1, c2, 45f)) g.FillPath(b, p);
-            Icono(g, glifo, ri.X + ri.Width / 2, ri.Y + ri.Height / 2, 24, Color.White);
+            using (var p = Redondo(ri, 14)) using (var b = new LinearGradientBrush(ri, c1, c2, 45f)) g.FillPath(b, p);
+            Superficie(ri, true);
+            Icono(g, glifo, ri.X + ri.Width / 2, ri.Y + ri.Height / 2, 20, Color.White);
         }
-        float tx = ri.Right + 14, tw = x1 - tx;
-        using (var f = F(12.5f)) TextoC(g, (avisoApp != "" ? avisoApp + "  ·  " : "") + Idioma.T("ahora"), f, cGris, new RectangleF(tx, 12, tw, 18), false);
-        using (var f = F(17, true)) TextoC(g, avisoTitulo, f, Color.White, new RectangleF(tx, 31, tw, 26), false);
-        using (var f = F(14f)) TextoC(g, avisoTexto, f, Color.FromArgb(215, 218, 224), new RectangleF(tx, 58, tw, 22), false);
+        float tx = ri.Right + 12, tw = x1 - tx;
+        using (var f = F(11.5f)) TextoC(g, (avisoApp != "" ? avisoApp + "  ·  " : "") + Idioma.T("ahora"), f, cGris, new RectangleF(tx, 9, tw, 15), false);
+        using (var f = F(15, true)) TextoC(g, avisoTitulo, f, Color.White, new RectangleF(tx, 25, tw, 22), false);
+        using (var f = F(12.5f)) TextoC(g, avisoTexto, f, Color.FromArgb(215, 218, 224), new RectangleF(tx, 46, tw, 18), false);
         // Barrita de tiempo restante (solo en las notificaciones de Windows, no en los avisos de Radar PC)
         if (avisoGlifo == null) {
         double tot = (avisoHasta - avisoInicio).TotalSeconds, k = tot > 0 ? Math.Max(0, Math.Min(1, (avisoHasta - DateTime.UtcNow).TotalSeconds / tot)) : 0;
-        var rb = new RectangleF(x0 + 6, H - 16, x1 - x0 - 6, 3);
-        using (var p = Redondo(rb, 1.5f)) using (var b = new SolidBrush(Color.FromArgb(40, 255, 255, 255))) g.FillPath(b, p);
+        var rb = new RectangleF(x0 + 6, H - 10, x1 - x0 - 6, 3);
+        using (var p = Redondo(rb, 1.5f)) using (var b = new SolidBrush(Tinta(Color.FromArgb(40, 255, 255, 255)))) g.FillPath(b, p);
         if (k > 0.01) using (var p = Redondo(new RectangleF(rb.X, rb.Y, (float)(rb.Width * k), rb.Height), 1.5f)) using (var b = new LinearGradientBrush(rb, c1, c2, 0f)) g.FillPath(b, p);
         }
         Zona(new RectangleF(OREJA, 0, W - OREJA * 2, H), "aviso");

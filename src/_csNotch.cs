@@ -108,7 +108,8 @@ public static class Notch {
                 // Fondo: negro con las esquinas de abajo redondeadas y un brillo finito abajo
                 float r = 12f * esc;
                 using (var gp = new GraphicsPath()) {
-                    gp.AddLine(0, 0, wi, 0); gp.AddLine(wi, 0, wi, hi - r);
+                    // El borde de arriba arranca 2px por fuera del bitmap: así la primera fila visible queda interior y 100% opaca (sin costura clara al estar pegada al borde de la pantalla)
+                    gp.AddLine(0, -2, wi, -2); gp.AddLine(wi, -2, wi, hi - r);
                     gp.AddArc(wi - r * 2, hi - r * 2, r * 2, r * 2, 0, 90); gp.AddArc(0, hi - r * 2, r * 2, r * 2, 90, 90); gp.CloseFigure();
                     using (var b = new LinearGradientBrush(new RectangleF(0, 0, wi, hi), Color.FromArgb(alfa, 16, 16, 18), Color.FromArgb(alfa, 6, 6, 7), 90f)) g.FillPath(b, gp);
                 }
@@ -171,8 +172,9 @@ public static class Notch {
                 // Forma de notch: arriba recto (pegado al borde), abajo redondeado
                 float r = H * 0.5f;
                 using (GraphicsPath gp = new GraphicsPath()) {
-                    gp.AddLine(0, 0, W, 0);
-                    gp.AddLine(W, 0, W, H - r);
+                    // Arriba 2px por fuera del bitmap para que la primera fila quede interior y 100% opaca (sin costura clara pegada al borde de la pantalla)
+                    gp.AddLine(0, -2, W, -2);
+                    gp.AddLine(W, -2, W, H - r);
                     gp.AddArc(W - 2 * r, H - 2 * r, 2 * r, 2 * r, 0, 90);
                     gp.AddLine(W - r, H, r, H);
                     gp.AddArc(0, H - 2 * r, 2 * r, 2 * r, 90, 90);

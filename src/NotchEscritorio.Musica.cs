@@ -46,18 +46,18 @@ public partial class NotchEscritorio {
         // Oscurecido para que se lea el texto
         using (var b = new LinearGradientBrush(r, Color.FromArgb(215, 0, 0, 0), Color.FromArgb(110, 0, 0, 0), 0f)) g.FillRectangle(b, r);
         using (var b = new LinearGradientBrush(new RectangleF(r.X, r.Y, r.Width, r.Height), Color.FromArgb(0, 0, 0, 0), Color.FromArgb(120, 0, 0, 0), 90f)) g.FillRectangle(b, r);
-        float x0 = r.X + 24, xb = r.Right - 24 - 156;
-        using (var f = F(11.5f, true)) TextoC(g, Idioma.T("Reproduciendo ahora") + (avisoTexto != "" ? "  ·  " + avisoTexto : ""), f, Color.FromArgb(200, 255, 255, 255), new RectangleF(x0, 18, xb - x0 - 10, 16), false);
-        using (var f = F(19, true)) TextoC(g, avisoTitulo, f, Color.White, new RectangleF(x0, 38, xb - x0 - 10, 28), false);
-        using (var f = F(14)) TextoC(g, avisoApp, f, Color.FromArgb(225, 255, 255, 255), new RectangleF(x0, 68, xb - x0 - 10, 20), false);
+        float x0 = r.X + 24, xb = r.Right - 22 - 138;
+        using (var f = F(11.5f, true)) TextoC(g, Idioma.T("Reproduciendo ahora") + (avisoTexto != "" ? "  ·  " + avisoTexto : ""), f, Color.FromArgb(200, 255, 255, 255), new RectangleF(x0, 13, xb - x0 - 14, 16), false);
+        using (var f = F(17.5f, true)) TextoC(g, avisoTitulo, f, Color.White, new RectangleF(x0, 29, xb - x0 - 14, 25), false);
+        using (var f = F(13)) TextoC(g, avisoApp, f, Color.FromArgb(225, 255, 255, 255), new RectangleF(x0, 55, xb - x0 - 14, 19), false);
         // Botones: anterior · pausa/reproducir · siguiente, con el color de la carátula
         var md = Media.Actual; bool sonando = md != null && md.Sonando;
         Color ac = ColorDeCaratula(por);
         bool acClaro = (ac.R * 299 + ac.G * 587 + ac.B * 114) / 1000 > 150;
-        float cy = 58, bx = xb;
-        var bots = new[] { new { A = "am_prev", G = "\uE892", T = 40f }, new { A = "am_play", G = sonando ? "\uE769" : "\uE768", T = 52f }, new { A = "am_next", G = "\uE893", T = 40f } };
+        float cy = H / 2, bx = xb;
+        var bots = new[] { new { A = "am_prev", G = "\uE892", T = 34f }, new { A = "am_play", G = sonando ? "\uE769" : "\uE768", T = 46f }, new { A = "am_next", G = "\uE893", T = 34f } };
         foreach (var b in bots) {
-            bool grande = b.T > 50;
+            bool grande = b.T > 40;
             var rb = new RectangleF(bx, cy - b.T / 2, b.T, b.T);
             var modoAnt = g.PixelOffsetMode; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             Color ci;
@@ -72,7 +72,7 @@ public partial class NotchEscritorio {
                 using (var br = new SolidBrush(Color.FromArgb(85, Mezcla(ac, Color.White, 0.35f)))) g.FillEllipse(br, rb);
                 ci = Color.White;
             }
-            SimboloMedia(g, b.A == "am_prev" ? "prev" : b.A == "am_next" ? "next" : (sonando ? "pausa" : "play"), rb.X + b.T / 2, rb.Y + b.T / 2, grande ? 9f : 7f, ci);
+            SimboloMedia(g, b.A == "am_prev" ? "prev" : b.A == "am_next" ? "next" : (sonando ? "pausa" : "play"), rb.X + b.T / 2, rb.Y + b.T / 2, grande ? 8f : 6f, ci);
             g.PixelOffsetMode = modoAnt;
             Zona(rb, b.A); bx += b.T + 12;
         }

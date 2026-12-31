@@ -67,8 +67,9 @@ public static class Grabadora {
     public static string UltimoArchivo;
     public static Action<string> Terminado;   // ruta del video (null si falló)
     public static Action<string> Error;
-    static Thread hilo; static volatile bool parar;
+    static Thread hilo; static volatile bool parar; static volatile bool cancelado;
     public static DateTime Inicio;
+    public static void Cancelar() { cancelado = true; parar = true; }   // termina sin guardar el video
 
     public static string Carpeta() {
         string c = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Radar PC");
@@ -80,7 +81,7 @@ public static class Grabadora {
         if (hilo != null) return;
         if (sc.Width < 8 || sc.Height < 8) sc = Screen.FromPoint(Cursor.Position).Bounds;   // región inválida: pantalla entera
         string ruta = Path.Combine(Carpeta(), "Grabación " + DateTime.Now.ToString("yyyy-MM-dd HH.mm.ss") + ".mp4");
-        parar = false; Inicio = DateTime.Now;
+        parar = false; cancelado = false; Inicio = DateTime.Now;
         hilo = new Thread(() => Trabajar(sc, ruta)) { IsBackground = true, Name = "Grabadora", Priority = ThreadPriority.AboveNormal };
         hilo.SetApartmentState(ApartmentState.MTA); hilo.Start();
     }
@@ -138,8 +139,9 @@ public static class Grabadora {
             try { MFShutdown(); } catch { }
             hilo = null;
         }
-        bool ok = error == null && hayCuadros && File.Exists(ruta) && new FileInfo(ruta).Length > 0;
-        if (ok) { UltimoArchivo = ruta; if (Terminado != null) Terminado(ruta); }
+        bool ok = !cancelado && error == null && hayCuadros && File.Exists(ruta) && new FileInfo(ruta).Length > 0;
+        if (cancelado) { try { if (File.Exists(ruta)) File.Delete(ruta); } catch { } }   // cancelado: se descarta el video, sin aviso
+        else if (ok) { UltimoArchivo = ruta; if (Terminado != null) Terminado(ruta); }
         else { try { if (File.Exists(ruta) && new FileInfo(ruta).Length == 0) File.Delete(ruta); } catch { } if (Error != null) Error(error ?? "No se guardó ningún cuadro."); }
     }
 }

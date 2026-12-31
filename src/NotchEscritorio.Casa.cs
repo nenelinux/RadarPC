@@ -59,7 +59,8 @@ public partial class NotchEscritorio {
             if (grupo) {
                 // Grupo: fondo con un tinte azul-violeta y borde degradado
                 using (var p = Redondo(r, 18)) {
-                    using (var b = new LinearGradientBrush(r, Color.FromArgb(255, 20, 26, 44), Color.FromArgb(255, 26, 20, 44), 0f)) g.FillPath(b, p);
+                    if (TemaH > 0) Velo(g, Pincel(Vidrio(TemaH == 1 ? 1 : 0)), p);
+                    else using (var b = new LinearGradientBrush(r, Color.FromArgb(255, 20, 26, 44), Color.FromArgb(255, 26, 20, 44), 0f)) g.FillPath(b, p);
                     using (var b = new LinearGradientBrush(r, a1, a2, 0f)) using (var pn = new Pen(b, 1.6f)) g.DrawPath(pn, p);
                 }
             } else Caja(g, r, cCaja, 16);
@@ -74,7 +75,8 @@ public partial class NotchEscritorio {
             }
             // Ícono
             var ri = new RectangleF(r.X + 12, r.Y + 12, 34, 34);
-            using (var b = new SolidBrush(prendida ? Color.FromArgb(d.Tipo == "luz" ? 235 : 70, d.Tipo == "luz" ? luz : Color.FromArgb(76, 208, 125)) : Color.FromArgb(255, 34, 35, 40))) g.FillEllipse(b, ri);
+            using (var b = new SolidBrush(prendida ? Color.FromArgb(d.Tipo == "luz" ? 235 : 70, d.Tipo == "luz" ? luz : Color.FromArgb(76, 208, 125)) : Hueco(Color.FromArgb(255, 34, 35, 40)))) using (var pe = new GraphicsPath()) { pe.AddEllipse(ri); if (prendida) g.FillPath(b, pe); else Velo(g, b, pe); }
+            if (prendida && d.Tipo == "luz") Superficie(ri, true);
             Icono(g, grupo ? "\uE80A" : d.Tipo == "luz" ? "\uE82F" : "\uE7E8", ri.X + 17, ri.Y + 17, 15, prendida ? (d.Tipo == "luz" ? Color.FromArgb(40, 30, 10) : Color.White) : cGris);
             float tx = r.X + 12;
             if (grupo) {
@@ -91,7 +93,7 @@ public partial class NotchEscritorio {
             var rs = new RectangleF(r.Right - 52, r.Y + 18, 40, 22);
             using (var p = Redondo(rs, 11)) {
                 if (prendida) using (var b = new LinearGradientBrush(rs, a1, a2, 0f)) g.FillPath(b, p);
-                else using (var b = new SolidBrush(Color.FromArgb(255, 52, 53, 60))) g.FillPath(b, p);
+                else using (var b = new SolidBrush(Hueco(Color.FromArgb(255, 52, 53, 60)))) Velo(g, b, p);
             }
             using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, prendida ? rs.Right - 19 : rs.X + 3, rs.Y + 3, 16, 16);
             // Nombre y estado
@@ -107,7 +109,7 @@ public partial class NotchEscritorio {
                 for (int n = 0; n < cols.Count; n++) {
                     var rd = new RectangleF(dx + n * paso, dy, tam, tam);
                     using (var b = new SolidBrush(cols[n].c.C)) g.FillEllipse(b, rd);
-                    using (var pn = new Pen(Color.FromArgb(70, 255, 255, 255))) g.DrawEllipse(pn, rd);
+                    using (var pn = new Pen(Tinta(Color.FromArgb(70, 255, 255, 255)))) g.DrawEllipse(pn, rd);
                     Zona(RectangleF.Inflate(rd, 3, 3), "casa_color:" + d.Id + ":" + cols[n].k);
                 }
             }
@@ -115,7 +117,7 @@ public partial class NotchEscritorio {
             if (d.Brillo >= 0 && d.EnLinea) {
                 var rbar = new RectangleF(r.X + 14, r.Bottom - 22, r.Width - 28, 12);
                 float k = Math.Max(0, Math.Min(1, d.Brillo / 100f));
-                using (var p = Redondo(rbar, 6)) using (var b = new SolidBrush(Color.FromArgb(255, 46, 47, 54))) g.FillPath(b, p);
+                using (var p = Redondo(rbar, 6)) using (var b = new SolidBrush(Hueco(Color.FromArgb(255, 46, 47, 54)))) Velo(g, b, p);
                 if (prendida) {
                     var rl = new RectangleF(rbar.X, rbar.Y, Math.Max(12, rbar.Width * k), rbar.Height);
                     using (var p = Redondo(rl, 6)) using (var b = new LinearGradientBrush(new RectangleF(rbar.X - 1, rbar.Y, rbar.Width + 2, rbar.Height), Color.FromArgb(170, d.Tipo == "luz" ? luz : Color.White), d.Tipo == "luz" ? luz : Color.White, 0f)) g.FillPath(b, p);

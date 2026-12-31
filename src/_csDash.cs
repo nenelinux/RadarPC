@@ -168,8 +168,8 @@ public static class Glass {
     }
 }
 
-public class DashPanel : Control {
-    class Row { public float X0 = -1, X1 = -1; public string Sep = "linea"; public string Key = ""; public float Y0 = -1, Y1 = -1; public string Label; public string Value; public double Frac; public int Level; public double[] Hist; public bool Compact; public bool Gap; public double HistMax; }
+public partial class DashPanel : Control {
+    partial class Row { public float X0 = -1, X1 = -1; public string Sep = "linea"; public string Key = ""; public float Y0 = -1, Y1 = -1; public string Label; public string Value; public double Frac; public int Level; public double[] Hist; public bool Compact; public bool Gap; public double HistMax; }
     List<Row> rows = new List<Row>();
     public string Title = "RENDIMIENTO";
     public bool Header = true;
@@ -210,8 +210,8 @@ public class DashPanel : Control {
         using (GraphicsPath cp = Round(card, S(12)))
         using (SolidBrush cb = new SolidBrush(Velo(Claro ? 14 : 24))) g.FillPath(cb, cp);
         float ix = card.X + S(12), iw = card.Width - S(24);
-        using (var fa = Fnt(FontName, S(8.5f), FontStyle.Bold))
-        using (var ft = Fnt(FontName, S(11f), FontStyle.Bold))
+        using (var fa = Negrita(S(8.5f)))
+        using (var ft = Negrita(S(11f)))
         using (var fr = Fnt(FontName, S(9f)))
         using (var fs = Fnt(FontName, S(7.5f)))
         using (StringFormat el = new StringFormat())
@@ -219,7 +219,7 @@ public class DashPanel : Control {
             el.Trimming = StringTrimming.EllipsisCharacter; el.FormatFlags = StringFormatFlags.NoWrap;
             rt.Alignment = StringAlignment.Far;
             // Encabezado: reproductor activo
-            g.DrawString((MPlaying ? "Reproduciendo en " : "En pausa · ") + MApp, fa, bLabel, new RectangleF(ix, card.Y + S(8), iw, S(16)), el);
+            Txt(g, (MPlaying ? "Reproduciendo en " : "En pausa · ") + MApp, fa, bLabel, new RectangleF(ix, card.Y + S(8), iw, S(16)), el);
             // Portada + título + artista
             float az = S(60);
             RectangleF art = new RectangleF(ix, card.Y + S(30), az, az);
@@ -235,26 +235,26 @@ public class DashPanel : Control {
                     using (SolidBrush ph = new SolidBrush(Velo(Claro ? 22 : 40))) g.FillPath(ph, ap);
                     using (var fn = Fnt(FontName, S(20f))) using (StringFormat cc = new StringFormat()) {
                         cc.Alignment = StringAlignment.Center; cc.LineAlignment = StringAlignment.Center;
-                        g.DrawString("\u266A", fn, bLabel, art, cc);
+                        Txt(g, "\u266A", fn, bLabel, art, cc);
                     }
                 }
             }
             float tx = art.Right + S(12), tw = ix + iw - tx;
-            g.DrawString(MTitle, ft, bText, new RectangleF(tx, art.Y + S(10), tw, S(22)), el);
-            g.DrawString(MArtist, fr, bLabel, new RectangleF(tx, art.Y + S(33), tw, S(18)), el);
+            Txt(g, MTitle, ft, bText, new RectangleF(tx, art.Y + S(10), tw, S(22)), el);
+            Txt(g, MArtist, fr, bLabel, new RectangleF(tx, art.Y + S(33), tw, S(18)), el);
             // Letra sincronizada: línea actual resaltada y la siguiente en gris
             if (MLyrics) {
                 RectangleF l1 = new RectangleF(ix, card.Y + S(98), iw, S(38));
-                using (var fl1 = Fnt(FontName, S(10.5f), FontStyle.Bold))
+                using (var fl1 = Negrita(S(10.5f)))
                 using (StringFormat cc = new StringFormat()) {
                     cc.Alignment = StringAlignment.Center; cc.LineAlignment = StringAlignment.Center;
                     cc.Trimming = StringTrimming.EllipsisWord;
-                    g.DrawString(MLine1, fl1, bText, l1, cc);
+                    Txt(g, MLine1, fl1, bText, l1, cc);
                 }
                 using (var fl2 = Fnt(FontName, S(8.5f)))
                 using (StringFormat cc2 = new StringFormat()) {
                     cc2.Alignment = StringAlignment.Center; cc2.Trimming = StringTrimming.EllipsisCharacter; cc2.FormatFlags = StringFormatFlags.NoWrap;
-                    g.DrawString(MLine2, fl2, bLabel, new RectangleF(ix, card.Y + S(138), iw, S(16)), cc2);
+                    Txt(g, MLine2, fl2, bLabel, new RectangleF(ix, card.Y + S(138), iw, S(16)), cc2);
                 }
             }
             float off = LyrH();
@@ -267,8 +267,8 @@ public class DashPanel : Control {
                 if (fw > S(3)) using (GraphicsPath fp = Round(new RectangleF(ix, py, fw, S(4)), S(2))) using (SolidBrush fb = new SolidBrush(CAccent1)) g.FillPath(fb, fp);
                 using (SolidBrush kb = new SolidBrush(Claro ? CText : Color.White)) g.FillEllipse(kb, ix + fw - S(4), py - S(2), S(8), S(8));
             }
-            g.DrawString(Tiempo(MPos), fs, bLabel, ix, py + S(7));
-            g.DrawString(Tiempo(MDur), fs, bLabel, new RectangleF(ix, py + S(7), iw, S(14)), rt);
+            Txt(g, Tiempo(MPos), fs, bLabel, ix, py + S(7));
+            Txt(g, Tiempo(MDur), fs, bLabel, new RectangleF(ix, py + S(7), iw, S(14)), rt);
             // Controles centrados
             float cx = ix + iw / 2, cy = card.Y + S(150) + off;
             rPlay = new RectangleF(cx - S(18), cy - S(18), S(36), S(36));
@@ -309,9 +309,9 @@ public class DashPanel : Control {
                 using (SolidBrush ab = new SolidBrush(cr))
                     g.FillPolygon(ab, new PointF[] { new PointF(lp.Right - S(5), lp.Y - S(3.5f)), new PointF(lp.Right - S(5), lp.Y + S(3.5f)), new PointF(lp.Right, lp.Y) });
             }
-            if (MRepeat == 1) using (var f1 = Fnt(FontName, S(6.5f), FontStyle.Bold)) using (SolidBrush b1 = new SolidBrush(cr)) using (StringFormat cc = new StringFormat()) {
+            if (MRepeat == 1) using (var f1 = Negrita(S(6.5f))) using (SolidBrush b1 = new SolidBrush(cr)) using (StringFormat cc = new StringFormat()) {
                 cc.Alignment = StringAlignment.Center; cc.LineAlignment = StringAlignment.Center;
-                g.DrawString("1", f1, b1, rRep, cc);
+                Txt(g, "1", f1, b1, rRep, cc);
             }
         }
         y += MediaH() + S(10);
@@ -463,7 +463,7 @@ public class DashPanel : Control {
                         }
                     } else {
                         float r = Math.Max(1.5f, sz * 0.055f);
-                        using (SolidBrush sb = new SolidBrush(Color.FromArgb(a, 255, 255, 255))) g.FillEllipse(sb, dx - r, dy - r, r * 2, r * 2);
+                        using (SolidBrush sb = new SolidBrush(Claro ? Color.FromArgb(a, 120, 178, 232) : Color.FromArgb(a, 255, 255, 255))) g.FillEllipse(sb, dx - r, dy - r, r * 2, r * 2);   // sobre fondo claro, nieve celeste
                     }
                 }
                 IconNube(g, cx + deriva * 0.5f, ny, sz * 0.82f, k == 3 ? grisA : blancoA, k == 3 ? grisB : blancoB);
@@ -497,7 +497,7 @@ public class DashPanel : Control {
         }
     }
 
-    float WeatherHeight() { return HasWeather ? S(60) + S(12) + S(66) + S(12) : 0; }
+    float WeatherHeight() { return HasWeather && Horizonte ? AltoClimaHorizonte() : HasWeather ? S(60) + S(12) + S(66) + S(BARRA_DIA) + S(12) : 0; }
 
     // ---------------------------------------------------------------- estilo Paneles
     class Tile { public List<Row> Filas = new List<Row>(); public int Tipo; public float Alto; public bool Par; }   // Tipo 0 gráfico, 1 barra, 2 lista
@@ -507,7 +507,7 @@ public class DashPanel : Control {
             var r = rows[i];
             if (r.Hist != null && !r.Compact) {
                 lista = null;
-                var t = new Tile { Tipo = 0, Alto = S(96) }; t.Filas.Add(r);
+                var t = new Tile { Tipo = 0, Alto = S(96) + extraGraf }; t.Filas.Add(r);
                 // Dos gráficos seguidos van lado a lado
                 if (i + 1 < rows.Count && rows[i + 1].Hist != null && !rows[i + 1].Compact) { t.Filas.Add(rows[i + 1]); t.Par = true; i++; }
                 l.Add(t);
@@ -552,17 +552,17 @@ public class DashPanel : Control {
             using (SolidBrush hb = new SolidBrush(Color.FromArgb(235, cab))) g.FillPath(hb, hp);
         }
         string sub = null; int tab = titulo.IndexOf('\t'); if (tab >= 0) { sub = titulo.Substring(tab + 1); titulo = titulo.Substring(0, tab); }
-        using (var f = Fnt(FontName, S(8.5f), FontStyle.Bold)) using (SolidBrush bw = new SolidBrush(Color.White)) using (StringFormat sf = new StringFormat()) {
+        using (var f = Negrita(S(8.5f))) using (SolidBrush bw = new SolidBrush(Color.White)) using (StringFormat sf = new StringFormat()) {
             float vw = valor != "" ? g.MeasureString(valor, f).Width : 0;
             sf.Trimming = StringTrimming.EllipsisCharacter; sf.FormatFlags = StringFormatFlags.NoWrap;
-            g.DrawString(titulo, f, bw, new RectangleF(h.X + S(6), h.Y + S(4), h.Width - vw - S(14), S(16)), sf);
+            Txt(g, titulo, f, bw, new RectangleF(h.X + S(6), h.Y + S(4), h.Width - vw - S(14), S(16)), sf);
             if (!string.IsNullOrEmpty(sub)) {
                 float tw = g.MeasureString(titulo, f).Width;
                 if (tw + vw + S(30) < h.Width)
                     using (var fs = Fnt(FontName, S(7f))) using (SolidBrush bs = new SolidBrush(Color.FromArgb(200, 255, 255, 255)))
-                        g.DrawString(sub, fs, bs, new RectangleF(h.X + S(9) + tw, h.Y + S(6), h.Width - vw - tw - S(18), S(14)), sf);
+                        Txt(g, sub, fs, bs, new RectangleF(h.X + S(9) + tw, h.Y + S(6), h.Width - vw - tw - S(18), S(14)), sf);
             }
-            if (valor != "") g.DrawString(valor, f, bw, h.Right - S(6) - vw, h.Y + S(4));
+            if (valor != "") Txt(g, valor, f, bw, h.Right - S(6) - vw, h.Y + S(4));
         }
     }
     void DibujarTiles(Graphics g, float x, float w, float y) {
@@ -583,7 +583,7 @@ public class DashPanel : Control {
                     using (var fs = Fnt(FontName, S(6.5f))) using (SolidBrush bs = new SolidBrush(gris))
                         for (int i = 0; i <= 2; i++) {
                             float gy = a.Bottom - a.Height * i / 2f; g.DrawLine(pg, a.X, gy, a.Right, gy);
-                            double val = max * i / 2; g.DrawString(val >= 100 ? val.ToString("N0") : val.ToString("0.#"), fs, bs, cx + S(3), gy - S(5));
+                            double val = max * i / 2; Txt(g, val >= 100 ? val.ToString("N0") : val.ToString("0.#"), fs, bs, cx + S(3), gy - S(5));
                         }
                     int n = r.Hist.Length;
                     if (n > 1) {
@@ -613,15 +613,15 @@ public class DashPanel : Control {
                 TileFondo(g, new RectangleF(x, y, w, t.Alto), ColorTipo(gr == "cal" ? "calendario" : gr == "red" ? "red_" : gr == "proc" ? "zz" : "volumen"), Idioma.T(NombreGrupo(gr)), "");
                 if (gr == "proc") { }
                 float yy = y + S(27);
-                using (var fl = Fnt(FontName, S(8.5f))) using (var fv = Fnt(FontName, S(8.5f), FontStyle.Bold))
+                using (var fl = Fnt(FontName, S(8.5f))) using (var fv = Negrita(S(8.5f)))
                 using (var fs = Fnt(FontName, S(7f)))
                 using (SolidBrush bt = new SolidBrush(txt)) using (SolidBrush bg2 = new SolidBrush(gris)) {
                     foreach (var r in t.Filas) {
                         string lab = r.Label, sub = null; int tab = lab.IndexOf('\t'); if (tab >= 0) { sub = lab.Substring(tab + 1); lab = lab.Substring(0, tab); }
-                        g.DrawString(lab, fl, bg2, x + S(8), yy);
-                        if (sub != null) g.DrawString(sub, fs, bg2, x + S(12) + g.MeasureString(lab, fl).Width, yy + S(2));
+                        Txt(g, lab, fl, bg2, x + S(8), yy);
+                        if (sub != null) Txt(g, sub, fs, bg2, x + S(12) + g.MeasureString(lab, fl).Width, yy + S(2));
                         float vw = g.MeasureString(r.Value, fv).Width;
-                        using (SolidBrush bv = new SolidBrush(r.Level == 2 ? CCrit : r.Level == 1 ? CWarn : txt)) g.DrawString(r.Value, fv, bv, x + w - S(8) - vw, yy);
+                        using (SolidBrush bv = new SolidBrush(r.Level == 2 ? CCrit : r.Level == 1 ? CWarn : txt)) Txt(g, r.Value, fv, bv, x + w - S(8) - vw, yy);
                         r.X0 = x; r.X1 = x + w; r.Y0 = yy; r.Y1 = yy + S(20);
                         yy += S(20);
                     }
@@ -658,11 +658,13 @@ public class DashPanel : Control {
     float altoClimaAnt = 0;
     void DrawWeather(Graphics g, float pad, float w, ref float y, Font fc, SolidBrush bText, SolidBrush bLabel) {
         if (!HasWeather) return;
+        if (Horizonte) { ClimaHorizonte(g, pad, w, ref y, bText, bLabel); return; }
+        if (Bloques) PintarBloque(g, CajaClima(pad, w, y));
         // Lluvia o nieve continua detrás del clima (reloj monótono: cae en loop sin saltos)
         if (LluviaAnimada && Animando && altoClimaAnt > 0 && (cKind == 3 || cKind == 4 || cKind == 5)) {
             bool nieve = cKind == 5; float H = altoClimaAnt; float rel = Reloj;
             int n = nieve ? 26 : (cKind == 4 ? 34 : 28);
-            Region viejo = g.Clip; g.SetClip(new RectangleF(pad - S(6), y, w + S(12), H));
+            Region viejo = g.Clip; RecortarClima(g, pad, w, y, H);
             using (Pen pl = new Pen(Color.FromArgb(Claro ? 70 : 60, 150, 200, 255), S(1.2f)) { StartCap = LineCap.Round, EndCap = LineCap.Round })
             using (SolidBrush bn = new SolidBrush(Color.FromArgb(Claro ? 120 : 110, 255, 255, 255)))
                 for (int i = 0; i < n; i++) {
@@ -675,7 +677,7 @@ public class DashPanel : Control {
         }
         // Sol, nubes o estrellas muy suaves detrás del clima
         else if (LluviaAnimada && Animando && altoClimaAnt > 0) {
-            float H = altoClimaAnt; float relc = Reloj * 0.33f; Region viejo = g.Clip; g.SetClip(new RectangleF(pad - S(6), y, w + S(12), H));
+            float H = altoClimaAnt; float relc = Reloj * 0.33f; Region viejo = g.Clip; RecortarClima(g, pad, w, y, H);
             if (cKind == 0 || cKind == 1) {
                 // Resplandor de sol que late y rayos que giran despacio
                 float cx = pad + S(34), cy = y + S(30), rr = S(46) + (float)Math.Sin(relc * 6.28) * S(4);
@@ -712,6 +714,20 @@ public class DashPanel : Control {
             }
             g.Clip = viejo;
         }
+        // Redibujar el borde del panel SOBRE la animación del clima (recortado a la banda del clima),
+        // para que el borde superior y las esquinas nunca queden tapados ni dejen un hueco.
+        if (LluviaAnimada && Animando && altoClimaAnt > 0) {
+            Region vb = g.Clip; g.SetClip(new RectangleF(0, y, Width, altoClimaAnt + S(1)));
+            RectangleF all2 = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
+            using (var bp2 = Round(all2, Esquina)) {
+                if (Relieve) {
+                    using (var lb = new LinearGradientBrush(new PointF(0, all2.Y), new PointF(0, all2.Bottom + 1), Color.FromArgb(Claro ? 230 : 210, 255, 255, 255), Color.FromArgb(Claro ? 60 : 110, 0, 0, 0)))
+                    using (var pr = new Pen(lb, 1f)) g.DrawPath(pr, bp2);
+                    using (var pl = new Pen(Color.FromArgb(Claro ? 200 : 110, 255, 255, 255), 0.7f)) { float rr = Esquina; g.DrawLine(pl, all2.X + rr, all2.Y + 1.2f, all2.Right - rr, all2.Y + 1.2f); }
+                } else if (Borde) using (var bd = new Pen(Velo(55), 1f)) g.DrawPath(bd, bp2);
+            }
+            g.Clip = vb;
+        }
         using (var fbig = Fnt(FontBold, S(26f)))
         using (var fdesc = Fnt(FontBold, S(9.5f)))
         using (var fsm = Fnt(FontName, S(8f)))
@@ -727,13 +743,13 @@ public class DashPanel : Control {
             // Bloque actual: ícono grande + temperatura | lugar, estado y detalles
             DrawWeatherIcon(g, cKind, pad + S(20), y + S(28), S(38));
             string t = double.IsNaN(cTemp) ? "--°" : Math.Round(cTemp) + "°";
-            g.DrawString(t, fbig, bText, pad + S(44), y + S(6));
+            Txt(g, t, fbig, bText, pad + S(44), y + S(6));
             RectangleF der = new RectangleF(pad, y + S(6), w, S(16));
-            g.DrawString(wTitle, fsm, bLabel, der, rt);
+            Txt(g, wTitle, fsm, bLabel, der, rt);
             der.Y += S(15); der.Height = S(18);
-            g.DrawString(cDesc, fdesc, bText, der, rt);
+            Txt(g, cDesc, fdesc, bText, der, rt);
             der.Y += S(19); der.Height = S(16);
-            g.DrawString(cExtra, fsm, bLabel, der, rt);
+            Txt(g, cExtra, fsm, bLabel, der, rt);
             y += S(60);
             using (Pen sp = new Pen(Velo(40), S(1))) g.DrawLine(sp, pad, y + S(5), pad + w, y + S(5));
             y += S(12);
@@ -744,15 +760,16 @@ public class DashPanel : Control {
                 using (SolidBrush bAgua = new SolidBrush(Claro ? Color.FromArgb(2, 132, 199) : Color.FromArgb(110, 190, 255)))
                 for (int i = 0; i < nh; i++) {
                     float cx = pad + ch * i + ch / 2;
+                    if (i == 0) MarcarColumna(g, pad, ch, y, S(66) + S(BARRA_DIA) - S(4));   // ahora
                     RectangleF col = new RectangleF(pad + ch * i, y + S(2), ch, S(14));
-                    g.DrawString(hLbl[i], fd, i == 0 ? bText : bLabel, col, c);
+                    Txt(g, hLbl[i], fd, i == 0 ? bText : bLabel, col, c);
                     DrawWeatherIcon(g, hKinds[i], cx, y + S(27), S(20));
-                    g.DrawString(Math.Round(hTemp[i]) + "°", fmx, bText, new RectangleF(col.X, y + S(38), ch, S(14)), c);
-                    if (hLluvia != null && hLluvia[i] >= 10) g.DrawString(hLluvia[i] + "%", fmn, bAgua, new RectangleF(col.X, y + S(51), ch, S(14)), c);
+                    Txt(g, Math.Round(hTemp[i]) + "°", fmx, bText, new RectangleF(col.X, y + S(38), ch, S(14)), c);
+                    if (hLluvia != null && hLluvia[i] >= 10) Txt(g, hLluvia[i] + "%", fmn, bAgua, new RectangleF(col.X, y + S(51), ch, S(14)), c);
                 }
-                y += S(66);
+                y += S(66) + S(BARRA_DIA);
                 rClima.Height = y - rClima.Y; altoClimaAnt = rClima.Height;
-                using (Pen sp = new Pen(Velo(40), S(1))) g.DrawLine(sp, pad, y + S(5), pad + w, y + S(5));
+                if (!Bloques && (Paneles || rows.Count > 0)) using (Pen sp = new Pen(Velo(40), S(1))) g.DrawLine(sp, pad, y + S(5), pad + w, y + S(5));
                 y += S(12);
                 return;
             }
@@ -760,15 +777,17 @@ public class DashPanel : Control {
             float cw = w / n;
             for (int i = 0; i < n; i++) {
                 float cx = pad + cw * i + cw / 2;
+                if (i == 0) MarcarColumna(g, pad, cw, y, S(66) + S(BARRA_DIA));   // hoy
                 RectangleF col = new RectangleF(pad + cw * i, y + S(2), cw, S(14));
-                g.DrawString(wDays[i], fd, bLabel, col, c);
+                Txt(g, wDays[i], fd, i == 0 && !Paneles ? bText : bLabel, col, c);
                 DrawWeatherIcon(g, wKinds[i], cx, y + S(27), S(20));
-                g.DrawString(Math.Round(wMax[i]) + "°", fmx, bText, new RectangleF(col.X, y + S(38), cw, S(14)), c);
-                g.DrawString(Math.Round(wMin[i]) + "°", fmn, bLabel, new RectangleF(col.X, y + S(51), cw, S(14)), c);
+                Txt(g, Math.Round(wMax[i]) + "°", fmx, bText, new RectangleF(col.X, y + S(38), cw, S(14)), c);
+                Txt(g, Math.Round(wMin[i]) + "°", fmn, bLabel, new RectangleF(col.X, y + S(51), cw, S(14)), c);
+                BarraDia(g, cx, Math.Min(cw - S(10), S(30)), y + S(66), wMin[i], wMax[i]);
             }
-            y += S(66);
+            y += S(66) + S(BARRA_DIA);
             rClima.Height = y - rClima.Y; altoClimaAnt = rClima.Height;
-            using (Pen sp = new Pen(Velo(40), S(1))) g.DrawLine(sp, pad, y + S(5), pad + w, y + S(5));
+            if (!Bloques && (Paneles || rows.Count > 0)) using (Pen sp = new Pen(Velo(40), S(1))) g.DrawLine(sp, pad, y + S(5), pad + w, y + S(5));
             y += S(12);
         }
     }
@@ -804,14 +823,31 @@ public class DashPanel : Control {
         Row r = new Row(); r.HistMax = histMax; r.Label = label; r.Value = value; r.Frac = frac; r.Level = level; r.Hist = hist; r.Compact = compact; r.Gap = gap;
         if (!SepAuto) r.Gap = false;
         if (SepPendiente != null) { r.Gap = rows.Count > 0; r.Sep = SepPendiente; SepPendiente = null; }
+        r.Bloque = bloqueSig; if (Bloques && rows.Count > 0 && rows[rows.Count - 1].Bloque != r.Bloque) r.Gap = false;
         rows.Add(r);
     }
     float S(float v) { return v * Escala; }
+    // Redondeo de las esquinas del panel. Los mini widgets fijan EscalaBorde para que sea igual en todos, tengan el tamaño que tengan
+    public float EscalaBorde = 0;
+    // Margen entre el borde y el contenido: al agrandar un mini widget no crece (al achicarlo sí se reduce, para que entre el texto)
+    float Margen(float v) { return v * (EscalaBorde > 0 ? Math.Min(Escala, EscalaBorde) : Escala); }
+    float Esquina { get { return (Horizonte ? 20 : 12) * (EscalaBorde > 0 ? EscalaBorde : Escala); } }
 
+    // Alto pedido (mini widgets): lo que sobra se reparte entre los gráficos; si no hay gráficos, el contenido queda centrado
+    float extraGraf = 0, correrY = 0;
+    public void DoneAlto(float alto) {
+        extraGraf = 0; correrY = 0; extraEscena = 0; Done();
+        float sobra = alto - Height; if (sobra < 1) return;
+        int n = 0;
+        if (Paneles) { foreach (var t in ArmarTiles()) if (t.Tipo == 0) n++; }
+        else foreach (Row r in rows) if (r.Hist != null && !r.Compact) n++;
+        if (n > 0) extraGraf = sobra / n; else if (Horizonte && HasWeather) extraEscena = sobra; else correrY = sobra / 2;
+        Done();
+    }
     public void Done() {
-        float y = S(16) + (Header ? S(26) : 0) + MediaHeight() + WeatherHeight();
+        float y = correrY * 2 + (Paneles ? S(16) : Margen(16)) + (Header ? S(26) : 0) + MediaHeight() + WeatherHeight();
         if (Alert != null && Alert.Length > 0) {
-            using (var f = Fnt(FontName, S(9), FontStyle.Bold)) {
+            using (var f = Negrita(S(9))) {
                 Size sz = TextRenderer.MeasureText(Alert, f, new Size((int)(S(PanelWidth) - S(56)), 0), TextFormatFlags.WordBreak);
                 y += sz.Height + S(20) + S(10);
             }
@@ -822,14 +858,10 @@ public class DashPanel : Control {
             y += S(6);
             Size = new Size((int)S(PanelWidth), (int)y); Invalidate(); return;
         }
-        foreach (Row r in rows) {
-            if (r.Gap) y += S(12);
-            if (r.Compact) y += S(24);
-            else if (r.Hist != null) y += S(22) + S(26);
-            else if (r.Frac >= 0) y += S(22) + S(14);
-            else y += S(26);
-        }
-        y += S(12);
+        Row previa = null;
+        foreach (Row r in rows) { y += Antes(r, previa) + AltoFila(r); previa = r; }
+        y += FinBloques;
+        y += Margen(12);
         Size = new Size((int)S(PanelWidth), (int)y);
         Invalidate();
     }
@@ -861,7 +893,7 @@ public class DashPanel : Control {
     public Bitmap RenderBitmap(int bgAlpha) {
         int m = Math.Max(0, Sombra);
         int bw = Math.Max(1, Width + m * 2), bh = Math.Max(1, Height + m * 2);
-        string firma = bw + "x" + bh + "|" + m + "|" + bgAlpha + "|" + BackColor.ToArgb() + "|" + Relieve + Borde + Claro + "|" + (Backdrop == null ? 0 : Backdrop.GetHashCode());
+        string firma = bw + "x" + bh + "|" + m + "|" + bgAlpha + "|" + BackColor.ToArgb() + "|" + Luz + "|" + Relieve + Borde + Claro + Horizonte + Tono + "/" + Esquina + "|" + (Backdrop == null ? 0 : Backdrop.GetHashCode());
         if (capaFondo == null || firma != firmaFondo) {
             if (capaFondo != null) capaFondo.Dispose();
             capaFondo = ArmarFondo(bw, bh, m, bgAlpha); firmaFondo = firma;
@@ -884,7 +916,7 @@ public class DashPanel : Control {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 for (int i = m; i >= 2; i -= 2) {
                     float k = 1f - (float)i / m;
-                    using (GraphicsPath fp = Round(new RectangleF(m - i, m - i, Width + i * 2, Height + i * 2), S(12) + i))
+                    using (GraphicsPath fp = Round(new RectangleF(m - i, m - i, Width + i * 2, Height + i * 2), Esquina + i))
                     using (System.Drawing.Imaging.ImageAttributes ia = new System.Drawing.Imaging.ImageAttributes()) {
                         var cm = new System.Drawing.Imaging.ColorMatrix(); cm.Matrix33 = 0.5f * k;
                         ia.SetColorMatrix(cm);
@@ -896,12 +928,14 @@ public class DashPanel : Control {
             }
             if (m > 0) {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                // Capas concéntricas cada vez más tenues, un poco corridas hacia abajo
-                for (int i = m; i >= 1; i -= 2) {
+                // Halo suave y parejo: apenas corrido hacia abajo (sin correrlo al costado) y muy tenue,
+                // para que sea una sombra difusa y no parezca otro panel detrás.
+                float offY = m * 0.16f;
+                for (int i = m; i >= 1; i--) {
                     float k = (float)i / m;
-                    int a = (int)((Relieve ? 46 : 28) * (1 - k) * (1 - k)) + 2;
-                    RectangleF r = new RectangleF(m - i + m * 0.4f, m - i + m * 0.45f, Width + i * 2, Height + i * 2);
-                    using (GraphicsPath sp = Round(r, S(12) + i))
+                    int a = (int)((Relieve ? 20 : 14) * (1 - k) * (1 - k)) + 1;
+                    RectangleF r = new RectangleF(m - i, m - i + offY, Width + i * 2, Height + i * 2);
+                    using (GraphicsPath sp = Round(r, Esquina + i))
                     using (SolidBrush sb = new SolidBrush(Color.FromArgb(Math.Min(255, a), 0, 0, 0))) g.FillPath(sb, sp);
                 }
             }
@@ -919,10 +953,10 @@ public class DashPanel : Control {
             g.TextRenderingHint = TextRenderingHint.AntiAlias;
             g.CompositingQuality = CompositingQuality.HighQuality;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            RectangleF all = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
+            RectangleF all = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
             if (!sinFondo)
-            using (GraphicsPath bp = Round(all, S(12)))
-            using (SolidBrush bg = new SolidBrush(Color.FromArgb(Math.Max(1, Math.Min(255, bgAlpha)), BackColor)))
+            using (GraphicsPath bp = Round(all, Esquina))
+            using (SolidBrush bg = new SolidBrush(Color.FromArgb(Math.Max(1, Math.Min(255, bgAlpha)), ConLuz(BackColor, Luz))))
             using (Pen bd = new Pen(Velo(55), 1f)) {
                 if (Backdrop != null) {
                     Region old = g.Clip;
@@ -932,8 +966,9 @@ public class DashPanel : Control {
                     else g.DrawImage(Backdrop, 0, 0, Width, Height);
                     g.Clip = old;
                 }
-                g.FillPath(bg, bp);
-                if (Relieve) {
+                if (Horizonte) FondoHorizonte(g, bp, all, bgAlpha); else g.FillPath(bg, bp);
+                if (Horizonte) { }
+                else if (Relieve) {
                     // Brillo suave arriba (la luz viene de arriba) y oscurecido abajo: el panel parece sobresalir
                     RectangleF arriba = new RectangleF(all.X, all.Y, all.Width, all.Height * 0.45f);
                     using (LinearGradientBrush lg = new LinearGradientBrush(new PointF(0, all.Y), new PointF(0, all.Y + arriba.Height + 1),
@@ -951,7 +986,7 @@ public class DashPanel : Control {
                     using (Pen pr = new Pen(lb, 1f)) g.DrawPath(pr, bp);
                     // Línea de luz bien marcada en el canto de arriba
                     using (Pen pl = new Pen(Color.FromArgb(Claro ? 200 : 110, 255, 255, 255), 0.7f)) {
-                        float rr = S(12);
+                        float rr = Esquina;
                         g.DrawLine(pl, all.X + rr, all.Y + 1.2f, all.Right - rr, all.Y + 1.2f);
                     }
                 } else if (Borde) g.DrawPath(bd, bp);
@@ -961,13 +996,13 @@ public class DashPanel : Control {
             g.Clear(BackColor);
         }
         if (soloFondo) return;
-        float pad = S(18), w = S(PanelWidth) - pad * 2, y = S(16);
+        float pad = Paneles ? Margen(12) + S(6) : Margen(18), w = S(PanelWidth) - pad * 2, y = (Paneles ? S(16) : Margen(16)) + correrY;
 
-        using (var ft = Fnt(FontName, S(8.5f), FontStyle.Bold))
+        using (var ft = Negrita(S(8.5f)))
         using (var fc = Fnt(FontName, S(9f)))
-        using (var fl = Fnt(FontName, S(9.5f)))
-        using (var fv = Fnt(FontName, S(12f), FontStyle.Bold))
-        using (var fa = Fnt(FontName, S(9f), FontStyle.Bold))
+        using (var fl = Horizonte ? Negrita(S(9.5f)) : Fnt(FontName, S(9.5f)))
+        using (var fv = Negrita(S(12f)))
+        using (var fa = Negrita(S(9f)))
         using (SolidBrush bText = new SolidBrush(CText))
         // Etiquetas más claras (antes eran grises y costaban leerse sobre fondos con detalle)
         using (SolidBrush bLabel = new SolidBrush(Mezcla(CLabel, CText, Claro ? 0.35f : 0.55f)))
@@ -978,15 +1013,15 @@ public class DashPanel : Control {
                 // Barra de título roja de punta a punta
                 RectangleF hb = new RectangleF(S(1), S(1), S(PanelWidth) - S(2), S(36));
                 using (GraphicsPath hp = new GraphicsPath()) {
-                    float rr = S(14) * 2;
+                    float rr = Esquina * 14 / 12 * 2;
                     hp.AddArc(hb.X, hb.Y, rr, rr, 180, 90); hp.AddArc(hb.Right - rr, hb.Y, rr, rr, 270, 90);
                     hp.AddLine(hb.Right, hb.Bottom, hb.X, hb.Bottom); hp.CloseFigure();
                     using (SolidBrush hbB = new SolidBrush(Color.FromArgb(235, 200, 32, 40))) g.FillPath(hbB, hp);
                 }
-                using (var fh = Fnt(FontName, S(11.5f), FontStyle.Bold)) using (SolidBrush bw = new SolidBrush(Color.White)) g.DrawString("RADAR PC", fh, bw, pad - S(2), S(10));
+                using (var fh = Negrita(S(11.5f))) using (SolidBrush bw = new SolidBrush(Color.White)) Txt(g, "RADAR PC", fh, bw, pad - S(2), S(10));
                 using (SolidBrush bh = new SolidBrush(Color.FromArgb(235, 255, 225, 225)))
-                    g.DrawString(DateTime.Now.ToString("ddd d MMM · HH:mm", new System.Globalization.CultureInfo(Idioma.Ingles ? "en-US" : "es-AR")), fc, bh, new RectangleF(pad, S(11), w + S(4), S(20)), right);
-                y = S(46);
+                    Txt(g, DateTime.Now.ToString(S(PanelWidth) < S(270) ? "HH:mm" : "ddd d MMM · HH:mm", new System.Globalization.CultureInfo(Idioma.Ingles ? "en-US" : "es-AR")), fc, bh, new RectangleF(pad, S(11), w + S(4), S(20)), right);
+                y = S(46) + correrY;
                 if (HasWeather) {
                     float hW = WeatherHeight() - S(14);
                     TileFondo(g, new RectangleF(pad - S(6), y, w + S(12), S(22) + hW + S(4)), Color.FromArgb(14, 116, 166), Idioma.T("Clima"), "");
@@ -997,8 +1032,8 @@ public class DashPanel : Control {
             if (Header) {
                 using (SolidBrush dot = new SolidBrush(Alert.Length > 0 ? CCrit : CAccent1))
                     g.FillEllipse(dot, pad, y + S(5), S(7), S(7));
-                using (SolidBrush bt = new SolidBrush(CAccent1)) g.DrawString(Title, ft, bt, pad + S(13), y + S(1));
-                g.DrawString(DateTime.Now.ToString("HH:mm"), fc, bLabel, new RectangleF(pad, y, w, S(20)), right);
+                using (SolidBrush bt = new SolidBrush(CAccent1)) Txt(g, Title, ft, bt, pad + S(13), y + S(1));
+                Txt(g, DateTime.Now.ToString("HH:mm"), fc, bLabel, new RectangleF(pad, y, w, S(20)), right);
                 y += S(26);
             }
             DrawMedia(g, pad, w, ref y, bText, bLabel);
@@ -1015,64 +1050,73 @@ public class DashPanel : Control {
                     g.FillPath(bb, p); g.DrawPath(pn, p);
                 }
                 using (SolidBrush bc = new SolidBrush(Blink ? Color.White : CCrit))
-                    g.DrawString(Alert, fa, bc, new RectangleF(box.X + S(10), box.Y + S(10), box.Width - S(20), box.Height));
+                    Txt(g, Alert, fa, bc, new RectangleF(box.X + S(10), box.Y + S(10), box.Width - S(20), box.Height));
                 y += box.Height + S(10);
             }
 
             if (Paneles) { DibujarTiles(g, pad - S(6), w + S(12), y + S(2)); return; }
+            if (Bloques) DibujarBloques(g, pad, w, y);
             Row antRow = null;
             foreach (Row r in rows) {
                 if (antRow != null) antRow.Y1 = y;
-                if (r.Gap) { DibujarSep(g, r.Sep, pad, w, y + S(5)); y += S(12); }
+                if (r.Gap) DibujarSep(g, r.Sep, pad, w, y + S(5));
+                y += Antes(r, antRow);
                 r.Y0 = y; r.Y1 = y + S(40); antRow = r;
                 Color lc = LevelColor(r.Level);
                 if (r.Compact) {
                     string cl = r.Label, cs = null; int ct = cl.IndexOf('\t');
                     if (ct >= 0) { cs = cl.Substring(ct + 1); cl = cl.Substring(0, ct); }
-                    g.DrawString(cl, fc, bLabel, pad, y + S(3));
+                    Txt(g, cl, fc, bLabel, pad, y + S(3));
                     if (!string.IsNullOrEmpty(cs)) {
                         float cw = g.MeasureString(cl, fc).Width;
                         using (var fsub = Fnt(FontName, S(7.5f)))
-                        using (SolidBrush bs = new SolidBrush(Color.FromArgb(150, CLabel)))
-                            g.DrawString(cs, fsub, bs, pad + cw + S(2), y + S(5));
+                        using (SolidBrush bs = new SolidBrush(ColorSecundario))
+                            Txt(g, cs, fsub, bs, pad + cw + S(2), y + S(5));
                     }
                     using (SolidBrush bv = new SolidBrush(r.Level > 0 ? lc : CText))
-                    using (var fs = Fnt(FontName, S(10f), FontStyle.Bold))
-                        g.DrawString(r.Value, fs, bv, new RectangleF(pad, y + S(1), w, S(22)), right);
+                    using (var fs = Negrita(S(10f)))
+                        Txt(g, r.Value, fs, bv, new RectangleF(pad, y + S(1), w, S(22)), right);
                     y += S(24);
                     continue;
                 }
                 string lab = r.Label, sub = null;
                 int tab = lab.IndexOf('\t');
                 if (tab >= 0) { sub = lab.Substring(tab + 1); lab = lab.Substring(0, tab); }
-                g.DrawString(lab, fl, bLabel, pad, y + S(3));
+                if (r.Grande) {   // número grande, sin gráfico
+                    Txt(g, lab, fl, Horizonte ? bText : bLabel, pad, y + S(12));
+                    using (var fg = Negrita(S(18f))) Txt(g, r.Value, fg, bText, new RectangleF(pad, y + S(2), w + S(3), S(34)), right);
+                    y += AltoFila(r); continue;
+                }
+                float sangria = 0;
+                if (r.Punto != Color.Empty) { sangria = S(11); using (var bp = new SolidBrush(r.Punto)) g.FillEllipse(bp, pad + S(1), y + S(8), S(6.5f), S(6.5f)); }
+                Txt(g, lab, fl, Horizonte ? bText : bLabel, pad + sangria, y + S(3));
                 float vw = g.MeasureString(r.Value, fv).Width;
                 if (!string.IsNullOrEmpty(sub)) {
                     // Nombre del componente (ej. el modelo de la placa de video), chico y tenue al lado de la etiqueta
-                    float lw = g.MeasureString(lab, fl).Width;
+                    float lw = g.MeasureString(lab, fl).Width + sangria;
                     using (var fsub = Fnt(FontName, S(7.5f)))
-                    using (SolidBrush bs = new SolidBrush(Color.FromArgb(150, CLabel)))
+                    using (SolidBrush bs = new SolidBrush(ColorSecundario))
                     using (StringFormat el = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
-                        g.DrawString(sub, fsub, bs, new RectangleF(pad + lw + S(6), y + S(5), Math.Max(0, w - lw - vw - S(14)), S(16)), el);
+                        Txt(g, sub, fsub, bs, new RectangleF(pad + lw + S(6), y + S(5), Math.Max(0, w - lw - vw - S(14)), S(16)), el);
                 }
-                using (SolidBrush bv = new SolidBrush(r.Level > 0 ? lc : CText))
-                    g.DrawString(r.Value, fv, bv, new RectangleF(pad, y - S(1), w, S(24)), right);
+                using (SolidBrush bv = new SolidBrush(r.Level > 0 ? lc : r.Tenue ? ColorReposo : CText))
+                    Txt(g, r.Value, fv, bv, new RectangleF(pad, y - S(1), w, S(24)), right);
                 y += S(22);
 
                 if (r.Hist != null) {
-                    RectangleF area = new RectangleF(pad, y, w, S(20));
+                    bool conPie = r.Pie != null && extraGraf > S(26);
+                    RectangleF area = new RectangleF(pad, y, w, S(20) + extraGraf - (conPie ? S(20) : 0));
                     double max = 0.5;
                     if (r.HistMax > 0) max = r.HistMax;
                     else foreach (double h in r.Hist) if (h > max) max = h;
                     int n = r.Hist.Length;
                     if (n > 1) {
-                        PointF[] line = new PointF[n];
-                        for (int i = 0; i < n; i++) {
-                            float px = area.X + area.Width * i / (n - 1);
-                            float py = area.Bottom - S(1) - (float)(Math.Min(1.0, Math.Max(0.0, r.Hist[i] / max))) * (area.Height - S(3));
-                            line[i] = new PointF(px, py);
-                        }
+                        PointF[] line = Linea(area, r.Hist, r.HistMin, max, S(1), S(3));
                         Color c1 = r.Level > 0 ? lc : CAccent1, c2 = r.Level > 0 ? lc : CAccent2;
+                        if (r.Hist2 != null) c1 = c2 = ColorUso;
+                        bool cal = !Horizonte && r.Calor && r.Hist2 == null; if (cal) c1 = c2 = ColorCalor(r.Hist[n - 1], r);
+                        if (Horizonte) GraficoHorizonte(g, area, line, c1, c2, r.Level > 0 || r.Hist2 != null, r);
+                        else {
                         // Guía punteada a la mitad, muy suave
                         using (Pen guia = new Pen(Velo(22), S(1))) { guia.DashPattern = new float[] { 2, 4 }; g.DrawLine(guia, area.X, area.Y + area.Height / 2, area.Right, area.Y + area.Height / 2); }
                         Region viejo = g.Clip; g.SetClip(new RectangleF(area.X - S(2), area.Y - S(4), area.Width + S(6), area.Height + S(4)), CombineMode.Intersect);
@@ -1085,7 +1129,7 @@ public class DashPanel : Control {
                                     g.FillPath(fill, relleno);
                             }
                             // Brillo suave debajo de la línea y la línea con degradé de izquierda a derecha
-                            using (LinearGradientBrush lgb = new LinearGradientBrush(new PointF(area.X - 1, 0), new PointF(area.Right + 1, 0), c2, c1)) {
+                            using (LinearGradientBrush lgb = cal ? PincelCalor(area, r) : new LinearGradientBrush(new PointF(area.X - 1, 0), new PointF(area.Right + 1, 0), c2, c1)) {
                                 using (Pen glow = new Pen(Color.FromArgb(28, c1), S(3f))) { glow.LineJoin = LineJoin.Round; glow.StartCap = glow.EndCap = LineCap.Round; g.DrawPath(glow, curva); }
                                 using (Pen pl = new Pen(lgb, S(1.5f))) { pl.LineJoin = LineJoin.Round; pl.StartCap = pl.EndCap = LineCap.Round; g.DrawPath(pl, curva); }
                             }
@@ -1096,9 +1140,17 @@ public class DashPanel : Control {
                         using (SolidBrush halo = new SolidBrush(Color.FromArgb(60, c1))) g.FillEllipse(halo, ult.X - S(4), ult.Y - S(4), S(8), S(8));
                         using (SolidBrush pto = new SolidBrush(c1)) g.FillEllipse(pto, ult.X - S(2.2f), ult.Y - S(2.2f), S(4.4f), S(4.4f));
                         using (SolidBrush brillo = new SolidBrush(Color.FromArgb(220, 255, 255, 255))) g.FillEllipse(brillo, ult.X - S(0.9f), ult.Y - S(0.9f), S(1.8f), S(1.8f));
+                        }
+                        SegundaLinea(g, area, r);
+                        if (conPie) {
+                            var pp = r.Pie.Split('\t'); string iz = Idioma.T("Promedio") + " " + pp[0], de = Idioma.T("Mínimo") + " " + pp[1];
+                            if (g.MeasureString(iz + de, fc).Width > w - S(6)) { iz = "Prom. " + pp[0]; de = "Mín. " + pp[1]; }
+                            Txt(g, iz, fc, bLabel, new RectangleF(pad, area.Bottom + S(4), w, S(18)));
+                            Txt(g, de, fc, bLabel, new RectangleF(pad, area.Bottom + S(4), w, S(18)), right);
+                        }
                     }
-                    using (Pen base0 = new Pen(Velo(18), S(1))) g.DrawLine(base0, area.X, area.Bottom, area.Right, area.Bottom);
-                    y += S(26);
+                    if (!Horizonte) using (Pen base0 = new Pen(Velo(18), S(1))) g.DrawLine(base0, area.X, area.Bottom, area.Right, area.Bottom);
+                    y += S(26) + extraGraf;
                 } else if (r.Frac >= 0) {
                     RectangleF track = new RectangleF(pad, y + S(2), w, S(6));
                     using (GraphicsPath tp = Round(track, S(3)))
