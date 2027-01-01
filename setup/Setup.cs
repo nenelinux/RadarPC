@@ -17,10 +17,10 @@ using Microsoft.Win32;
 [assembly: AssemblyCopyright("© 2026 Ricardo Rueda")]
 [assembly: AssemblyVersion("2.0.0.19")]
 [assembly: AssemblyFileVersion("2.0.0.19")]
-[assembly: AssemblyInformationalVersion("2.0.0-beta.144")]
+[assembly: AssemblyInformationalVersion("2.0.0-beta.147")]
 
 public static class Setup {
-    public const string Version = "2.0.0-beta.144";
+    public const string Version = "2.0.0-beta.147";
     public const string Tarea = "RadarPC Sensores";
     public static string Destino { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RadarPC"); } }
     const string ClaveDesinstalar = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\RadarPC";

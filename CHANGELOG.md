@@ -1,5 +1,21 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.147
+- Barra del notch: muestra la fecha en lugar de la velocidad de internet. Se puede volver a internet, o ver las dos, en Configuracion > Notch.
+- Barra del notch: cuando faltan dos horas o menos para un recordatorio o evento, aparece la hora y de que se trata.
+
+
+## 2.0.0-beta.146
+- Notas: la solapa tiene el mismo alto que Inicio. Recordatorios se acomodo para entrar comodo.
+- Cambio de solapas rehecho: lo que se va se desvanece, lo nuevo entra y el alto acompana sin saltos. Los iconos se deslizan a su lugar y la sombra ya no parpadea.
+- Corregido: Bandeja y otras solapas podian abrirse con el alto equivocado la primera vez.
+
+
+## 2.0.0-beta.145
+- Notebooks de 14 pulgadas: el notch ya no se achica tanto y la letra chica se lee mejor.
+- Nuevo en Configuracion > Notch: "Tamano del notch", para agrandarlo o achicarlo a gusto.
+
+
 ## 2.0.0-beta.144
 - Inicio: el lapiz para editar queda al lado del alfiler, y Bindi se sienta a su izquierda.
 

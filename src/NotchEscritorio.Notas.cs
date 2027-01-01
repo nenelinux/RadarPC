@@ -7,7 +7,6 @@ using System.Linq;
 using System.Windows.Forms;
 
 public partial class NotchEscritorio {
-    const float ALTO_NOTAS = 540;
     static readonly StringFormat sfArriba = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.LineLimit };
     string notaId, notaNuevaId; EditorInline notaForm; RectangleF notaRect; Timer tNota; int notaPag; DateTime notaCopiada = DateTime.MinValue;
     RenglonNotch recForm; RectangleF recRect; string recTexto = ""; DateTime recFalta = DateTime.MinValue; int recPag;
@@ -202,24 +201,24 @@ public partial class NotchEscritorio {
     void Paso(Graphics g, float x, float y, string num, string txt) { using (var b = new SolidBrush(cRec)) g.FillEllipse(b, x, y, 22, 22); Superficie(new RectangleF(x, y, 22, 22), true); using (var f = F(12.5f, true)) TextoC(g, num, f, Color.White, new RectangleF(x, y, 22, 22)); using (var f = F(14.5f, true)) Texto(g, txt, f, Color.White, x + 30, y + 1); }
     void VistaRec(Graphics g, RectangleF r) {
         Color cR = Color.FromArgb(255, 159, 67), rojo = Color.FromArgb(255, 130, 130); bool falta = (DateTime.UtcNow - recFalta).TotalSeconds < 3.5; int er = falta ? recError : 0; DateTime cu; string rep; bool hay = RecCuando(out cu, out rep), listo = (DateTime.UtcNow - recListoT).TotalSeconds < 4;
-        float hf = recElige ? r.Height : 236; var rf = new RectangleF(r.X, r.Y, r.Width, hf); Caja(g, rf, cCaja, 18); float x = rf.X + 16, w = rf.Width - 32, y = rf.Y + 14;
+        float hf = recElige ? r.Height : 166; var rf = new RectangleF(r.X, r.Y, r.Width, hf); Caja(g, rf, cCaja, 18); float x = rf.X + 16, w = rf.Width - 32, y = rf.Y + 14;
         // 1. Qué
-        Paso(g, x, y, "1", Idioma.T("¿Qué te recuerdo?")); var ri = new RectangleF(x, y + 30, w, 42); Color fondo = Solido(cCaja2, ri.Y + 21);
+        Paso(g, x, y + 10, "1", Idioma.T("¿Qué te recuerdo?")); float lq; using (var f = F(14.5f, true)) lq = 30 + g.MeasureString(Idioma.T("¿Qué te recuerdo?"), f).Width + 12; var ri = new RectangleF(x + lq, y, w - lq, 42); Color fondo = Solido(cCaja2, ri.Y + 21);
         using (var p = Redondo(ri, 14)) { using (var b = new SolidBrush(fondo)) g.FillPath(b, p); using (var pn = new Pen(er == 1 ? rojo : EscribiendoRec ? Color.FromArgb(190, cR) : ColorLinea, er == 1 || EscribiendoRec ? 1.5f : 1f)) g.DrawPath(pn, p); }
         recRect = new RectangleF(ri.X + 16, ri.Y + 11, ri.Width - 32, 22); if (recForm != null && !recForm.IsDisposed) recForm.Colores(fondo, LetraCampo);
         if (!EscribiendoRec) using (var f = F(14.5f)) TextoC(g, recTexto != "" ? recTexto : Idioma.T(er == 1 ? "Escribí acá qué querés recordar" : "Por ejemplo: llamar al dentista"), f, recTexto != "" ? Color.White : er == 1 ? rojo : cGris, new RectangleF(recRect.X, ri.Y, recRect.Width, ri.Height), false); Zona(ri, "rec_txt");
         // 2. Cuándo
-        y = ri.Bottom + 14; Paso(g, x, y, "2", Idioma.T(er == 2 ? "Elegí cuándo" : er == 3 ? "Esa hora ya pasó" : "¿Cuándo?")); float cx = x, cy = y + 30;
-        using (var f = F(12.5f, true)) foreach (var o in new[] { new[] { "5", "En 5 min" }, new[] { "30", "En 30 min" }, new[] { "60", "En 1 hora" }, new[] { "man", "Mañana a las 9" }, new[] { "fecha", "Elegir día y hora" } }) {
-            bool fe = o[0] == "fecha", on = fe ? recElige : recSel == o[0]; string s = Idioma.T(o[1]); float bw = g.MeasureString(s, f).Width + (fe ? 46 : 28); var rb = new RectangleF(cx, cy, bw, 34); if (on) Boton(g, rb, cRec, 17); else Caja(g, rb, cBoton, 17); if (er == 2) using (var p = Redondo(rb, 17)) using (var pn = new Pen(rojo, 1.2f)) g.DrawPath(pn, p);
-            if (fe) { Icono(g, "\uE787", rb.X + 19, rb.Y + 17, 12, on ? Color.White : cR); TextoC(g, s, f, Color.White, new RectangleF(rb.X + 32, rb.Y, bw - 34, 34), false); } else TextoC(g, s, f, Color.White, rb); Zona(rb, fe ? "rec_fecha" : "rec_en:" + o[0]); cx += bw + 6;
+        y = ri.Bottom + 12; string tq = Idioma.T("¿Cuándo?"); Paso(g, x, y + 6, "2", tq); float cx = x, cy = y; using (var f = F(14.5f, true)) cx += 30 + g.MeasureString(Idioma.T("¿Cuándo?"), f).Width + 10;
+        using (var f = F(12.5f, true)) foreach (var o in new[] { new[] { "5", "En 5 min" }, new[] { "30", "En 30 min" }, new[] { "60", "En 1 hora" }, new[] { "man", "Mañana a las 9" }, new[] { "fecha", "Elegir fecha" } }) {
+            bool fe = o[0] == "fecha", on = fe ? recElige : recSel == o[0]; string s = Idioma.T(o[1]); float bw = g.MeasureString(s, f).Width + (fe ? 42 : 24); var rb = new RectangleF(cx, cy, bw, 34); if (on) Boton(g, rb, cRec, 17); else Caja(g, rb, cBoton, 17); if (er == 2) using (var p = Redondo(rb, 17)) using (var pn = new Pen(rojo, 1.2f)) g.DrawPath(pn, p);
+            if (fe) { Icono(g, "\uE787", rb.X + 19, rb.Y + 17, 12, on ? Color.White : cR); TextoC(g, s, f, Color.White, new RectangleF(rb.X + 31, rb.Y, bw - 32, 34), false); } else TextoC(g, s, f, Color.White, rb); Zona(rb, fe ? "rec_fecha" : "rec_en:" + o[0]); cx += bw + 5;
         }
         // 3. Crear
         float yb = rf.Bottom - 50; if (recElige) DibujarFecha(g, x, cy + 44, w, yb - cy - 52);
         string tb = Idioma.T("Crear recordatorio"); float an; using (var f = F(13.5f, true)) { an = g.MeasureString(tb, f).Width + 40; var rb = new RectangleF(rf.Right - 14 - an, yb, an, 38); bool lista = hay && recTexto.Trim() != ""; if (lista) Boton(g, rb, cRec, 19); else Caja(g, rb, cBoton, 19); TextoC(g, tb, f, lista ? Color.White : cGris, rb); Zona(rb, "rec_crear"); }
         string res = listo ? recListo : hay && cu > DateTime.Now ? Idioma.T("Te aviso") + " " + Cuando(cu).ToLower() + (rep != "" ? ", " + LeerCuando.NombreRep(rep).ToLower() : "") : ""; float wt = w - an - 14;
         if (res != "") { Icono(g, listo ? "\uE73E" : "\uEA8F", x + 9, yb + 19, 14, listo ? Color.FromArgb(76, 208, 125) : cR); using (var f = F(13.5f, true)) TextoC(g, res, f, listo ? Color.FromArgb(76, 208, 125) : Color.White, new RectangleF(x + 28, yb, wt - 28, 38), false); }
-        else using (var f = F(12.5f)) TextoC(g, Idioma.T("Si la PC está apagada, te aviso al prenderla."), f, cGris, new RectangleF(x, yb, wt, 38), false);
+        else using (var f = F(12.5f, er > 1)) TextoC(g, Idioma.T(er == 2 ? "Elegí cuándo" : er == 3 ? "Esa hora ya pasó" : "Si la PC está apagada, te aviso al prenderla."), f, er > 1 ? rojo : cGris, new RectangleF(x, yb, wt, 38), false);
         if (recElige) return;
         // Los que ya están
         var l = Recordatorios.Lista(cfg); var rl = new RectangleF(r.X, rf.Bottom + 12, r.Width, r.Bottom - rf.Bottom - 12); Caja(g, rl, cCaja, 18);

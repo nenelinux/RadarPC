@@ -32,7 +32,7 @@ public partial class NotchEscritorio : Form {
     Config cfg; Action abrirConfig, menuAudio;
     // Ancho de la barra chica: más ancha si muestra hora + temperaturas
     // Ancho objetivo de la barra chica según lo que se muestra (clima, red, temps). Al cambiar, el ancho real (CW) se anima con un pequeño rebote.
-    float CWObjetivo { get { int n = (VerHora ? 1 : 0) + (VerClima ? 1 : 0) + (MostrarRed ? 2 : 0) + (MostrarTemps ? 2 : 0); int sep = (MostrarRed && VerClima ? 1 : 0) + (MostrarTemps && (MostrarRed || VerClima) ? 1 : 0); return Math.Max(360, 330 + n * 30 + sep * 16 + (ApagarActivo ? 104 : 0)); } }
+    float CWObjetivo { get { bool hf = MostrarFecha, pre = VerClima || hf; int n = (VerHora ? 1 : 0) + (VerClima ? 1 : 0) + (hf ? 1 : 0) + (MostrarRed ? 2 : 0) + (MostrarTemps ? 2 : 0); int sep = (hf && VerClima ? 1 : 0) + (MostrarRed && pre ? 1 : 0) + (MostrarTemps && (MostrarRed || pre) ? 1 : 0); return Math.Max(360, 330 + n * 30 + sep * 16 + (MostrarTemps && hf ? 24 : 0) + (MostrarRed && hf ? 50 : 0) + (ApagarActivo ? 104 : 0) + AnchoProximo()); } }
     bool ApagarActivo { get { return apagarCuando != null; } }
     float cwMostrado = -1, cwVel; Timer tCw; DateTime cwTick;
     float CW { get { return cwMostrado > 0 ? cwMostrado : CWObjetivo; } }
@@ -42,7 +42,26 @@ public partial class NotchEscritorio : Form {
     // Modo adaptativo: la barra chica muestra clima + velocidad de red siempre, y agrega CPU/GPU solo cuando
     // el panel grande queda tapado por una ventana (y no estás jugando). Al verse de nuevo el panel, las temps se van.
     bool Adaptativo { get { return !cfg.Has("notch_adaptativo") || cfg.B("notch_adaptativo"); } }
-    bool MostrarRed { get { return Adaptativo; } }
+    // Al lado del clima: la fecha (lo de siempre), la velocidad de internet o las dos
+    string BarraCentro { get { string s = cfg.Has("notch_centro") ? cfg.S("notch_centro") : ""; return s == "red" || s == "ambas" || s == "nada" ? s : "fecha"; } }
+    bool MostrarRed { get { return BarraCentro == "red" || BarraCentro == "ambas"; } }
+    bool MostrarFecha { get { return BarraCentro == "fecha" || BarraCentro == "ambas"; } }
+    string FechaBarra { get { var d = DateTime.Now; string s = Mayus(d.ToString("ddd", Cult).Replace(".", "")); return Idioma.Ingles ? s + ", " + Mes3(d) + " " + d.Day : s + " " + d.Day + " " + Mes3(d); } }
+    // Lo próximo de la agenda: aparece en la barra solo cuando faltan dos horas o menos
+    string proxHora = "", proxTexto = ""; DateTime proxVisto = DateTime.MinValue; float proxAncho;
+    bool VerProximo { get { return !cfg.Has("notch_proximo") || cfg.B("notch_proximo"); } }
+    float AnchoProximo() {
+        if ((DateTime.UtcNow - proxVisto).TotalSeconds < 5) return proxAncho;
+        proxVisto = DateTime.UtcNow; proxHora = proxTexto = ""; proxAncho = 0; if (!VerProximo) return 0;
+        DateTime ya = DateTime.Now, mejor = ya.AddHours(2);
+        try {
+            foreach (var q in Recordatorios.Lista(cfg)) if (q.Cuando > ya && q.Cuando <= mejor) { mejor = q.Cuando; proxTexto = q.Texto; }
+            foreach (var q in GoogleCal.Eventos) if (!q.TodoElDia && q.Inicio > ya && q.Inicio <= mejor) { mejor = q.Inicio; proxTexto = q.Titulo; }
+        } catch { }
+        if (proxTexto == "") return 0; proxHora = mejor.ToString("H:mm"); var g = Medidor();
+        using (var fh = F(15, true)) using (var ft = F(13)) proxAncho = ANCHO_ICONO + g.MeasureString(proxHora, fh).Width + 7 + Math.Min(ANCHO_TEXTO, g.MeasureString(proxTexto, ft).Width + 2) + 40; return proxAncho;
+    }
+    const float ANCHO_ICONO = 20, ANCHO_TEXTO = 130;
     bool MostrarTemps { get { return Adaptativo ? (PanelTapado && !enJuego) : VerTemps; } }
     public static double TempCpu = -1, TempGpu = -1, RedBajada = -1, RedSubida = -1;
     public static bool PanelTapado = false;
@@ -71,7 +90,10 @@ public partial class NotchEscritorio : Form {
             var b = m.Bounds;
             float baseW = EW + OREJA * 2, baseH = EH + SOM;
             float tope = Math.Min(b.Width * 0.42f / baseW, b.Height * 0.55f / baseH);   // el notch expandido no pasa ~42% del ancho ni ~55% del alto
-            return Math.Max(Math.Min(dpiF, tope), dpiF * 0.55f);                        // ni más grande que lo natural (DPI), ni menos del 55%
+            // En notebooks (14", 1366 o 1920 al 125-150 %) eso dejaba la letra demasiado chica: hay un mínimo legible, sin pasar nunca el 55 % del ancho
+            float minimo = Math.Min(Math.Max(0.85f, dpiF * 0.74f), b.Width * 0.55f / baseW);
+            float aj = cfg != null && cfg.Has("notch_tamano") ? Math.Max(70, Math.Min(140, cfg.I("notch_tamano"))) / 100f : 1f;   // lo que eligió cada uno
+            float e = Math.Max(Math.Min(dpiF, tope), Math.Min(dpiF, minimo)) * aj; return Math.Max(0.6f, Math.Min(e, Math.Min(b.Width * 0.9f / baseW, b.Height * 0.92f / (EH + 100 + SOM))));
         } catch { return dpiF; }
     }
     List<KeyValuePair<RectangleF, string>> zonas = new List<KeyValuePair<RectangleF, string>>();
@@ -95,14 +117,12 @@ public partial class NotchEscritorio : Form {
         tAnim = new Timer { Interval = 10 }; tAnim.Tick += (s, e) => Animar();
         tColor = new Timer { Interval = 40 }; tColor.Tick += (s, e) => {
             bool ne = (pestana == "notificaciones" && t >= 1 && !modoAviso && (DateTime.UtcNow - notiEntrada).TotalSeconds < 0.8) || (copEditId != null && (DateTime.UtcNow - copEditDesde).TotalSeconds < 0.35);
-            bool lluvia = pestana == "clima" && t >= 1 && tabK >= 1 && !modoAviso && climaK > 0.4f && ClimaFondoAnim && ClimaPrecipita;
-            bool revel = pestana == "clima" && t >= 1 && tabK >= 1 && !modoAviso && ClimaRevelando;
-            // Clima a ~60fps mientras hay revelado o lluvia; el resto del tiempo a 40fps para no gastar CPU.
-            int ivq = (lluvia || revel) ? 16 : 40; if (tColor.Interval != ivq) tColor.Interval = ivq;
-            if (ne || lluvia || revel) marcoSucio = true;
+            bool lluvia = pestana == "clima" && t >= 1 && tabK >= 1 && !modoAviso && altoK >= 1 && ClimaFondoAnim && ClimaPrecipita;
+            // Clima a ~60fps mientras hay lluvia; el resto del tiempo a 40fps para no gastar CPU.
+            int ivq = lluvia ? 16 : 40; if (tColor.Interval != ivq) tColor.Interval = ivq;
+            if (ne || lluvia) marcoSucio = true;
             bool otros = (t > 0.02f && ColorAnimOn && !modoAviso && AccentEnTransicion) || (modoAviso && avisoMusica && (DateTime.UtcNow - likeDesde).TotalMilliseconds < 520) || (pestana == "inicio" && t >= 1 && !modoAviso && (DateTime.UtcNow - likeDesde).TotalMilliseconds < 520);
-            // Durante el revelado tAnim ya repinta a ritmo del refresco: no pintar también acá (evita doble trabajo).
-            if (Visible && (ne || lluvia || revel || otros) && !(tAnim.Enabled && (revel || otros) && !ne && !lluvia)) Pintar();
+            if (Visible && (ne || lluvia || otros) && !(tAnim.Enabled && !ne && !lluvia)) Pintar();
             else if (TicMusica()) Pintar(); else if (TicVivo()) Dibujar();
         }; tColor.Start();
         // Arrastrar archivos hasta el notch abre un notch chico con lo que se puede hacer con ellos
@@ -141,7 +161,7 @@ public partial class NotchEscritorio : Form {
         MouseUp += (s, e) => { bandDragId = null; };
         tHover = new Timer { Interval = 15 }; tHover.Tick += (s, e) => AnimarHover();
         tTab = new Timer { Interval = 10 }; tTab.Tick += (s, e) => {
-            tabK = Math.Min(1f, (float)(DateTime.UtcNow - tabInicio).TotalSeconds / 0.34f);
+            tabK = Math.Min(1f, (float)(DateTime.UtcNow - tabInicio).TotalSeconds / DURA);
             if (tabK >= 1) FinPill();
             if (!tAnim.Enabled) Pintar();   // si tAnim corre, él ya repinta: evitamos doble render por cuadro
         };
@@ -400,8 +420,7 @@ public partial class NotchEscritorio : Form {
     }
     Bitmap cacheExp, cacheCol;
     void FinPill() {
-        tTab.Stop(); pillSolo = false; if (tabViejo != null) tabViejo.Dispose(); if (tabNuevo != null) tabNuevo.Dispose(); tabViejo = tabNuevo = null; LiberarCacheCont();
-        if (pestCache != null) { pestCache.Dispose(); pestCache = null; pestClave = null; }   // el caché de iconos se rearma en la próxima transición (siempre fresco)
+        tTab.Stop(); tabsDesde = null;
         if (dViejo != null) dViejo.Dispose(); if (dNuevo != null) dNuevo.Dispose(); dViejo = dNuevo = null;
         if (!tAnim.Enabled) TimerFino(false);
     }
@@ -411,7 +430,7 @@ public partial class NotchEscritorio : Form {
         try {
             if (cacheExp != null) cacheExp.Dispose(); if (cacheCol != null) cacheCol.Dispose();
             // Al abrir de cero, el contenido se dibuja ya con el alto final de la solapa (si no, entraba con pocas filas y después saltaba)
-            if (t < 1) { grandeObj = DebeSerGrande ? 1 : 0; grandeK = grandeObj; climaObj = (!modoAviso && pestana == "clima") ? 1 : 0; climaK = climaObj; }
+            ActualizarGrande();
             float WF = EWm + OREJA * 2, WC = CW + OREJA * 2, HF = EHm;
             cacheExp = new Bitmap((int)Math.Ceiling(WF * esc), (int)Math.Ceiling(HF * esc), PixelFormat.Format32bppPArgb);
             using (var g = Graphics.FromImage(cacheExp)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.ScaleTransform(esc, esc); var z = new List<KeyValuePair<RectangleF, string>>(zonas); var zv = zonaVolumen; var zp = zonaProgreso; DibujarExpandido(g, WF, HF); zonas = z; zonaVolumen = zv; zonaProgreso = zp; }
@@ -442,24 +461,16 @@ public partial class NotchEscritorio : Form {
         if (dt > 0.05f) dt = 0.05f;   // limitar el paso: un cuadro lento no hace saltar la animación (se ve más fluida bajo carga)
         float vel = dt / (tObjetivo > t ? 0.42f : 0.30f);   // abrir con calma, cerrar un poco más rápido
         t = tObjetivo > t ? Math.Min(tObjetivo, t + vel) : Math.Max(tObjetivo, t - vel);
-        // agrandado fluido (Copiados / búsqueda). Al abrir de cero, arranca ya en el tamaño que toca.
-        grandeObj = DebeSerGrande ? 1 : 0;
-        if (t < 1) grandeK = grandeObj;
-        else { float vg = dt / 0.34f; grandeK = grandeObj > grandeK ? Math.Min(grandeObj, grandeK + vg) : Math.Max(grandeObj, grandeK - vg); }
-        climaObj = (!modoAviso && pestana == "clima") ? 1 : 0;
-        if (climaObj > 0.5f && !climaAbiertoAnt) climaRevDesde = DateTime.UtcNow;   // arranca el revelado de las tarjetas
-        climaAbiertoAnt = climaObj > 0.5f;
-        if (t < 1) climaK = climaObj;
-        else { float vc = dt / 0.30f; climaK = climaObj > climaK ? Math.Min(climaObj, climaK + vc) : Math.Max(climaObj, climaK - vc); }
+        // Alto de la solapa: va por reloj, junto con el contenido. Al abrir de cero arranca ya en el alto que toca.
+        ActualizarGrande();
+        if (altoK < 1) altoK = Math.Min(1f, (float)(ahora - altoIni).TotalSeconds / DURA);
         // Durante el saludo de bienvenida, seguir repintando la escritura; al terminar, cerrar solo
         if (avisoSaludo && tObjetivo == 1 && DateTime.UtcNow > avisoHasta) tObjetivo = 0;
-        if (tabK < 1) { tabK = Math.Min(1f, (float)(ahora - tabInicio).TotalSeconds / 0.34f); if (tabK >= 1) FinPill(); }
+        if (tabK < 1) { tabK = Math.Min(1f, (float)(ahora - tabInicio).TotalSeconds / DURA); if (tabK >= 1) FinPill(); }
         bool saludoEscribiendo = avisoSaludo && tObjetivo == 1;
         Pintar();
-        if (grandeK == grandeObj && climaK == climaObj) LiberarCacheCont();
         bool editAnim = copEditId != null && (DateTime.UtcNow - copEditDesde).TotalSeconds < 0.4;
-        bool revelandoClima = pestana == "clima" && ClimaRevelando;   // el revelado se mueve a ritmo del refresco, no a 25fps
-        if (t == tObjetivo && grandeK == grandeObj && climaK == climaObj && !saludoEscribiendo && !editAnim && !revelandoClima) {
+        if (t == tObjetivo && altoK >= 1 && !saludoEscribiendo && !editAnim) {
             tAnim.Stop(); if (!tTab.Enabled) TimerFino(false);
             // Al cerrarse el notch, la caja fuerte se bloquea sola (hay que volver a poner el PIN)
             if (t == 0 && (buscando || buscArch)) CerrarBuscador();
@@ -478,9 +489,9 @@ public partial class NotchEscritorio : Form {
         }
     }
     static float Suave(float x) { return 1 - (float)Math.Pow(1 - x, 3); }
-    static float SuaveIO(float x) { x = Math.Max(0, Math.Min(1, x)); return x * x * x * (x * (x * 6 - 15) + 10); }   // ease-in-out (smootherstep): entra y sale suave, sin arranque brusco
     // Curvas: al abrir, un rebote chiquito al final (como un resorte); al cerrar, entra y sale suave
     static float Resorte(float x) { x = Math.Max(0, Math.Min(1, x)); const float c1 = 1.15f, c3 = c1 + 1; return 1 + c3 * (float)Math.Pow(x - 1, 3) + c1 * (float)Math.Pow(x - 1, 2); }
+    static float Fluida(float x) { x = 1 - (float)Math.Pow(1 - Math.Max(0, Math.Min(1, x)), 1.7); return x * x * (3 - 2 * x); }   // arranca enseguida y frena largo: para moverse entre solapas
     static float EntraSale(float x) { x = Math.Max(0, Math.Min(1, x)); return x < 0.5f ? 4 * x * x * x : 1 - (float)Math.Pow(-2 * x + 2, 3) / 2; }
     float Curva(float x) { return tObjetivo >= 0.5f ? Resorte(x) : EntraSale(x); }
     // Primero se ensancha y después baja (y al cerrar, al revés)
@@ -491,24 +502,30 @@ public partial class NotchEscritorio : Form {
     float EWm { get { return modoAviso ? (avisoContador ? 360 : avisoDelay ? 420 : avisoGrab ? 470 : avisoCaptura ? 560 : avisoSaludo ? 300 : avisoMusica ? 620 : arrastrando ? 620 : AW) : EW; } }
     bool buscando; string busqueda = ""; BuscadorNotch buscForm;
     bool buscArch; string busqArch = ""; List<string> archRes = new List<string>(); int archGen; int archPag; bool pendienteBuscar; bool pendienteLupa;
-    float grandeK, grandeObj;   // 0 normal, 1 agrandado (Copiados o búsqueda); se anima para que crezca fluido
-    float climaK, climaObj;     // 0 normal, 1 alto de la solapa Clima; se anima igual que grandeK para que la transición sea fluida
-    DateTime climaRevDesde = DateTime.MinValue; bool climaAbiertoAnt;   // revelado de las tarjetas del clima al abrir la solapa
-    const float ClimaRevDur = 0.9f;
-    // Progreso 0→1 (suave) del revelado de las tarjetas del clima; 1 cuando ya terminó
-    internal float ClimaAp { get { if (pestana != "clima" || climaRevDesde == DateTime.MinValue) return 1f; float s = (float)(DateTime.UtcNow - climaRevDesde).TotalSeconds; float p = Math.Max(0f, Math.Min(1f, s / ClimaRevDur)); return p * p * (3 - 2 * p); } }
-    internal bool ClimaRevelando { get { return pestana == "clima" && climaRevDesde != DateTime.MinValue && (DateTime.UtcNow - climaRevDesde).TotalSeconds < ClimaRevDur + 0.05; } }
-    bool DebeSerGrande { get { return !modoAviso && (pestana == "copiados" || pestana == "sistema" || pestana == "notas" || pestana == "bandeja" || pestana == "inicio" || (buscando && PuedeBuscar) || buscArch); } }
-    void ActualizarGrande() { grandeObj = DebeSerGrande ? 1 : 0; climaObj = (!modoAviso && pestana == "clima") ? 1 : 0; if ((grandeK != grandeObj || climaK != climaObj) && Visible) { ultimoTick = DateTime.UtcNow; tAnim.Start(); } }
+    // Alto de cada solapa. altoVa es el alto al que se está yendo; mientras altoK < 1 el notch viaja desde altoDesde hasta ahí.
+    // Se compara en cada cuadro: si la solapa cambió por cualquier camino, el alto siempre termina siendo el correcto.
+    const float DURA = 0.36f; float altoK = 1, altoDesde, altoVa; DateTime altoIni;
+    void ActualizarGrande() {
+        float obj = AltoSolapa();
+        if (t < 1 || modoAviso || !Visible || altoVa <= 0) { altoVa = obj; altoK = 1; return; }
+        if (Math.Abs(obj - altoVa) < 0.5f) return;
+        altoDesde = EHm; altoVa = obj; altoK = 0; ultimoTick = altoIni = DateTime.UtcNow; TimerFino(true); tAnim.Start();
+    }
+    float AltoSolapa() {
+        float hm = Monitor().Bounds.Height / esc;   // Sistema: alto suficiente para el sonido, los botones y 10 procesos, también en monitores chicos
+        if (!buscArch) {
+            if (pestana == "inicio" || pestana == "notas") return Math.Min(EH + 100, hm * 0.9f);
+            if (pestana == "bandeja") return Math.Min(EH + 60, hm * 0.9f);
+            if (pestana == "sistema") return Math.Min(Math.Max(hm * 0.62f, Math.Min(hm * 0.84f, 780)), 880);
+            if (pestana == "clima") return EH + 150;
+            if (pestana != "copiados") return EH;
+        }
+        return Math.Min(Math.Max(hm * 0.56f, Math.Min(480, hm * 0.86f)), 760);
+    }
     bool PuedeBuscar { get { return pestana == "copiados"; } }
     float EHm { get {
         if (modoAviso) return avisoContador ? 112 : avisoDelay ? 120 : avisoGrab ? 122 : avisoCaptura ? 142 : avisoSaludo ? 76 : avisoMusica ? CH + AltoLetra : arrastrando ? 150 : AH;
-        // Copiados crece con grandeK; Clima suma alto con climaK. Ambos animados para que la transición sea fluida.
-        float hm = Monitor().Bounds.Height / esc;   // Sistema: alto suficiente para el sonido, los botones y 10 procesos, también en monitores chicos
-        float alto = pestana == "inicio" && !buscArch ? Math.Min(EH + 100, hm * 0.9f) : pestana == "bandeja" && !buscArch ? EH + 60 : pestana == "notas" ? Math.Min(ALTO_NOTAS, hm * 0.9f) : pestana == "sistema" ? Math.Min(Math.Max(hm * 0.62f, Math.Min(hm * 0.84f, 780)), 880) : Math.Min(Monitor().Bounds.Height * 0.56f / esc, 760);
-        float grande = (alto - EH) * SuaveIO(Math.Max(0, Math.Min(1, grandeK)));
-        float extraClima = 150f * SuaveIO(Math.Max(0, Math.Min(1, climaK)));
-        return EH + Math.Max(grande, extraClima);
+        float fin = altoVa > 0 ? altoVa : AltoSolapa(); return altoK >= 1 ? fin : altoDesde + (fin - altoDesde) * Fluida(altoK);
     } }
     float Ancho() { return CW + (EWm - CW) * KAncho() + OREJA * 2; }
     float Alto() { float a = CH + (EHm - CH) * KAlto(); if (t < 0.02f && letraK > 0.001f) a += AltoLetra * Suave(letraK); else if (modoAviso && avisoMusica && letraK > 0.001f) a = Math.Max(a, CH + AltoLetra * Suave(letraK)); return a; }   // de la letra al aviso de canción (mismo alto) no se achica en el medio
@@ -785,41 +802,25 @@ public partial class NotchEscritorio : Form {
         esc = EscalaMonitor(Monitor());   // adaptar al monitor actual (cambia solo si se conecta/desconecta un monitor distinto)
         var _now = DateTime.UtcNow;
         if (fpsLast != DateTime.MinValue) { double dtf = (_now - fpsLast).TotalMilliseconds; if (dtf > 0.1) fpsSuav = fpsSuav <= 0 ? 1000.0 / dtf : fpsSuav * 0.9 + (1000.0 / dtf) * 0.1; }
-        fpsLast = _now; swDib.Restart();
+        fpsLast = _now; swDib.Restart(); ActualizarGrande();
         float W = Ancho(), H = Alto(), HV = H + SOM;   // HV: con el margen de la sombra
         int pw = Math.Max(1, (int)Math.Ceiling(W * esc)), ph = Math.Max(1, (int)Math.Ceiling(HV * esc));
         ultimoRepinte = DateTime.UtcNow;
-        // Transición de solapa de distinto alto: el notch crece/encoge y el contenido (cacheado al tamaño final) se revela.
-        // Cada cuadro es cuerpo + tinte + un blit del contenido recortado + píldora -> fluido a ~100 FPS.
-        bool animAlto = t >= 1 && !modoAviso && (pillSolo || grandeK != grandeObj || climaK != climaObj);
-        if (animAlto && cacheCont != null) {
-            // La ventana se mantiene SIEMPRE en el tamaño FINAL (el de cacheCont): no se redimensiona por cuadro
-            // (redimensionar la ventana en capas en cada cuadro era lo que laguéaba). Solo crece el cuerpo adentro.
-            int pwT = Math.Max(cacheCont.Width, animPw), phT = Math.Max(cacheCont.Height, animPh);
-            float WT = pwT / esc, HVT = phT / esc;
-            var bmpp = Lienzo(pwT, phT);
+        // Cambio de solapa: lo viejo se va, lo nuevo entra y el alto acompaña, todo con el mismo reloj.
+        // Las dos solapas ya están dibujadas: cada cuadro es el cuerpo, los íconos y dos pegadas rápidas. La ventana no cambia de tamaño hasta terminar.
+        if (t >= 1 && !modoAviso && tabK < 1 && dViejo != null && dNuevo != null) {
+            int phT = Math.Max(ph, Math.Max(dViejo.H, dNuevo.H) + (int)Math.Ceiling(SOM * esc)); var bmpp = Lienzo(pw, phT); float s9 = Fluida(tabK), sal = 1 - Tramo(tabK, 0f, 0.46f), ent = Tramo(tabK, 0f, 0.52f);
             using (var g = Graphics.FromImage(bmpp)) {
                 g.Clear(Color.Transparent);
                 g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.CompositingQuality = CompositingQuality.HighQuality;
-                g.ScaleTransform(esc, esc);
-                DibujarCuerpoReal(g, W, H, false);   // cuerpo SIN sombra durante la animación (la sombra es lo más caro); vuelve al terminar
-                zonas.Clear(); zonaVolumen = RectangleF.Empty; zonaProgreso = RectangleF.Empty; barrasCasa.Clear(); barrasMez.Clear();
-                DibujarTinte(g, W, H);   // tinte plano (sin degradados) durante la animación
-                // blit del contenido cacheado, recortado al cuerpo actual y debajo de las pestañas (revelado por el alto)
-                using (var cuerpo = FormaCuerpo(W, H, RadioCuerpo())) g.SetClip(cuerpo);
-                g.SetClip(new RectangleF(0, 50, W, Math.Max(0, H - 50)), CombineMode.Intersect);
-                g.ResetTransform(); var calidad = g.CompositingQuality; SinAclarar(g);
-                if (tabK < 1) {
-                    // El contenido entra deslizándose desde el costado y con un fundido (animación en TODAS las solapas, también las de distinto alto)
-                    float e2 = EntraSale(tabK); int dx = (int)(tabDir * 44 * (1 - e2) * esc);
-                    g.DrawImage(cacheCont, new Rectangle(dx, 0, cacheCont.Width, cacheCont.Height), 0, 0, cacheCont.Width, cacheCont.Height, GraphicsUnit.Pixel, Alfa(Math.Min(1f, 0.35f + e2)));
-                } else g.DrawImageUnscaled(cacheCont, 0, 0);
-                g.CompositingQuality = calidad; g.ResetClip();
-                g.ScaleTransform(esc, esc);
-                float e = EntraSale(tabK); var pill = Mezcla(pillDesde, pillHasta, e);
-                DibujarPestanas(g, W, pill); DibujarHover(g); DibujarVivo(g, W);
+                g.ScaleTransform(esc, esc); DibujarCuerpo(g, W, H);
+                zonas.Clear(); zonaVolumen = RectangleF.Empty; zonaProgreso = RectangleF.Empty; barrasCasa.Clear(); barrasMez.Clear(); superficies.Clear(); sobreFoto = false;
+                if (ColorAnimOn && TemaH == 0) DibujarColorAnim(g, W, H);
+                DibujarPestanas(g, W, Mezcla(pillDesde, pillHasta, s9)); if (pestana == "inicio") BotonEditarInicio(g, W); DibujarVivo(g, W);
             }
-            Aplicar(bmpp, WT, HVT);
+            var area = new RectangleF(OREJA + 12, 52, W - OREJA * 2 - 24, H - 52 - 6);
+            Mezclar(dViejo, -tabDir * 34 * s9 * esc, 0, sal, area); Mezclar(dNuevo, tabDir * 34 * (1 - s9) * esc, 0, ent, area);
+            Aplicar(bmpp, W, (phT - 0.5f) / esc);
             return;
         }
         if (!marcoSucio && marco != null && t >= 1 && tabK >= 1 && !modoAviso && marco.Width == pw && marco.Height == ph) {
@@ -852,21 +853,7 @@ public partial class NotchEscritorio : Form {
                     DibujarColapsado(g, W);
                 }
                 else if (t >= 1) {
-                    if (tabK < 1 && tabViejo != null && tabNuevo != null && !modoAviso) {
-                        // Cambio de solapa: la píldora se desliza y el contenido se cruza de costado
-                        float e = EntraSale(tabK);
-                        var pill = Mezcla(pillDesde, pillHasta, e);
-                        DibujarTinte(g, W, H);
-                        DibujarPestanas(g, W, pill); DibujarVivo(g, W);
-                        var area = new RectangleF(OREJA + 6, 52, W - OREJA * 2 - 12, H - 52 - 6);
-                        if (dViejo != null && dNuevo != null) {
-                            Mezclar(dViejo, -tabDir * 46 * e * esc, 0, Math.Max(0, 1 - e * 1.8f), area);
-                            Mezclar(dNuevo, tabDir * 46 * (1 - e) * esc, 0, Math.Min(1, e * 1.3f), area);
-                        } else {
-                            PegarDesplazado(g, tabViejo, -tabDir * 46 * e, Math.Max(0, 1 - e * 1.8f), area);
-                            PegarDesplazado(g, tabNuevo, tabDir * 46 * (1 - e), Math.Min(1, e * 1.3f), area);
-                        }
-                    } else {
+                    {
                         DibujarExpandido(g, W, H);
                         if (!modoAviso) {
                             g.Flush();
@@ -1029,33 +1016,45 @@ public partial class NotchEscritorio : Form {
         p.AddLine(x0, 0, x1, 0); p.AddLine(x1, 0, x1, H - r); p.AddArc(x1 - r * 2, H - r * 2, r * 2, r * 2, 0, 90); p.AddArc(x0, H - r * 2, r * 2, r * 2, 90, 90); p.CloseFigure();
         return p;
     }
-    bool Animando { get { return (t > 0 && t < 1) || tabK < 1 || grandeK != grandeObj || climaK != climaObj; } }
+    bool Animando { get { return (t > 0 && t < 1) || tabK < 1 || altoK < 1; } }
     Bitmap cuerpoCache; string cuerpoClave;
     void DibujarCuerpo(Graphics g, float W, float H) {
         // Cuando el notch está quieto y abierto, el cuerpo y la sombra no cambian: se dibujan una vez y se reusan.
         // Así, al tocar el teclado del PIN o escribir, no se recalcula la sombra (12 capas) en cada toque.
         // El cuerpo y la sombra no dependen de la solapa ni del deslizamiento horizontal: solo del tamaño.
         // Así que también se cachea DURANTE el cambio de solapa (antes se redibujaba la sombra en cada cuadro -> tirón).
-        bool quieto = t >= 1 && KAlto() >= 1 && !modoAviso && grandeK == grandeObj && climaK == climaObj;
+        bool quieto = t >= 1 && KAlto() >= 1 && !modoAviso && altoK >= 1;
         if (quieto) {
             int pw = Math.Max(1, (int)Math.Ceiling(W * esc)), ph = Math.Max(1, (int)Math.Ceiling((H + SOM) * esc));
             string clave = pw + "x" + ph + "|" + (Island ? "i" : "n") + "|" + TemaH + "|" + ClaveCielo;
             if (cuerpoCache == null || cuerpoClave != clave) {
                 if (cuerpoCache != null) cuerpoCache.Dispose();
                 cuerpoCache = new Bitmap(pw, ph, PixelFormat.Format32bppPArgb); cuerpoClave = clave;
-                using (var gc = Graphics.FromImage(cuerpoCache)) { gc.SmoothingMode = SmoothingMode.AntiAlias; gc.ScaleTransform(esc, esc); DibujarCuerpoReal(gc, W, H); }
+                using (var gc = Graphics.FromImage(cuerpoCache)) { gc.SmoothingMode = SmoothingMode.AntiAlias; gc.ScaleTransform(esc, esc); Sombra(gc, W, H, 12); DibujarCuerpoReal(gc, W, H, false); }
             }
             var st = g.Save(); g.ResetTransform(); g.DrawImageUnscaled(cuerpoCache, 0, 0); g.Restore(st);
             return;
         }
+        if (t >= 1 && !modoAviso) { SombraMovil(g, W, H); DibujarCuerpoReal(g, W, H, false); return; }
         DibujarCuerpoReal(g, W, H);
     }
-    void DibujarCuerpoReal(Graphics g, float W, float H) { DibujarCuerpoReal(g, W, H, true); }
-    void DibujarCuerpoReal(Graphics g, float W, float H, bool conSombra) {
-        float r = RadioCuerpo();
-        float abierto = Math.Max(0, Math.Min(1, KAlto()));
-        int capas = Animando ? 4 : 12;
-        if (conSombra) for (int i = capas; i >= 1; i--) {
+    // Mientras cambia el alto, la sombra se dibuja una sola vez (alta) y se pega en dos partes: arriba fija y el borde de abajo donde corresponda.
+    // Así es la misma sombra quieto y en movimiento, y casi no cuesta.
+    Bitmap sombraCache; string sombraClave; float sombraH;
+    void SombraMovil(Graphics g, float W, float H) {
+        sombraH = Math.Max(sombraH, Math.Max(H, Math.Max(altoDesde, altoVa))); int pw = (int)Math.Ceiling(W * esc), ph = (int)Math.Ceiling((sombraH + SOM) * esc); string clave = pw + "x" + ph + (Island ? "i" : "n");
+        if (sombraCache == null || sombraClave != clave) {
+            if (sombraCache != null) sombraCache.Dispose(); sombraCache = new Bitmap(pw, ph, PixelFormat.Format32bppPArgb); sombraClave = clave;
+            using (var gc = Graphics.FromImage(sombraCache)) { gc.SmoothingMode = SmoothingMode.AntiAlias; gc.ScaleTransform(esc, esc); Sombra(gc, W, sombraH, 12); }
+        }
+        int corte = (int)((H - 90) * esc), baja = (int)Math.Round((sombraH - H) * esc);
+        var st = g.Save(); g.ResetTransform(); g.PixelOffsetMode = PixelOffsetMode.Default;
+        g.DrawImage(sombraCache, new Rectangle(0, 0, pw, corte), 0, 0, pw, corte, GraphicsUnit.Pixel);
+        g.DrawImage(sombraCache, new Rectangle(0, corte, pw, ph - baja - corte), 0, corte + baja, pw, ph - baja - corte, GraphicsUnit.Pixel); g.Restore(st);
+    }
+    void Sombra(Graphics g, float W, float H, int capas) {
+        float r = RadioCuerpo(), abierto = Math.Max(0, Math.Min(1, KAlto()));
+        for (int i = capas; i >= 1; i--) {
             float k = i / (float)capas;
             float d = k * (16 + 14 * abierto);                 // se alarga hacia abajo: parece que flota
             int a = (int)((24 + 14 * abierto) * (1 - k) * 12f / capas + 3);
@@ -1068,6 +1067,10 @@ public partial class NotchEscritorio : Form {
                 using (var b = new SolidBrush(Color.FromArgb(a, 0, 0, 0))) g.FillPath(b, ps);
             }
         }
+    }
+    void DibujarCuerpoReal(Graphics g, float W, float H) { DibujarCuerpoReal(g, W, H, true); }
+    void DibujarCuerpoReal(Graphics g, float W, float H, bool conSombra) {
+        float r = RadioCuerpo(); if (conSombra) Sombra(g, W, H, Animando ? 4 : 12);
         if (Island) {
             using (var p = FormaCuerpo(W, H, r)) using (var b = PincelCuerpo(H)) g.FillPath(b, p);
         } else using (var p = new GraphicsPath()) {
@@ -1398,7 +1401,17 @@ public partial class NotchEscritorio : Form {
                 anchos.Add(20 + wt); piezas.Add(px => { iconos.DrawWeatherIcon(g, ic.Kind, px + 8, cy, 15); Texto(g, tc, fh, Color.White, px + 18, cy - 11); });
             }
             Action agSep = () => { anchos.Add(4); piezas.Add(px => { using (var bs = new SolidBrush(Tinta(Color.FromArgb(95, 255, 255, 255)))) g.FillEllipse(bs, px, cy - 2, 4, 4); }); };
-            if (MostrarRed && VerClima && ic != null) agSep();   // clima | red
+            if (MostrarFecha) {
+                if (VerClima && ic != null) agSep();   // clima | fecha
+                string fe = FechaBarra; anchos.Add(g.MeasureString(fe, fh).Width); piezas.Add(px => Texto(g, fe, fh, Color.White, px, cy - 11));
+            }
+            if (AnchoProximo() > 0) {
+                if (anchos.Count > 0) agSep(); string ph = proxHora, pt = proxTexto; float wp = g.MeasureString(ph, fh).Width, wt;
+                using (var ft = F(13)) wt = Math.Min(ANCHO_TEXTO, g.MeasureString(pt, ft).Width + 2); anchos.Add(ANCHO_ICONO + wp + 7 + wt);
+                piezas.Add(px => { Icono(g, "\uEA8F", px + 8, cy, 13, Color.FromArgb(255, 159, 67)); Texto(g, ph, fh, Color.White, px + ANCHO_ICONO, cy - 11); using (var ft = F(13)) TextoC(g, pt, ft, cGris, new RectangleF(px + ANCHO_ICONO + wp + 7, 0, wt, CH), false); });
+            }
+            bool hayPre = (VerClima && ic != null) || MostrarFecha || proxAncho > 0;
+            if (MostrarRed && hayPre) agSep();   // clima | red
             var redItems = new[] { new { A = "\u2193", V = RedBajada }, new { A = "\u2191", V = RedSubida } };
             if (MostrarRed) for (int ri = 0; ri < redItems.Length; ri++) {
                 var par = redItems[ri]; double v = Math.Max(0, par.V) / 8.0;   // Mbps -> MB/s (megabytes, como un gestor de descargas)
@@ -1407,7 +1420,7 @@ public partial class NotchEscritorio : Form {
                 anchos.Add(wa + 4 + wv + wu + 1);
                 piezas.Add(px => { Texto(g, etq, fh, cGris, px, cy - 11); Texto(g, val, fh, Color.White, px + wa + 4, cy - 11); if (un != "") Texto(g, un, fc, cGris, px + wa + 4 + wv + 1, cy - 6); });
             }
-            if (MostrarTemps && (MostrarRed || (VerClima && ic != null))) agSep();   // red | temperaturas
+            if (MostrarTemps && (MostrarRed || hayPre)) agSep();   // red | temperaturas
             if (MostrarTemps) foreach (var par in new[] { new { N = "CPU", V = TempCpu }, new { N = "GPU", V = TempGpu } }) {
                 if (par.V <= 0) continue;
                 string nv = par.N, tv = Math.Round(par.V) + "°";
@@ -1563,39 +1576,24 @@ public partial class NotchEscritorio : Form {
         float iconCell, textW; string etiqueta;
         rectTabs = LayoutTabs(g, pestana, W, out iconCell, out textW, out etiqueta);
         Pildora(g, pill.IsEmpty ? rectTabs[pestana] : pill);
-        bool trans = !pill.IsEmpty;   // durante la transición los iconos no cambian: se cachean y solo se mueve la píldora
-        if (trans) {
-            string clave = (int)Math.Ceiling(W * esc) + "|" + pestana + "|" + (fijado ? 1 : 0) + "|" + TabsVis().Length + "|" + esc + "|" + TemaH;
-            if (pestCache == null || pestClave != clave) {
-                if (pestCache != null) pestCache.Dispose();
-                int pw = Math.Max(1, (int)Math.Ceiling(W * esc)), phh = Math.Max(1, (int)Math.Ceiling(50 * esc));
-                pestCache = new Bitmap(pw, phh, PixelFormat.Format32bppPArgb); pestClave = clave;
-                using (var gc = Graphics.FromImage(pestCache)) { gc.SmoothingMode = SmoothingMode.AntiAlias; gc.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; gc.ScaleTransform(esc, esc); DibujarIconosPestanas(gc, W, iconCell, etiqueta, true, false); }
-            }
-            var st = g.Save(); g.ResetTransform(); g.DrawImageUnscaled(pestCache, 0, 0); g.Restore(st);
-            DibujarIconosPestanas(g, W, iconCell, etiqueta, false, true);   // solo registra las zonas (barato), sin dibujar
-        } else DibujarIconosPestanas(g, W, iconCell, etiqueta, true, true);
+        float k = pill.IsEmpty || tabsDesde == null ? 1 : Fluida(tabK); DibujarIconosPestanas(g, W, iconCell, etiqueta, k);
     }
-    Bitmap pestCache; string pestClave;
-    void DibujarIconosPestanas(Graphics g, float W, float iconCell, string etiqueta, bool dibujar, bool zonas) {
-        float x1 = W - OREJA - 18, y = 13, alto = 32;
+    Dictionary<string, RectangleF> tabsDesde; string tabVieja;
+    void DibujarIconosPestanas(Graphics g, float W, float iconCell, string etiqueta, float k) {
+        float x1 = W - OREJA - 18, y = 13, alto = 32; bool mueve = k < 1;
         foreach (var tab in TabsVis()) {
-            var r = rectTabs[tab[0]]; bool act = tab[0] == pestana;
-            if (dibujar) {
-                var ci = act ? Color.White : cGris;
-                if (act) {
-                    Icono(g, tab[1], r.X + iconCell / 2 + 3, r.Y + alto / 2, 16f, ci);
-                    using (var f = F(13.5f, true)) Texto(g, etiqueta, f, ci, r.X + iconCell + 4, r.Y + alto / 2 - 10);
-                } else Icono(g, tab[1], r.X + r.Width / 2, r.Y + alto / 2, 16f, ci);
-            }
-            if (zonas) Zona(r, tab[0]);
+            var r = rectTabs[tab[0]]; bool act = tab[0] == pestana, era = mueve && tab[0] == tabVieja; RectangleF rv; if (mueve && tabsDesde.TryGetValue(tab[0], out rv)) r = Mezcla(rv, r, k);
+            float ka = act ? k : era ? 1 - k : 0; Icono(g, tab[1], r.X + iconCell / 2 + 3 * ka, r.Y + alto / 2, 16f, ka > 0 ? Mezcla(cGris, Color.White, ka) : cGris);
+            float ke = act ? (mueve ? Tramo(tabK, 0.35f, 0.9f) : 1) : era ? 1 - Tramo(tabK, 0f, 0.3f) : 0;
+            if (ke > 0.02f) using (var f = F(13.5f, true)) { Color ci = Tinta(Color.White, r.X + iconCell + 8, r.Y + alto / 2); using (var b = new SolidBrush(Color.FromArgb((int)(ci.A * ke), ci))) g.DrawString(act ? etiqueta : Idioma.T(tab[2]), f, b, r.X + iconCell + 4, r.Y + alto / 2 - 10); }
+            Zona(rectTabs[tab[0]], tab[0]);
         }
         var rf = new RectangleF(x1 - 76, y - 1, 34, 34);
-        if (dibujar) { if (fijado) Caja(g, rf, cCaja2, 17); Icono(g, fijado ? "\uE840" : "\uE718", rf.X + 17, rf.Y + 17, 15, fijado ? Color.White : cGris); }
-        if (zonas) Zona(rf, "fijar");
+        if (fijado) Caja(g, rf, cCaja2, 17); Icono(g, fijado ? "\uE840" : "\uE718", rf.X + 17, rf.Y + 17, 15, fijado ? Color.White : cGris);
+        Zona(rf, "fijar");
         var rc = new RectangleF(x1 - 36, y - 1, 34, 34);
-        if (dibujar) Icono(g, "\uE713", rc.X + 17, rc.Y + 17, 15, cGris);
-        if (zonas) Zona(rc, "config");
+        Icono(g, "\uE713", rc.X + 17, rc.Y + 17, 15, cGris);
+        Zona(rc, "config");
     }
     void DibujarContenido(Graphics g, float W, float H) {
         superficies.Clear(); sobreFoto = false;
@@ -1614,40 +1612,14 @@ public partial class NotchEscritorio : Form {
     static RectangleF Mezcla(RectangleF a, RectangleF b, float k) { return new RectangleF(a.X + (b.X - a.X) * k, a.Y + (b.Y - a.Y) * k, a.Width + (b.Width - a.Width) * k, a.Height + (b.Height - a.Height) * k); }
 
     // ---------------------------------------------------------------- transición entre solapas
-    float tabK = 1; int tabDir = 1; Bitmap tabViejo, tabNuevo; RectangleF pillDesde, pillHasta; DateTime tabInicio; Timer tTab; bool pillSolo; Bitmap cacheCont; int animPw, animPh;
-    // Cachea cuerpo + tinte + contenido (sin pestañas) para animar solo la píldora encima
-    // Renderiza SOLO el contenido (sin cuerpo ni pestañas) al tamaño FINAL de la solapa destino.
-    // Durante la animación de alto se "revela" con un recorte creciente, así cada cuadro es un blit barato (fluido).
-    void LiberarCacheCont() { if (!pillSolo && grandeK == grandeObj && climaK == climaObj && cacheCont != null) { cacheCont.Dispose(); cacheCont = null; } }
-    void ConstruirCacheCont() {
-        try {
-            float gk = grandeK, ck = climaK;
-            grandeK = grandeObj; climaK = climaObj;   // tamaño final
-            float W = Ancho(), H = Alto(), HV = H + SOM;
-            int pw = Math.Max(1, (int)Math.Ceiling(W * esc)), ph = Math.Max(1, (int)Math.Ceiling(HV * esc));
-            if (cacheCont == null || cacheCont.Width != pw || cacheCont.Height != ph) { if (cacheCont != null) cacheCont.Dispose(); cacheCont = new Bitmap(pw, ph, PixelFormat.Format32bppPArgb); }
-            using (var g = Graphics.FromImage(cacheCont)) {
-                g.Clear(Color.Transparent);
-                g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.CompositingQuality = CompositingQuality.HighQuality;
-                g.ScaleTransform(esc, esc);
-                var z0 = new List<KeyValuePair<RectangleF, string>>(zonas); var zv = zonaVolumen; var zp = zonaProgreso;
-                DibujarContenido(g, W, H);
-                zonas = z0; zonaVolumen = zv; zonaProgreso = zp;
-            }
-            grandeK = gk; climaK = ck;   // volver al valor actual (anima desde acá)
-        } catch { if (cacheCont != null) { cacheCont.Dispose(); cacheCont = null; } }
-    }
-    Bitmap FotoContenido() {
-        float W = EW + OREJA * 2, H = EH;
-        var b = new Bitmap((int)Math.Ceiling(W * esc), (int)Math.Ceiling(H * esc), PixelFormat.Format32bppPArgb);
-        using (var g = Graphics.FromImage(b)) {
-            g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            g.ScaleTransform(esc, esc);
-            // Fondo transparente: así durante el cambio de solapa se sigue viendo el resplandor de color
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
-            DibujarContenido(g, W, H);
+    float tabK = 1; int tabDir = 1; RectangleF pillDesde, pillHasta; DateTime tabInicio; Timer tTab;
+    // La solapa actual dibujada en una imagen, con su alto final y fondo transparente
+    DibImg FotoContenido(float H) {
+        float W = EW + OREJA * 2;
+        using (var b = new Bitmap((int)Math.Ceiling(W * esc), (int)Math.Ceiling(H * esc), PixelFormat.Format32bppPArgb)) {
+            using (var g = Graphics.FromImage(b)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.ScaleTransform(esc, esc); DibujarContenido(g, W, H); }
+            return new DibImg(b);
         }
-        return b;
     }
     DateTime notiEntrada = DateTime.MinValue;
     void CambiarPestana(string a) {
@@ -1660,47 +1632,17 @@ public partial class NotchEscritorio : Form {
         if (a == "notificaciones") notiEntrada = DateTime.UtcNow;
         if (buscando) CerrarBuscador();
         int iv = Array.FindIndex(Tabs, z => z[0] == pestana), inu = Array.FindIndex(Tabs, z => z[0] == a);
-        // Píldora: deslizamiento entre la solapa vieja y la nueva (incluso cuando el contenido cambia de alto, donde no se puede deslizar el contenido)
-        float Wtab = EWm + OREJA * 2; var gm = Medidor(); float ic0, tw0; string e0;
-        var layV = LayoutTabs(gm, pestana, Wtab, out ic0, out tw0, out e0); pillDesde = layV.ContainsKey(pestana) ? layV[pestana] : RectangleF.Empty;
-        // Si cambia el alto (copiados/clima/calendario) o el notch está animándose: solo desliza la píldora, el contenido cambia directo
-        bool distintoAlto = t < 1 || modoAviso || pestana == "copiados" || a == "copiados" || pestana == "clima" || a == "clima" || pestana == "calendario" || a == "calendario" || pestana == "sistema" || a == "sistema" || pestana == "notas" || a == "notas";
-        if (distintoAlto) {
-            pestana = a; bandejaPag = 0; copPag = 0;
-            var layN0 = LayoutTabs(gm, a, Wtab, out ic0, out tw0, out e0); pillHasta = layN0.ContainsKey(a) ? layN0[a] : pillDesde;
-            if (tabViejo != null) { tabViejo.Dispose(); tabViejo = null; } if (tabNuevo != null) { tabNuevo.Dispose(); tabNuevo = null; }
-            int phAntes = Math.Max(1, (int)Math.Ceiling((Alto() + SOM) * esc)), pwAntes = Math.Max(1, (int)Math.Ceiling(Ancho() * esc));
-            ActualizarGrande();   // fija los objetivos de alto y arranca tAnim para animar el alto
-            if (t >= 1 && !modoAviso) {
-                ConstruirCacheCont();   // contenido al tamaño final (se revela al crecer)
-                // ventana fija en el alto máximo de la transición (no se redimensiona por cuadro)
-                animPh = Math.Max(phAntes, cacheCont != null ? cacheCont.Height : phAntes);
-                animPw = Math.Max(pwAntes, cacheCont != null ? cacheCont.Width : pwAntes);
-                pillSolo = cacheCont != null; tabDir = inu >= iv ? 1 : -1; tabK = 0; tabInicio = DateTime.UtcNow; TimerFino(true); tTab.Start();
-            }
-            Pintar(); return;
-        }
-        if (tabViejo != null) tabViejo.Dispose(); if (tabNuevo != null) tabNuevo.Dispose();
-        var z0 = new List<KeyValuePair<RectangleF, string>>(zonas);
+        bandejaPag = 0; copPag = 0; hoverZ = null; hoverK = 0; hoverViejoK = 0;
+        if (t < 1 || modoAviso || !Visible) { pestana = a; if (t > 0 && t < 1 && !modoAviso) IniciarAnim(); else ActualizarGrande(); Pintar(); return; }   // a medio abrir: se rehace lo que está entrando
+        float Wtab = EWm + OREJA * 2; var gm = Medidor(); float ic0, tw0; string e0; tabVieja = pestana;
+        tabsDesde = LayoutTabs(gm, pestana, Wtab, out ic0, out tw0, out e0); pillDesde = tabsDesde.ContainsKey(pestana) ? tabsDesde[pestana] : RectangleF.Empty;
+        if (dViejo != null) dViejo.Dispose(); if (dNuevo != null) dNuevo.Dispose(); dViejo = dNuevo = null;
         try {
-            tabViejo = FotoContenido();
-            pestana = a;
-            tabNuevo = FotoContenido();
-            if (dViejo != null) dViejo.Dispose(); if (dNuevo != null) dNuevo.Dispose();
-            dViejo = new DibImg(tabViejo); dNuevo = new DibImg(tabNuevo);
-            var layN = LayoutTabs(gm, a, Wtab, out ic0, out tw0, out e0); pillHasta = layN.ContainsKey(a) ? layN[a] : pillDesde;
-        } catch { tabViejo = tabNuevo = null; pestana = a; }
-        zonas = z0; pillSolo = false;
-        tabDir = inu >= iv ? 1 : -1; tabK = 0; tabInicio = DateTime.UtcNow;
-        hoverZ = null; hoverK = 0; hoverViejoK = 0;
+            dViejo = FotoContenido(altoVa > 0 ? altoVa : AltoSolapa()); pestana = a; dNuevo = FotoContenido(AltoSolapa());
+        } catch { }
+        pestana = a; var layN = LayoutTabs(gm, a, Wtab, out ic0, out tw0, out e0); pillHasta = layN.ContainsKey(a) ? layN[a] : pillDesde;
+        ActualizarGrande(); tabDir = inu >= iv ? 1 : -1; tabK = 0; tabInicio = altoIni = DateTime.UtcNow;
         TimerFino(true); tTab.Start(); Pintar();
-    }
-    void PegarDesplazado(Graphics g, Bitmap c, float dx, float alfa, RectangleF clip) {
-        if (alfa <= 0.02f) return;
-        var st = g.Save(); g.ResetTransform(); SinAclarar(g);
-        using (var cp = Redondo(new RectangleF(clip.X * esc, clip.Y * esc, clip.Width * esc, clip.Height * esc), 16 * esc)) g.SetClip(cp);
-        g.DrawImage(c, new Rectangle((int)(dx * esc), 0, c.Width, c.Height), 0, 0, c.Width, c.Height, GraphicsUnit.Pixel, Alfa(alfa));
-        g.Restore(st);
     }
 
     // ---------------------------------------------------------------- brillo al pasar el mouse y al tocar

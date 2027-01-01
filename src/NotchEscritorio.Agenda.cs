@@ -12,7 +12,6 @@ public partial class NotchEscritorio {
     // Solapa Clima: tarjeta grande a la izquierda + franja (horas/semana) y grilla de tarjetas a la derecha
     void DibujarSoloClima(Graphics g, float x, float y, float w, float h) {
         var ic = Clima.Actual;
-        apRev = ClimaAp;
         float wC = Math.Min(300, w * 0.33f);
         if (ic == null) {
             var re = new RectangleF(x, y, w, h); Caja(g, re, cCaja, 18);
