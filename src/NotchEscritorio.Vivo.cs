@@ -1,4 +1,4 @@
-// Radar PC — el notch vivo: Bindi aparece de vez en cuando y, en el tema clásico, el fondo toma el color de la música o (si se prende) de la hora. Los temas Horizonte no se tocan.
+// Radar PC — el notch vivo: Bindi aparece de vez en cuando y, en el tema clásico y solo si se prende, el fondo toma el tono de la hora. Los temas Horizonte no se tocan.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -30,7 +30,7 @@ public partial class NotchEscritorio {
         c.Arriba = ar; c.Abajo = ab;
         c.Clave = TemaH + "|" + (int)(h * 12) + "|" + kind; cielo = c; return c;
     }
-        string ClaveCielo { get { return TemaH == 0 ? (VivoOn ? Cielo().Clave : "") + (musK > 0.02f ? "|" + (int)(musK * 12) + "|" + MusColor.ToArgb() : "") : ""; } }
+    string ClaveCielo { get { return VivoOn ? Cielo().Clave : ""; } }
     void Halo(Graphics g, float cx, float cy, float rx, float ry, Color c, int a) {
         using (var gp = new GraphicsPath()) { gp.AddEllipse(cx - rx, cy - ry, rx * 2, ry * 2); using (var pb = new PathGradientBrush(gp) { CenterColor = Color.FromArgb(a, c), SurroundColors = new[] { Color.FromArgb(0, c) } }) g.FillPath(pb, gp); }
     }
@@ -43,42 +43,13 @@ public partial class NotchEscritorio {
     }
     // Lo que va entre el cielo y las lomas (se dibuja una sola vez y queda guardado con el cuerpo del notch)
     void CieloVivoFondo(Graphics g, GraphicsPath forma, float W, float H) {
-        float mk = Tramo(musK, 0, 1); if (TemaH != 0 || SoloCaratula || H <= 100 || (!VivoOn && mk < 0.02f)) return;   // la barra chica sigue siendo negra
-        var c = VivoOn ? Cielo() : null; Color ar = c != null ? ConMusica(c.Arriba, 0) : MusColor, ab = c != null ? ConMusica(c.Abajo, 1) : MusColor; int a1 = (int)(c != null ? 70 + 26 * mk : 96 * mk), a2 = (int)(c != null ? 84 + 36 * mk : 120 * mk);
+        if (!VivoOn || SoloCaratula || H <= 100) return;   // la barra chica sigue siendo negra
+        var c = Cielo(); Color ar = c.Arriba, ab = c.Abajo; int a1 = 70, a2 = 84;
         var st = g.Save(); g.SetClip(forma, CombineMode.Intersect); g.CompositingQuality = CompositingQuality.HighSpeed; float x0 = OREJA, w = W - OREJA * 2, hb = Math.Min(150, H * 0.34f);
         using (var b = new LinearGradientBrush(new RectangleF(x0, -1, w, 64), Color.FromArgb(a1, ar), Color.FromArgb(0, ar), 90f)) g.FillRectangle(b, x0, 0, w, 62);
         using (var b = new LinearGradientBrush(new RectangleF(x0, H - hb - 1, w, hb + 2), Color.FromArgb(0, ab), Color.FromArgb(a2, ab), 90f)) g.FillRectangle(b, x0, H - hb, w, hb);
-        if (c != null) { Halo(g, x0 + w * c.Sol, H, 210, 90, ConMusica(c.Luz, 1), 70); if (c.Noche > 0.25f && !c.Nublado) Estrellas(g, new RectangleF(x0 + 4, 3, w - 8, 52), 46, Math.Min(1, c.Noche), true); }
+        Halo(g, x0 + w * c.Sol, H, 210, 90, c.Luz, 70); if (c.Noche > 0.25f && !c.Nublado) Estrellas(g, new RectangleF(x0 + 4, 3, w - 8, 52), 46, Math.Min(1, c.Noche), true);
         g.Restore(st);
-    }
-
-    // ---- El color de la carátula que suena tiñe el cielo del notch
-    Bitmap musDe; Color musCol = Color.Empty, musAntes = Color.Empty; float musK; DateTime musTic = DateTime.MinValue;
-    bool MusicaOn { get { return !cfg.Has("notch_color_musica") || cfg.B("notch_color_musica"); } }
-    static Color ColorCaratula(Bitmap b) {
-        try {
-            var pesos = new double[12]; var sr = new double[12]; var sg = new double[12]; var sb = new double[12]; double tot = 0; int an, al; lock (b) { an = b.Width; al = b.Height; }
-            using (var m = new Bitmap(28, 28)) {
-                using (var g = Graphics.FromImage(m)) { g.InterpolationMode = InterpolationMode.HighQualityBilinear; lock (b) g.DrawImage(b, new Rectangle(0, 0, 28, 28), 0, 0, an, al, GraphicsUnit.Pixel); }
-                for (int y = 0; y < 28; y++) for (int x = 0; x < 28; x++) { var c = m.GetPixel(x, y); double v = Math.Max(c.R, Math.Max(c.G, c.B)) / 255.0, s = c.GetSaturation() * v, p = s * s * (0.3 + v); if (v < 0.12 || s < 0.10) continue; int h = (int)(c.GetHue() / 30) % 12; pesos[h] += p; sr[h] += c.R * p; sg[h] += c.G * p; sb[h] += c.B * p; tot += p; }
-            }
-            if (tot < 4) return Color.Empty;   // carátula en blanco y negro: queda el cielo de la hora
-            int k = 0; for (int i = 1; i < 12; i++) if (pesos[i] > pesos[k]) k = i; double r9 = sr[k] / pesos[k], g9 = sg[k] / pesos[k], b9 = sb[k] / pesos[k], mx = Math.Max(r9, Math.Max(g9, b9)), f = mx > 0 ? 205 / mx : 1;
-            return Color.FromArgb((int)Math.Min(255, r9 * f), (int)Math.Min(255, g9 * f), (int)Math.Min(255, b9 * f));
-        } catch { return Color.Empty; }
-    }
-    // Pasa de un color a otro en un segundo. Devuelve si hay que repintar
-    bool TicMusica() {
-        var n = DateTime.UtcNow; float dt = (float)Math.Min(0.2, (n - musTic).TotalSeconds); musTic = n; var md = Media.Actual; var por = MusicaOn && TemaH == 0 && md != null && md.Sonando ? Media.Portada : null;
-        if (por != null && por != musDe) { musDe = por; var c = ColorCaratula(por); musAntes = musK > 0.05f && !musCol.IsEmpty ? Mezcla(musAntes.IsEmpty ? musCol : musAntes, musCol, musPaso) : Color.Empty; musCol = c; musPaso = musAntes.IsEmpty ? 1 : 0; }
-        float obj = por != null && !musCol.IsEmpty ? 1 : 0, k0 = musK, p0 = musPaso; musK = obj > musK ? Math.Min(obj, musK + dt) : Math.Max(obj, musK - dt); musPaso = Math.Min(1, musPaso + dt);
-        if (musK == k0 && musPaso == p0) return false; int cl = (int)(musK * 12) * 100 + (int)(musPaso * 12); if (cl == musClave) return false; musClave = cl; return Visible && !modoAviso && (t >= 1 ? tabK >= 1 && !tAnim.Enabled : false);
-    }
-    float musPaso = 1; int musClave;
-    Color MusColor { get { return musAntes.IsEmpty ? musCol : musCol.IsEmpty ? musAntes : Mezcla(musAntes, musCol, musPaso); } }
-    Color ConMusica(Color c, int cual) {
-        if (musK < 0.02f || MusColor.IsEmpty) return c; Color m = MusColor; float k = Tramo(musK, 0, 1);
-        return Mezcla(c, m, k * 0.92f);
     }
 
     // ---- Lluvia: solo en la franja de arriba, sobre el cuadro ya dibujado, para no repintar todo el notch

@@ -568,7 +568,6 @@ public class Configuracion : Form {
         Check(p, "Mostrar las notificaciones de Windows en el notch", "notch_avisos", "Descargas del navegador, mensajes y otros avisos de Windows aparecen en el notch unos segundos y se esconden solos.");
         Check(p, "Cambiar de solapa con la rueda", "notch_rueda", "Con el mouse sobre el notch abierto, la rueda pasa a la solapa de al lado. En Copiados primero mueve la lista.");
         Check(p, "Fondo según la hora", "notch_cielo", "Solo en el tema Negro clásico: un tono suave arriba y abajo que cambia con la hora y el clima. Los temas Horizonte quedan siempre igual.");
-        Check(p, "Color de la música", "notch_color_musica", "Solo en el tema Negro clásico: mientras suena una canción, el borde del notch toma el color de la carátula. Al pausar vuelve a negro.");
         Combo(p, "Bindi en el notch", "notch_bindi", new[] { new[] { "A veces", "aveces" }, new[] { "Siempre", "siempre" }, new[] { "Nunca", "nunca" } }, "Bindi aparece arriba a la derecha cuando abrís el notch: mira el cursor, de noche duerme, y si la tocás te lo agradece. También trae los recordatorios.");
         Check(p, "Fondo de color animado en el notch", "notch_color", "Cada solapa tiene su color y el cuerpo del notch cambia de color, con una transición suave, cada vez que cambiás de solapa. Si molesta, apagalo.");
         Check(p, "Aviso de canción nueva", "notch_aviso_musica", "Cuando empieza otra canción, el notch muestra 5 segundos la carátula, el nombre y el artista, con botones para retroceder, pausar y pasar.");

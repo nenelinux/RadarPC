@@ -7,7 +7,7 @@ using System.Threading;
 
 public static class Actualizador {
     public const string Tarea = "RadarPC Actualizar";
-    public static volatile Publicado Nueva; public static volatile bool Buscando, Fallo; public static DateTime Empezo = DateTime.MinValue;   // Empezo: cuándo se puso en marcha la actualización
+    public static volatile Publicado Nueva, Ultima; public static volatile bool Buscando, Fallo; public static DateTime Empezo = DateTime.MinValue;   // Empezo: cuándo se puso en marcha la actualización
     public static bool EnCurso { get { return (DateTime.UtcNow - Empezo).TotalMinutes < 8; } }
     static string Instalador { get { return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Desinstalar.exe"); } }
     public static bool Instalado { get { return File.Exists(Instalador); } }   // la versión portátil no se actualiza sola
@@ -15,7 +15,7 @@ public static class Actualizador {
     public static void Buscar(Action listo = null) {
         if (Buscando) return; Buscando = true;
         ThreadPool.QueueUserWorkItem(_ => {
-            try { var p = Publicado.Consultar(); Fallo = p == null; if (p != null) Nueva = Publicado.EsMasNueva(p.Version, Programa.Version) ? p : null; }
+            try { var p = Publicado.Consultar(); Fallo = p == null; if (p != null) Ultima = p; if (p != null) Nueva = Publicado.EsMasNueva(p.Version, Programa.Version) ? p : null; }
             catch (Exception ex) { Fallo = true; Log.Error("actualizaciones: " + ex.Message); }
             Buscando = false; if (listo != null) try { listo(); } catch { }
         });

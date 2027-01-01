@@ -123,7 +123,7 @@ public partial class NotchEscritorio : Form {
             if (ne || lluvia) marcoSucio = true;
             bool otros = (t > 0.02f && ColorAnimOn && !modoAviso && AccentEnTransicion) || (modoAviso && avisoMusica && (DateTime.UtcNow - likeDesde).TotalMilliseconds < 520) || (pestana == "inicio" && t >= 1 && !modoAviso && (DateTime.UtcNow - likeDesde).TotalMilliseconds < 520);
             if (Visible && (ne || lluvia || otros) && !(tAnim.Enabled && !ne && !lluvia)) Pintar();
-            else if (TicMusica()) Pintar(); else if (TicVivo()) Dibujar();
+            else if (TicVivo()) Dibujar();
         }; tColor.Start();
         // Arrastrar archivos hasta el notch abre un notch chico con lo que se puede hacer con ellos
         AllowDrop = true;

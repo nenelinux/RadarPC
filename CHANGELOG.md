@@ -1,5 +1,15 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.153
+- El fondo del notch ya no cambia de color con la musica.
+- La ventana de actualizaciones es mas ancha y tiene boton de cerrar.
+
+
+## 2.0.0-beta.152
+- Despues de actualizar aparece una ventana con lo que cambio, y queda hasta que la cerras.
+- Busca versiones nuevas cada una hora (antes cada seis) y a los pocos segundos de prender la PC.
+
+
 ## 2.0.0-beta.151
 - Actualizaciones: cuando hay una version nueva aparece una ventana con lo que cambia y los botones Actualizar ahora y Mas tarde. Vuelve cada vez que se prende la PC hasta actualizar. Nunca se instala sola.
 - Acerca de: boton Buscar actualizaciones.

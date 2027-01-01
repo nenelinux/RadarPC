@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 public static class Programa {
-    public const string Version = "2.0.0-beta.151";
+    public const string Version = "2.0.0-beta.153";
     [STAThread]
     static void Main() {
         bool nuevo;
@@ -282,7 +282,7 @@ public class Radar {
         tMem.Start();
         Memoria.Liberar();
         if (cfg.S("version_vista") == "") cfg.Set("version_vista", Config.Nueva ? Programa.Version : "2.0.0-beta.148");   // 148: la última sin actualizaciones
-        var tAct = new System.Windows.Forms.Timer { Interval = 20000 }; tAct.Tick += (s, e) => { try { RevisarActualizacion(); } catch (Exception ex) { Log.Error("actualizaciones: " + ex); } }; tAct.Start();
+        var tAct = new System.Windows.Forms.Timer { Interval = 10000 }; tAct.Tick += (s, e) => { try { RevisarActualizacion(); } catch (Exception ex) { Log.Error("actualizaciones: " + ex); } }; tAct.Start();
         tDatos.Start(); tPantalla.Start(); tAnim.Start();
         Chequear();
     }
@@ -348,18 +348,18 @@ public class Radar {
 
     // ---------------------------------------------------------------- actualizaciones
     // Solo avisa: la actualización empieza cuando la persona toca el botón. El aviso vuelve cada vez que se prende la PC (o al otro día) hasta que actualiza.
-    DateTime proxBusqueda = DateTime.UtcNow.AddSeconds(40); string versionAvisada = ""; ToolStripMenuItem itAct;
+    DateTime proxBusqueda = DateTime.UtcNow.AddSeconds(25); string versionAvisada = ""; bool novPedida; ToolStripMenuItem itAct;
     void RevisarActualizacion() {
-        if (cfg.S("version_vista") != Programa.Version) {   // recién actualizado: decirlo una vez
-            if (estado == 1) return; string antes = cfg.S("version_vista"); cfg.Set("version_vista", Programa.Version);
-            if (Publicado.EsMasNueva(Programa.Version, antes)) {
-                string ti = Idioma.T("Radar PC se actualizó"), tx = Idioma.T("Ya tenés la versión") + " " + Publicado.Corta(Programa.Version);
-                if (notchEsc == null || !notchEsc.AvisoRadar(ti, tx, 9, "\uE73E", "Ver qué cambió", () => Actualizador.Abrir(Publicado.Novedades(Programa.Version)))) try { bandeja.ShowBalloonTip(9000, ti, tx, ToolTipIcon.Info); } catch { }
-                return;
-            }
+        // Recién actualizado: una ventana con lo que cambió, una sola vez. Queda hasta que se cierra, así no se pierde.
+        if (cfg.S("version_vista") != Programa.Version) {
+            if (!Publicado.EsMasNueva(Programa.Version, cfg.S("version_vista"))) { cfg.Set("version_vista", Programa.Version); return; }
+            if (!novPedida) { novPedida = true; proxBusqueda = DateTime.UtcNow.AddHours(1); Actualizador.Buscar(); return; }
+            if (Actualizador.Buscando || estado == 1 || ActualizarVentana.Visible_) return;
+            var u = Actualizador.Ultima; ActualizarVentana.Novedades(u != null && u.Version == Programa.Version ? u : new Publicado { Version = Programa.Version });
+            cfg.Set("version_vista", Programa.Version); return;
         }
         if (!cfg.B("avisar_actualizaciones") || !Actualizador.Instalado) return;
-        if (DateTime.UtcNow >= proxBusqueda && !Actualizador.Buscando) { proxBusqueda = DateTime.UtcNow.AddHours(6); Actualizador.Buscar(() => { if (Actualizador.Fallo) proxBusqueda = DateTime.UtcNow.AddMinutes(10); }); return; }
+        if (DateTime.UtcNow >= proxBusqueda && !Actualizador.Buscando) { proxBusqueda = DateTime.UtcNow.AddHours(1); Actualizador.Buscar(() => { if (Actualizador.Fallo) proxBusqueda = DateTime.UtcNow.AddMinutes(10); }); return; }
         var n = Actualizador.Nueva; if (n == null || Actualizador.EnCurso || ActualizarVentana.Visible_) return;
         string hoy = n.Version + " " + DateTime.Today.ToString("yyyyMMdd"); if (versionAvisada == hoy) return;
         if (Win.FullscreenState(form.Handle) == 1 || Actualizador.MinutosSinUso() > 3) return;   // ni encima de un juego o un video, ni cuando no hay nadie

@@ -537,7 +537,7 @@ public static class Idioma {
         { "Escaneá con la cámara del celular", "Scan with your phone's camera" },
         { "Tiene que estar en el mismo Wi-Fi que la PC. Se abre una página: no hay que instalar nada.", "It must be on the same Wi-Fi as the PC. A page opens: nothing to install." },
         { "Dejala abierta y lo próximo que mandes aparece solo.", "Leave it open and whatever you send next shows up by itself." },
-        { "Color de la música", "Music color" },
+        
         { "Mientras suena una canción, el paisaje del notch toma el color de la carátula. Al pausar vuelve al color de la hora. Necesita tener prendido el paisaje.", "While a song plays, the notch landscape takes the cover's color. When paused it goes back to the time of day. Needs the landscape turned on." },
         { "Listo. Te aviso", "Done. I'll remind you" },
         { "Te aviso", "I'll remind you" },
@@ -583,7 +583,7 @@ public static class Idioma {
         { "Lo último copiado", "Last copied" },
         { "Fondo según la hora", "Background by time of day" },
         { "Solo en el tema Negro clásico: un tono suave arriba y abajo que cambia con la hora y el clima. Los temas Horizonte quedan siempre igual.", "Only in the Classic black theme: a soft tone at the top and bottom that changes with the time and weather. Horizonte themes always stay the same." },
-        { "Solo en el tema Negro clásico: mientras suena una canción, el borde del notch toma el color de la carátula. Al pausar vuelve a negro.", "Only in the Classic black theme: while a song plays, the notch edge takes the cover's color. When paused it goes back to black." },
+        
         { "Copiar video", "Copy video" },
         { "Guardar copia", "Save a copy" },
         { "Borrar grabación", "Delete recording" },
@@ -595,7 +595,7 @@ public static class Idioma {
         { "No se pudo borrar la grabación", "Couldn't delete the recording" },
         { "Tamaño del notch", "Notch size" },
         { "100 % es el tamaño que mejor queda en tu pantalla. Subilo si te cuesta leer, o bajalo si te parece grande.", "100 % is the size that suits your screen best. Raise it if it's hard to read, or lower it if it feels big." },
-        { "Midiendo…", "Measuring…" },
+        { "Midiendo…", "Measuring…" }, { "Qué cambió", "What changed" },
         { "Avisarme cuando haya una versión nueva", "Tell me when there is a new version" }, { "Cada vez que prendés la PC, Radar PC se fija en GitHub. Si hay una versión nueva, te muestra qué cambia y vos decidís cuándo actualizar.", "Each time you turn on the PC, Radar PC checks GitHub. If there is a new version, it shows what changes and you decide when to update." }, { "Hay una versión nueva", "There is a new version" }, { "Tenés la", "You have" }, { "Tenés la versión", "You have version" }, { "Qué cambia", "What changes" }, { "Ver todo en GitHub", "See everything on GitHub" }, { "Descargando e instalando. Radar PC se cierra y vuelve solo.", "Downloading and installing. Radar PC closes and comes back." }, { "No se pudo actualizar.", "Could not update." }, { "Probar de nuevo", "Try again" }, { "Actualizar ahora", "Update now" }, { "Más tarde", "Later" }, { "No se pudo buscar. Revisá internet y probá de nuevo.", "Could not check. Check your internet and try again." }, { "Ya tenés la última versión", "You have the latest version" },
         { "Actualizaciones", "Updates" }, { "Actualizar a la", "Update to" }, { "Buscar actualizaciones", "Check for updates" }, { "Radar PC se actualizó", "Radar PC was updated" }, { "Ya tenés la versión", "You now have version" }, { "Ver qué cambió", "See what changed" }, { "Hay una versión nueva de Radar PC", "There is a new version of Radar PC" }, 
         { "7 días", "7 days" }, { "Último dato", "Last reading" }, { "Sin datos", "No data" }, { "menos de un minuto", "less than a minute" }, { "Ayer", "Yesterday" }, { "Todavía no hay datos. Los FPS se guardan mientras jugás.", "No data yet. FPS is recorded while you play." }, { "Todavía no hay datos. En un minuto vas a empezar a ver el gráfico.", "No data yet. The chart will start in about a minute." }, { "Tiempo a 85° o más:", "Time at 85° or above:" }, { "Si pasa seguido, conviene limpiar el polvo o mirar los ventiladores.", "If it happens often, clean out the dust or check the fans." }, { "Hubo picos de 85° o más, pero duraron poco. Es normal.", "There were brief spikes at 85° or above. That is normal." }, { "Temperaturas normales: nunca llegó a 85°.", "Normal temperatures: it never reached 85°." }, { "Tiempo por encima del 90 %:", "Time above 90 %:" }, { "No se mantuvo por encima del 90 %.", "It did not stay above 90 %." }, { "Se guardan los últimos 7 días, aunque reinicies la PC.", "The last 7 days are kept, even if you restart the PC." },
