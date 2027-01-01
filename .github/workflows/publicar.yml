@@ -16,8 +16,8 @@ jobs:
       - name: Verificar y armar
         run: |
           cat partes/instalador.parte00 partes/instalador.parte01 > RadarPCSetup.exe
-          echo "e317082524ff347b07d97b18c216795f082fdfef0cea0fb45944d4bd2ca84e0f  RadarPCSetup.exe" | sha256sum -c
-          echo "08205e00f08652f926dda9603771da8d5afaac0c2afc22f0a632b446b2e75d0c  partes/cambios.zip" | sha256sum -c
+          echo "dad5d8848b0e384a45a973f3420b0673469d768be7ad3e0015c012e466081525  RadarPCSetup.exe" | sha256sum -c
+          echo "a9aabe859219ef9ad53234913299c0952331a6d438f3a00964e0d445d95b8336  partes/cambios.zip" | sha256sum -c
       - name: Actualizar el codigo y la pagina
         working-directory: repo
         run: |
@@ -25,23 +25,22 @@ jobs:
           git config user.name "nenelinux"
           git config user.email "nenelinux@users.noreply.github.com"
           git add -A
-          git commit -qm "Version 2.0.0-beta.147"
+          git commit -qm "Version 2.0.0-beta.151"
           git push origin main
       - name: Publicar la version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notas.md <<'N'
-          ## Novedades desde la beta.144
-          - La barra del notch muestra la fecha en lugar de la velocidad de internet, y tu próximo recordatorio cuando faltan dos horas o menos. En Configuración podés volver a internet o ver las dos.
-          - Cambiar de solapa es más fluido: el alto acompaña y la sombra ya no parpadea.
-          - Notas tiene el mismo alto que Inicio.
-          - En notebooks de 14 pulgadas el notch se lee mejor, y en Configuración elegís su tamaño.
-          - Corregido: Bandeja podía abrirse con el alto equivocado.
+          ## Novedades desde la beta.147
+          - Radar PC te avisa cuando hay una versión nueva, te muestra qué cambia y vos decidís cuándo actualizar. También hay un botón en Acerca de.
+          - Al jugar, los widgets separados del otro monitor ya no tapan las ventanas: podés usar el navegador o ver un video.
+          - El historial guarda los últimos 7 días y dice si las temperaturas son normales.
+          - El instalador abre Radar PC y se cierra solo al terminar, con Bindi acompañando.
 
           El detalle está en el CHANGELOG.
 
           ## Instalación
           Descargá RadarPCSetup.exe y ejecutalo. Requiere Windows 10 u 11 de 64 bits. Si Windows muestra un aviso, tocá "Más información" y después "Ejecutar de todas formas": el programa todavía no tiene firma digital.
           N
-          gh release create v2.0.0-beta.147 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.147" --notes-file notas.md --latest
+          gh release create v2.0.0-beta.151 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.151" --notes-file notas.md --latest
