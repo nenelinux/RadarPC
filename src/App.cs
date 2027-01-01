@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 public static class Programa {
-    public const string Version = "2.0.0-beta.153";
+    public const string Version = "2.0.0-beta.159";
     [STAThread]
     static void Main() {
         bool nuevo;
@@ -175,7 +175,7 @@ public class Radar {
         // La dirección secreta del calendario se guarda cifrada (antes quedaba a la vista en config.json)
         try { string ics = cfg.S("google_ics"); if (ics != "" && !ics.StartsWith("dpapi:")) cfg.SetVarios(new Dictionary<string, object> { { "google_ics", Secretos.Proteger(ics) } }); } catch { }
         // La conexión con la cuenta de Google ya no existe: borrar el permiso que haya quedado guardado
-        if (cfg.S("google_token") != "" || cfg.S("google_correo") != "") cfg.SetVarios(new Dictionary<string, object> { { "google_token", "" }, { "google_correo", "" } });
+        if (cfg.S("google_token") != "" || cfg.S("google_correo") != "") cfg.SetVarios(new Dictionary<string, object> { { "google_token", "" }, { "google_correo", "" } });   // de una función vieja
         if (!cfg.B("notch_monitor_v2")) cfg.SetVarios(new Dictionary<string, object> { { "notch_monitor", -2 }, { "notch_monitor_v2", true } });
         // Programas y volumen: activados, pero solo mientras se juega (una sola vez)
         if (!cfg.B("solo_juego_v1")) {
@@ -673,6 +673,8 @@ public class Radar {
                 minis = new MiniWidgets(cfg, () => form.Bounds, ConfigurarMini) { Terminado = RestaurarPanel };
                 ActivarAtajos();
                 EsquinaActiva.Iniciar(cfg, () => estado == 1);
+                Sincro.Cfg = () => cfg; Sincro.Ventana = form; Sincro.Ocupado = () => (notchEsc != null && notchEsc.EscribiendoNota) || notchExtras.Any(n => n.EscribiendoNota); Sincro.Cambio = () => { if (notchEsc != null) notchEsc.Pintar(); foreach (var n in notchExtras) n.Pintar(); };
+                var tSinc = new System.Windows.Forms.Timer { Interval = 2000 }; tSinc.Tick += (s9, e9) => Sincro.Tick(); tSinc.Start();
                 Casa.Cfg = cfg; Casa.Cambio = () => { try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.Pintar(); foreach (var n in notchExtras) n.Pintar(); })); } catch { } };
                 Portapapeles.Iniciar(cfg); Portapapeles.Cambio = () => { try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.Pintar(); })); } catch { } };
                 Notificaciones.Cambio = () => { try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.Pintar(); })); } catch { } };
@@ -713,7 +715,7 @@ public class Radar {
                 Portapapeles.TextoCopiado = txt => {
                     string una = System.Text.RegularExpressions.Regex.Replace(txt.Trim(), @"\s+", " ");
                     if (una.Length > 90) una = una.Substring(0, 90) + "…";
-                    try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.AvisoRadar(Idioma.T("Texto copiado"), una, 2, "\uE8C8", null, null); })); } catch { }
+                    try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.AvisoRadar(Idioma.T("Texto copiado"), una, 3.5, "\uE8C8", "Guardar en Notas", () => { Notas.DesdeTexto(cfg, txt); notchEsc.AvisoRadar(Idioma.T("Guardado en Notas"), una, 2, "\uE70B", null, null, Color.FromArgb(186, 146, 30), Color.FromArgb(235, 190, 70)); }); })); } catch { }
                 };
                 Portapapeles.ImagenCopiada = (mini, tam) => {
                     try { form.BeginInvoke((Action)(() => { if (notchEsc != null) notchEsc.AvisoImagen(Idioma.T("Imagen copiada"), tam, mini); else mini.Dispose(); })); } catch { }

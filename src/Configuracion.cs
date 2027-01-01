@@ -214,8 +214,16 @@ public class Configuracion : Form {
 
     // Cancelar: volver a la configuración que había al abrir la ventana (los cambios se ven al instante)
     string original;
+    static readonly string[] DatosVivos = { "notas", "notas_borradas", "notas_claves", "recordatorios", "recordatorios_mod", "sync_base", "sync_subido", "sync_token", "sync_correo" };
     void Deshacer() {
-        try { if (original != null) System.IO.File.WriteAllText(Config.Ruta, original, new System.Text.UTF8Encoding(false)); } catch { }
+        try {
+            if (original != null) {
+                // Cancelar deshace los ajustes, no las notas ni los recordatorios que cambiaron mientras tanto
+                var js = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 100000000 }; var o = js.DeserializeObject(original) as Dictionary<string, object>; var a = js.DeserializeObject(System.IO.File.ReadAllText(Config.Ruta)) as Dictionary<string, object>;
+                if (o != null && a != null) foreach (var k in DatosVivos) { if (a.ContainsKey(k)) o[k] = a[k]; else o.Remove(k); }
+                System.IO.File.WriteAllText(Config.Ruta, o == null ? original : js.Serialize(o), new System.Text.UTF8Encoding(false));
+            }
+        } catch (Exception ex) { Log.Error("deshacer: " + ex.Message); }
         if (alGuardar != null) alGuardar();
     }
     void Reabrir() {
@@ -350,6 +358,17 @@ public class Configuracion : Form {
     // Cada sección es una tarjeta redondeada; las filas van adentro, separadas por una línea fina
     Dictionary<VFlow, FlowLayoutPanel> tarjetaActual = new Dictionary<VFlow, FlowLayoutPanel>();
     const int AnchoTarjeta = 500;
+    void PaginaSincro(VFlow p) {
+        var b = Boton("", false); b.Size = new Size(190, 34); b.Margin = new Padding(0); Fila(p, "Google Drive", b); var dst = Destino(p); var est = new Label { ForeColor = cGris, Font = fA, AutoSize = true, MaximumSize = new Size(AnchoTarjeta - 40, 0), Margin = new Padding(0, 0, 0, 8), BackColor = dst.BackColor }; dst.Controls.Add(est);
+        Action ver = () => {
+            bool con = Sincro.Conectado, hay = Sincro.Disponible; string t = Idioma.T(Sincro.Conectando ? "Cancelar" : con ? "Desconectar" : "Conectar con Google"); if (b.Text != t) { b.Text = t; b.Invalidate(); } b.Enabled = hay || con;
+            string s = !hay ? Idioma.T("Esta versión de Radar PC no trae la conexión con Google Drive.") : Sincro.Estado != "" ? Sincro.Estado : con ? (Sincro.Cfg().S("sync_correo") != "" ? Sincro.Cfg().S("sync_correo") + ". " : "") + (Sincro.Ultima == DateTime.MinValue ? Idioma.T("Sincronizando…") : Idioma.T("Todo al día. Última vez:") + " " + Sincro.Ultima.ToString("H:mm")) : Idioma.T("Conectá cada PC con la misma cuenta de Google y vas a ver las mismas notas y recordatorios en todas. Radar PC solo puede usar su propia carpeta: no ve tus archivos de Drive.");
+            if (est.Text != s) est.Text = s; var c = Sincro.Error && hay ? Color.FromArgb(255, 130, 130) : cGris; if (est.ForeColor != c) est.ForeColor = c;
+        };
+        b.Click += (s, e) => { if (Sincro.Conectando) Sincro.Cancelar(); else if (Sincro.Conectado) { if (MessageBox.Show(this, Idioma.T("¿Desconectar esta PC? Tus notas quedan acá y en Drive, pero dejan de sincronizarse."), "Radar PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) Sincro.Desconectar(); } else Sincro.Conectar(); ver(); };
+        var t1 = new System.Windows.Forms.Timer { Interval = 700 }; t1.Tick += (s, e) => ver(); t1.Start(); Disposed += (s, e) => t1.Dispose(); ver();
+        Check(p, "Sincronizar también los recordatorios", "sync_recordatorios");
+    }
     void Seccion(VFlow p, string t) {
         p.Controls.Add(new Label { Text = t, Font = new Font("Segoe UI Semibold", 11f), ForeColor = cAcento, AutoSize = true, Margin = new Padding(2, 14, 0, 6) });
         var tj = new Tarjeta { Color1 = cPanel, Color2 = cPanel, Fondo = cFondo, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 0, 0, 4), Padding = new Padding(0, 4, 0, 4) };
@@ -404,7 +423,7 @@ public class Configuracion : Form {
         campos.Add(() => new Dictionary<string, object> { { clave, ch.Checked } });
         return ch;
     }
-    static readonly string[] NoExportar = { "portapapeles_datos", "google_ics", "tuya_secreto", "audiotag_clave", "celular_codigo", "celular_puerto", "x", "y" };
+    static readonly string[] NoExportar = { "portapapeles_datos", "google_ics", "tuya_secreto", "audiotag_clave", "celular_codigo", "celular_puerto", "sync_token", "sync_correo", "sync_base", "sync_subido", "x", "y" };
     void ExportarConfig() {
         using (var d = new SaveFileDialog { Filter = "Radar PC (*.radarpc.json)|*.radarpc.json", FileName = "Radar PC " + DateTime.Now.ToString("yyyy-MM-dd") + ".radarpc.json" }) {
             if (d.ShowDialog(this) != DialogResult.OK) return;
@@ -478,6 +497,7 @@ public class Configuracion : Form {
         Check(p, "Iniciar con Windows", "iniciar_con_windows");
         Combo(p, "Idioma", "idioma", new[] { new[] { "Español", "es" }, new[] { "English", "en" } }, "Cambia el idioma de Radar PC. Se aplica al volver a abrir esta ventana.");
         Check(p, "Avisarme cuando haya una versión nueva", "avisar_actualizaciones", "Cada vez que prendés la PC, Radar PC se fija en GitHub. Si hay una versión nueva, te muestra qué cambia y vos decidís cuándo actualizar.");
+        Seccion(p, "Tus notas en todas tus PC"); PaginaSincro(p);
         Seccion(p, "Atajos de teclado");
         Check(p, "Atajos de teclado", "atajos", "Ctrl+Alt+A captura un área · Ctrl+Alt+W una ventana · Ctrl+Alt+T copia el texto de una zona (OCR) · Ctrl+Alt+C copia un color de la pantalla · Ctrl+Alt+R graba la pantalla · Alt+S abre el portapapeles · Alt+Espacio abre Inicio y busca archivos · Ctrl+Alt+F busca archivos · Ctrl+Alt+N abre el notch. Funcionan desde cualquier programa.");
         Seccion(p, "Esquina activa");

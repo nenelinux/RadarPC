@@ -1,5 +1,35 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.159
+- Inicio: el resumen ocupa todo el cuadro. Suma la minima y la maxima del dia, la memoria, barras de uso y la miniatura de lo ultimo que copiaste.
+
+
+## 2.0.0-beta.158
+- Cambio de solapas mas fluido: el fondo se pinta una sola vez y las dos solapas ya no se ven encimadas.
+- Conectar con Google: el navegador ya no muestra un error al terminar.
+
+
+## 2.0.0-beta.157
+- La solapa Sistema tiene su propio icono (un chip): antes era igual al de Configuracion.
+
+
+## 2.0.0-beta.156
+- El boton Notas ocultas ya no muestra cuantas hay.
+
+
+## 2.0.0-beta.155
+- Notas ocultas: con el boton Ocultar una nota desaparece de la lista y se guarda cifrada. Se ve con tu contrasena y se vuelve a cerrar sola al cerrarse el notch.
+- Notas y recordatorios iguales en todas tus PC, a traves de tu Google Drive (Configuracion, General, Conectar con Google). No hay que instalar nada.
+- Copiados: boton para guardar un texto como nota. El aviso "Texto copiado" tambien lo tiene.
+- Arreglado: la equis del buscador de notas no respondia.
+
+
+## 2.0.0-beta.154
+- Notas: las notas largas tienen barra de desplazamiento, leyendo y escribiendo. Se mueven con la rueda o arrastrando la barra.
+- Al tocar una nota larga para escribir, el cursor queda donde hiciste clic y no salta al final.
+- Notas: lupa para buscar un texto en todas las notas. No importan los acentos ni las mayusculas, y marca donde aparece.
+
+
 ## 2.0.0-beta.153
 - El fondo del notch ya no cambia de color con la musica.
 - La ventana de actualizaciones es mas ancha y tiene boton de cerrar.
@@ -1395,7 +1425,7 @@ El número de build es `AAAAMMDD.n` (fecha y número de build de ese día).
 
 ## [2.0.0-alpha.11] — 2026-12-17
 ### Cambiado
-- Valores de fábrica = configuración actual de Ricardo (Villa de Mayo, acrílico, opacidades, etc.).
+- Valores de fábrica nuevos (acrílico, opacidades, etc.).
 - Configuración rediseñada: secciones en tarjetas redondeadas con separadores, menú lateral con íconos y botones redondeados.
 ### Mejorado
 - Menos RAM: se devuelve la memoria sin usar cada 30 s y al cerrar Configuración; contadores de GPU y sensor térmico se consultan con menos frecuencia.

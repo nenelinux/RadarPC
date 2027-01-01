@@ -115,16 +115,16 @@ public partial class NotchEscritorio {
                 float ka = Math.Max(40f / mini.Width, 40f / mini.Height), iw = mini.Width * ka, ih = mini.Height * ka; g.DrawImage(mini, rm.X + (40 - iw) / 2, rm.Y + (40 - ih) / 2, iw, ih); g.Clip = cl;
             } else Circulo(g, r.X + 32, cy, 34, gl, cI, 14);
             string txt = it.EsImagen ? Idioma.T("Imagen") + "  " + it.Texto : tx.Replace("\r", "").Replace("\n", " \u23ce ").Replace("\t", " "); if (txt.Length > 300) txt = txt.Substring(0, 300);
-            float tx0 = r.X + 62, tw = cw - 62 - 98; bool larga;
+            bool esTxt = !it.EsImagen && !it.EsArchivo; float tx0 = r.X + 62, tw = cw - 62 - (esTxt ? 126 : 98); bool larga;
             using (var f = F(13)) larga = !it.EsImagen && !it.EsArchivo && g.MeasureString(txt, f).Width > tw;
             if (larga) using (var f = F(13)) TextoC(g, txt, f, Color.FromArgb(232, 234, 238), new RectangleF(tx0, cy - 18, tw, 36), false, true);
             else { using (var f = F(13)) TextoC(g, txt, f, Color.FromArgb(232, 234, 238), new RectangleF(tx0, cy - 18, tw, 19), false); using (var f = F(11.5f)) TextoC(g, Idioma.T(tipo) + ", " + Hace(it.Hora), f, cGris, new RectangleF(tx0, cy + 1, tw, 17), false); }
             bool esCarp = it.EsArchivo && it.EsCarpeta;
-            if (!it.EsImagen && !it.EsArchivo) { var red = new RectangleF(r.Right - 94, cy - 14, 28, 28); Icono(g, "\uE70F", red.X + 14, red.Y + 14, 12, cGris); Zona(red, "cop_editar:" + it.Id); }
+            if (!it.EsImagen && !it.EsArchivo) { var red = new RectangleF(r.Right - 94, cy - 14, 28, 28); Icono(g, "\uE70F", red.X + 14, red.Y + 14, 12, cGris); Zona(red, "cop_editar:" + it.Id); var rno = new RectangleF(r.Right - 122, cy - 14, 28, 28); Icono(g, "\uE70B", rno.X + 14, rno.Y + 14, 12, cGris); Zona(rno, "cop_nota:" + it.Id); }
             else if (!esCarp) { var rba = new RectangleF(r.Right - 94, cy - 14, 28, 28); Icono(g, "\uE7B8", rba.X + 14, rba.Y + 14, 12, cGris); Zona(rba, "cop_bandeja:" + it.Id); }
             var rp = new RectangleF(r.Right - 66, cy - 14, 28, 28); if (it.Fijado) Caja(g, rp, cCaja2, 14); Icono(g, "\uE840", rp.X + 14, rp.Y + 14, 12, it.Fijado ? cC : cGris); Zona(rp, "cop_fijar:" + it.Id);
             var rx = new RectangleF(r.Right - 38, cy - 14, 28, 28); Icono(g, "\uE711", rx.X + 14, rx.Y + 14, 11, cGris); Zona(rx, "copx:" + it.Id);
-            Zona(new RectangleF(r.X, r.Y, r.Width - (esCarp ? 70 : 98), rh), "cop:" + it.Id);
+            Zona(new RectangleF(r.X, r.Y, r.Width - (esCarp ? 70 : esTxt ? 126 : 98), rh), "cop:" + it.Id);
         }
         if (pags > 1) {
             float py = y + h - 21;

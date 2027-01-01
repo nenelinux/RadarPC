@@ -141,7 +141,7 @@ public partial class NotchEscritorio : Form {
         tLetra = new Timer { Interval = 16 }; tLetra.Tick += (s, e) => AnimarLetra();
         MouseClick += Clic; MouseDown += (s, e) => { if (e.Button == MouseButtons.Left) Arrastre(e); };
         MouseMove += (s, e) => { if (e.Button == MouseButtons.Left) Arrastre(e); else Encima(e); };
-        MouseWheel += (s, e) => { if (RuedaSolapa(e)) return; if (t >= 1 && pestana == "notas" && recElige) { RuedaFecha(new PointF(e.X / esc, e.Y / esc), e.Delta > 0 ? 1 : -1); return; } if (t >= 1 && pestana == "copiados") { copPag = Math.Max(0, copPag + (e.Delta < 0 ? 1 : -1)); ruedaCop = DateTime.UtcNow; Pintar(); } };
+        MouseWheel += (s, e) => { if (t >= 1 && tabK >= 1 && !modoAviso && EnHoja(new PointF(e.X / esc, e.Y / esc))) { MoverNota(notaY - Math.Sign(e.Delta) * 56); return; } if (RuedaSolapa(e)) return; if (t >= 1 && pestana == "notas" && recElige) { RuedaFecha(new PointF(e.X / esc, e.Y / esc), e.Delta > 0 ? 1 : -1); return; } if (t >= 1 && pestana == "copiados") { copPag = Math.Max(0, copPag + (e.Delta < 0 ? 1 : -1)); ruedaCop = DateTime.UtcNow; Pintar(); } };
         MouseLeave += (s, e) => { OcultarVistaPrevia(); if (hoverZ != null) { hoverViejoR = hoverR; hoverViejoK = hoverK; hoverViejoEsTab = hoverEsTab; hoverZ = null; hoverK = 0; Cursor = Cursors.Default; tHover.Start(); } };
         MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && hoverZ != null && t >= 1) { pressR = hoverR; pressK = 1; pressEsTab = hoverEsTab; tHover.Start(); } };
         // Barra de brillo de Casa: se toca o se arrastra; el comando se manda cada tanto y al soltar
@@ -154,6 +154,8 @@ public partial class NotchEscritorio : Form {
         MouseUp += (s, e) => { if (seekArr) SoltarSeek(); };
         // Barras de volumen de Sistema (general y por aplicación)
         MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && t >= 1 && tabK >= 1 && !modoAviso && pestana == "sistema") EmpezarMezcla(new PointF(e.X / esc, e.Y / esc)); };
+        MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && t >= 1 && tabK >= 1 && !modoAviso) EmpezarNota(new PointF(e.X / esc, e.Y / esc)); };   // barrita de una nota larga
+        MouseUp += (s, e) => { if (notaArr >= 0) { notaArr = -1; Pintar(); } };
         MouseUp += (s, e) => { if (mezArr != null) { MoverMezcla(new PointF(e.X / esc, e.Y / esc)); mezArr = null; } };
         // Arrastrar archivos de la Bandeja hacia afuera (Explorer, Claude, cualquier ventana)
         MouseDown += (s, e) => { if (e.Button == MouseButtons.Left && t >= 1 && tabK >= 1 && !modoAviso && pestana == "bandeja") PrepararArrastreBandeja(e); };
@@ -421,7 +423,7 @@ public partial class NotchEscritorio : Form {
     Bitmap cacheExp, cacheCol;
     void FinPill() {
         tTab.Stop(); tabsDesde = null;
-        if (dViejo != null) dViejo.Dispose(); if (dNuevo != null) dNuevo.Dispose(); dViejo = dNuevo = null;
+        if (dViejo != null) dViejo.Dispose(); if (dNuevo != null) dNuevo.Dispose(); dViejo = dNuevo = null; cuerpoPix = null;
         if (!tAnim.Enabled) TimerFino(false);
     }
     void IniciarAnim() {
@@ -472,7 +474,7 @@ public partial class NotchEscritorio : Form {
         bool editAnim = copEditId != null && (DateTime.UtcNow - copEditDesde).TotalSeconds < 0.4;
         if (t == tObjetivo && altoK >= 1 && !saludoEscribiendo && !editAnim) {
             tAnim.Stop(); if (!tTab.Enabled) TimerFino(false);
-            // Al cerrarse el notch, la caja fuerte se bloquea sola (hay que volver a poner el PIN)
+            if (t == 0) BloquearNotas();   // al cerrarse el notch, las notas ocultas vuelven a pedir la contraseña
             if (t == 0 && (buscando || buscArch)) CerrarBuscador();
             if (t == 0) OcultarCmd();
             if (t >= 1 && pendienteBuscar) { pendienteBuscar = false; try { AlternarBuscarArch(); } catch { } }   // enfocar la búsqueda al terminar de abrir (Alt+Espacio)
@@ -531,6 +533,7 @@ public partial class NotchEscritorio : Form {
     float Alto() { float a = CH + (EHm - CH) * KAlto(); if (t < 0.02f && letraK > 0.001f) a += AltoLetra * Suave(letraK); else if (modoAviso && avisoMusica && letraK > 0.001f) a = Math.Max(a, CH + AltoLetra * Suave(letraK)); return a; }   // de la letra al aviso de canción (mismo alto) no se achica en el medio
 
     void Clic(object s, MouseEventArgs e) {
+        if (notaArr >= 0) return;   // se estaba arrastrando la barrita de la nota
         if (e.Button == MouseButtons.Right && t >= 1 && pestana == "casa") {
             var pr = new PointF(e.X / esc, e.Y / esc);
             foreach (var z in zonas) if (z.Key.Contains(pr) && z.Value.StartsWith("casa:")) {
@@ -584,6 +587,7 @@ public partial class NotchEscritorio : Form {
         finally { fijado = antesFij; }
     }
     void Arrastre(MouseEventArgs e) {
+        if (notaArr >= 0) { SeguirNota(new PointF(e.X / esc, e.Y / esc)); return; }
         if (barraArr != null) { MoverBarra(new PointF(e.X / esc, e.Y / esc), false); return; }
         if (mezArr != null) { MoverMezcla(new PointF(e.X / esc, e.Y / esc)); return; }
         if (t < 1) return;
@@ -720,6 +724,7 @@ public partial class NotchEscritorio : Form {
                 else if (a.StartsWith("copx:")) { Portapapeles.Quitar(a.Substring(5)); Pintar(); }
                 else if (a.StartsWith("cop_fijar:")) { Portapapeles.Fijar(a.Substring(10)); Pintar(); }
                 else if (a.StartsWith("cop_editar:")) { AbrirEdicionCopiado(a.Substring(11)); }
+                else if (a.StartsWith("cop_nota:")) { var it = Portapapeles.Lista().FirstOrDefault(z => z.Id == a.Substring(9)); if (it != null) { Notas.DesdeTexto(cfg, it.Texto); Destello("Guardado en Notas"); } }
                 else if (a.StartsWith("cop_bandeja:")) { var it = Portapapeles.Lista().FirstOrDefault(z => z.Id == a.Substring(12)); if (it != null) { int n = 0; foreach (var ru in Portapapeles.RutasParaBandeja(it)) { try { if (BandejaArchivos.Guardar(ru) != null) n++; } catch { } } Destello(n > 0 ? "Guardado en la Bandeja" : "No se pudo agregar"); } }
                 else if (a.StartsWith("acc:")) { int ai; if (int.TryParse(a.Substring(4), out ai)) { var la = Accesos(); if (ai >= 0 && ai < la.Count) LanzarAcceso(la[ai]); } }
                 else if (a.StartsWith("ir:")) Accion(a.Substring(3));
@@ -744,9 +749,9 @@ public partial class NotchEscritorio : Form {
     }
     static void Abrir(string url) { try { System.Diagnostics.Process.Start(url); } catch { } }
     DateTime mesVista = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), diaSel = DateTime.Today;
-    void Cerrar() { CerrarPreviasYa(); CerrarNota(); CerrarRec(); if (copEditId != null) CerrarEdicionCopiado(); fijado = false; tObjetivo = 0; t = 0; tAnim.Stop(); Pintar(); }
+    void Cerrar() { CerrarPreviasYa(); CerrarNota(); CerrarRec(); NoBuscar(); if (copEditId != null) CerrarEdicionCopiado(); BloquearNotas(); fijado = false; tObjetivo = 0; t = 0; tAnim.Stop(); Pintar(); }
     // Cierra con animación (se usa al elegir un ítem del portapapeles)
-    void CerrarAnimado() { CerrarPreviasYa(); CerrarNota(); CerrarRec(); if (copEditId != null) CerrarEdicionCopiado(); fijado = false; porAtajo = false; pendienteLupa = false; tObjetivo = 0; IniciarAnim(); }
+    void CerrarAnimado() { CerrarPreviasYa(); CerrarNota(); CerrarRec(); NoBuscar(); if (copEditId != null) CerrarEdicionCopiado(); fijado = false; porAtajo = false; pendienteLupa = false; tObjetivo = 0; IniciarAnim(); }
     // Oculta YA la vista previa y la ventanita de acciones (sin el retardo de gracia), al elegir un ítem o cerrar el notch
     void CerrarPreviasYa() {
         prevPend = null; prevMostrado = null;
@@ -809,11 +814,11 @@ public partial class NotchEscritorio : Form {
         // Cambio de solapa: lo viejo se va, lo nuevo entra y el alto acompaña, todo con el mismo reloj.
         // Las dos solapas ya están dibujadas: cada cuadro es el cuerpo, los íconos y dos pegadas rápidas. La ventana no cambia de tamaño hasta terminar.
         if (t >= 1 && !modoAviso && tabK < 1 && dViejo != null && dNuevo != null) {
-            int phT = Math.Max(ph, Math.Max(dViejo.H, dNuevo.H) + (int)Math.Ceiling(SOM * esc)); var bmpp = Lienzo(pw, phT); float s9 = Fluida(tabK), sal = 1 - Tramo(tabK, 0f, 0.46f), ent = Tramo(tabK, 0f, 0.52f);
+            int phT = Math.Max(ph, Math.Max(dViejo.H, dNuevo.H) + (int)Math.Ceiling(SOM * esc)); var bmpp = Lienzo(pw, phT); float s9 = Fluida(tabK), sal = 1 - Tramo(tabK, 0f, 0.30f), ent = Tramo(tabK, 0.16f, 0.62f);   // primero se va lo viejo: no quedan las dos encimadas
+            PegarCuerpo(bmpp, W, H, phT);   // antes se pintaba entero en cada cuadro, con la mezcla lenta: se veía a los saltos
             using (var g = Graphics.FromImage(bmpp)) {
-                g.Clear(Color.Transparent);
                 g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.CompositingQuality = CompositingQuality.HighQuality;
-                g.ScaleTransform(esc, esc); DibujarCuerpo(g, W, H);
+                g.ScaleTransform(esc, esc);
                 zonas.Clear(); zonaVolumen = RectangleF.Empty; zonaProgreso = RectangleF.Empty; barrasCasa.Clear(); barrasMez.Clear(); superficies.Clear(); sobreFoto = false;
                 if (ColorAnimOn && TemaH == 0) DibujarColorAnim(g, W, H);
                 DibujarPestanas(g, W, Mezcla(pillDesde, pillHasta, s9)); if (pestana == "inicio") BotonEditarInicio(g, W); DibujarVivo(g, W);
@@ -1025,18 +1030,36 @@ public partial class NotchEscritorio : Form {
         // Así que también se cachea DURANTE el cambio de solapa (antes se redibujaba la sombra en cada cuadro -> tirón).
         bool quieto = t >= 1 && KAlto() >= 1 && !modoAviso && altoK >= 1;
         if (quieto) {
-            int pw = Math.Max(1, (int)Math.Ceiling(W * esc)), ph = Math.Max(1, (int)Math.Ceiling((H + SOM) * esc));
-            string clave = pw + "x" + ph + "|" + (Island ? "i" : "n") + "|" + TemaH + "|" + ClaveCielo;
-            if (cuerpoCache == null || cuerpoClave != clave) {
-                if (cuerpoCache != null) cuerpoCache.Dispose();
-                cuerpoCache = new Bitmap(pw, ph, PixelFormat.Format32bppPArgb); cuerpoClave = clave;
-                using (var gc = Graphics.FromImage(cuerpoCache)) { gc.SmoothingMode = SmoothingMode.AntiAlias; gc.ScaleTransform(esc, esc); Sombra(gc, W, H, 12); DibujarCuerpoReal(gc, W, H, false); }
-            }
-            var st = g.Save(); g.ResetTransform(); g.DrawImageUnscaled(cuerpoCache, 0, 0); g.Restore(st);
+            CuerpoListo(W, H); var st = g.Save(); g.ResetTransform(); g.DrawImageUnscaled(cuerpoCache, 0, 0); g.Restore(st);
             return;
         }
         if (t >= 1 && !modoAviso) { SombraMovil(g, W, H); DibujarCuerpoReal(g, W, H, false); return; }
         DibujarCuerpoReal(g, W, H);
+    }
+    // El cuerpo con su sombra y su paisaje, pintado una sola vez para cada tamaño
+    void CuerpoListo(float W, float H) {
+        int pw = Math.Max(1, (int)Math.Ceiling(W * esc)), ph = Math.Max(1, (int)Math.Ceiling((H + SOM) * esc));
+        string clave = pw + "x" + ph + "|" + (Island ? "i" : "n") + "|" + TemaH + "|" + ClaveCielo; if (cuerpoCache != null && cuerpoClave == clave) return;
+        if (cuerpoCache != null) cuerpoCache.Dispose();
+        cuerpoCache = new Bitmap(pw, ph, PixelFormat.Format32bppPArgb); cuerpoClave = clave;
+        using (var gc = Graphics.FromImage(cuerpoCache)) { gc.SmoothingMode = SmoothingMode.AntiAlias; gc.ScaleTransform(esc, esc); Sombra(gc, W, H, 12); DibujarCuerpoReal(gc, W, H, false); }
+    }
+    // Cambio de solapa: se copia, fila por fila, el cuerpo que va a quedar. La parte de arriba y el borde de abajo van tal cual y solo el medio se estira hasta el alto de ahora.
+    int[] cuerpoPix; string cuerpoPixClave;
+    void PegarCuerpo(Bitmap dst, float W, float H, int alto) {
+        CuerpoListo(W, altoVa > 0 ? altoVa : AltoSolapa()); int PW = cuerpoCache.Width, PH = cuerpoCache.Height;
+        if (cuerpoPix == null || cuerpoPixClave != cuerpoClave) {
+            cuerpoPix = new int[PW * PH]; cuerpoPixClave = cuerpoClave; var bs = cuerpoCache.LockBits(new Rectangle(0, 0, PW, PH), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+            try { for (int y = 0; y < PH; y++) Marshal.Copy((IntPtr)((long)bs.Scan0 + (long)y * bs.Stride), cuerpoPix, y * PW, PW); } finally { cuerpoCache.UnlockBits(bs); }
+        }
+        int ph = Math.Min(alto, (int)Math.Ceiling((H + SOM) * esc)), ar = (int)(44 * esc), ab = (int)((RadioCuerpo() + 4 + SOM) * esc), medio = ph - ar - ab, MEDIO = PH - ar - ab, n = Math.Min(PW, dst.Width); var nada = new int[dst.Width];
+        var bd = dst.LockBits(new Rectangle(0, 0, dst.Width, Math.Min(alto, dst.Height)), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);
+        try {
+            for (int y = 0; y < bd.Height; y++) {
+                var fila = (IntPtr)((long)bd.Scan0 + (long)y * bd.Stride); if (y >= ph || medio < 1 || MEDIO < 1) { Marshal.Copy(nada, 0, fila, dst.Width); continue; }
+                int o = y < ar ? y : y >= ph - ab ? PH - (ph - y) : ar + Math.Min(MEDIO - 1, (int)((y - ar + 0.5) * MEDIO / medio)); if (n < dst.Width) Marshal.Copy(nada, 0, fila, dst.Width); Marshal.Copy(cuerpoPix, o * PW, fila, n);
+            }
+        } finally { dst.UnlockBits(bd); }
     }
     // Mientras cambia el alto, la sombra se dibuja una sola vez (alta) y se pega en dos partes: arriba fija y el borde de abajo donde corresponda.
     // Así es la misma sombra quieto y en movimiento, y casi no cuesta.
@@ -1471,7 +1494,7 @@ public partial class NotchEscritorio : Form {
         DibujarContenido(g, W, H);
         DibujarMedidor(g, W);
     }
-    static readonly string[][] Tabs = { new[] { "inicio", "\uE80F", "Inicio" }, new[] { "clima", "\uE753", "Clima" }, new[] { "calendario", "\uE787", "Calendario" }, new[] { "notas", "\uE70B", "Notas" }, new[] { "copiados", "\uE77F", "Copiados" }, new[] { "bandeja", "\uE7B8", "Bandeja" }, new[] { "casa", "\uE82F", "Casa" }, new[] { "sistema", "\uE713", "Sistema" } };
+    static readonly string[][] Tabs = { new[] { "inicio", "\uE80F", "Inicio" }, new[] { "clima", "\uE753", "Clima" }, new[] { "calendario", "\uE787", "Calendario" }, new[] { "notas", "\uE70B", "Notas" }, new[] { "copiados", "\uE77F", "Copiados" }, new[] { "bandeja", "\uE7B8", "Bandeja" }, new[] { "casa", "\uE82F", "Casa" }, new[] { "sistema", "\uE950", "Sistema" } };
     // La solapa Casa viene apagada (pocos usuarios tienen luces inteligentes); se activa en Configuración
     string[][] TabsVis() {
         bool casa = cfg.Has("notch_casa") && cfg.B("notch_casa"), cop = !cfg.Has("portapapeles") || cfg.B("portapapeles");
@@ -1628,7 +1651,7 @@ public partial class NotchEscritorio : Form {
         if (a != "copiados") copSel = -1;   // limpiar la selección de teclado al salir de Copiados
         OcultarVistaPrevia();
         if (copEditId != null) CerrarEdicionCopiado();
-        CerrarNota(); CerrarRec();
+        CerrarNota(); CerrarRec(); NoBuscar(); if (claveModo != null) NoClave();
         if (a == "notificaciones") notiEntrada = DateTime.UtcNow;
         if (buscando) CerrarBuscador();
         int iv = Array.FindIndex(Tabs, z => z[0] == pestana), inu = Array.FindIndex(Tabs, z => z[0] == a);

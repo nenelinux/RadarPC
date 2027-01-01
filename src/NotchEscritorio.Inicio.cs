@@ -135,40 +135,49 @@ public partial class NotchEscritorio {
         var rmu = new RectangleF(rs.X - 40, cy - 16, 32, 32); Icono(g, mudoC ? "\uE74F" : "\uE767", rmu.X + 16, cy, 15, Color.White); Zona(rmu, "mute");
     }
     // ---- Resumen del día: cada renglón abre su solapa. Si una solapa está desactivada, su renglón no aparece
-    class Renglon { public string Zona; public Action<RectangleF> Dibujar; }
+    class Renglon { public string Zona; public float Peso = 1; public Action<RectangleF> Dibujar; }
     void DibujarResumen(Graphics g, RectangleF r) {
         Caja(g, r, cCaja, 18);
         var vis = TabsVis(); Func<string, bool> hay = s => vis.Any(z => z[0] == s); var l = new List<Renglon>();
         Action<RectangleF, string, Color, string, string> dos = (q, glifo, c, a, b) => {
-            Icono(g, glifo, q.X + 24, q.Y + q.Height / 2, 15, c); float tx = q.X + 46, tw = q.Right - 14 - tx, cy = q.Y + q.Height / 2;
-            if (string.IsNullOrEmpty(b)) { using (var f = F(12.5f)) TextoC(g, a, f, Color.White, new RectangleF(tx, q.Y, tw, q.Height), false); return; }
-            using (var f = F(12.5f, true)) TextoC(g, a, f, Color.White, new RectangleF(tx, cy - 17, tw, 18), false);
-            using (var f = F(11.5f)) TextoC(g, b, f, cGris, new RectangleF(tx, cy, tw, 17), false);
+            float tx = q.X + 58, tw = q.Right - 16 - tx, cy = q.Y + q.Height / 2; if (glifo != null) Circulo(g, q.X + 33, cy, 32, glifo, c, 14);
+            if (string.IsNullOrEmpty(b)) { using (var f = F(13.5f)) TextoC(g, a, f, Color.White, new RectangleF(tx, q.Y, tw, q.Height), false); return; }
+            using (var f = F(13.5f, true)) TextoC(g, Recorta(g, a, f, tw - 2), f, Color.White, new RectangleF(tx, cy - 19, tw, 20), false);
+            using (var f = F(12)) TextoC(g, b, f, cGris, new RectangleF(tx, cy + 1, tw, 18), false);
         };
         var ic = Clima.Actual; var sin = Csv("inicio_datos_no");
-        if (ic != null && hay("clima") && !sin.Contains("clima")) l.Add(new Renglon { Zona = "ir:clima", Dibujar = q => {
-            float cy = q.Y + q.Height / 2; iconos.DrawWeatherIcon(g, ic.Kind, q.X + 25, cy, 27); string s = Math.Round(ic.Temp) + "°"; float tw;
-            using (var f = F(20, true)) { tw = g.MeasureString(s, f).Width; Texto(g, s, f, Color.White, q.X + 44, cy - 13); }
-            using (var f = F(12.5f)) TextoC(g, Idioma.T(ic.Desc), f, cGris, new RectangleF(q.X + 50 + tw, q.Y, q.Right - 14 - (q.X + 50 + tw), q.Height), false);
+        if (ic != null && hay("clima") && !sin.Contains("clima")) l.Add(new Renglon { Zona = "ir:clima", Peso = 1.2f, Dibujar = q => {
+            float cy = q.Y + q.Height / 2; iconos.DrawWeatherIcon(g, ic.Kind, q.X + 33, cy, 36); string s = Math.Round(ic.Temp) + "°"; float tw;
+            using (var f = F(30, true)) { tw = g.MeasureString(s, f).Width; TextoC(g, s, f, Color.White, new RectangleF(q.X + 54, q.Y, tw + 6, q.Height), false); }
+            float tx = q.X + 62 + tw; bool mm = ic.Max != null && ic.Min != null && ic.Max.Length > 0 && ic.Min.Length > 0; using (var f = F(13.5f, true)) TextoC(g, Idioma.T(ic.Desc), f, Color.White, mm ? new RectangleF(tx, cy - 19, q.Right - 14 - tx, 20) : new RectangleF(tx, q.Y, q.Right - 14 - tx, q.Height), false);
+            if (mm) using (var f = F(12)) TextoC(g, Idioma.T("Hoy") + " " + Math.Round(ic.Min[0]) + "° / " + Math.Round(ic.Max[0]) + "°", f, cGris, new RectangleF(tx, cy + 1, q.Right - 14 - tx, 18), false);
         } });
         string pt, pc, pz; Color pcol; Proximo(out pt, out pc, out pz, out pcol);
         if (hay(pz) && !sin.Contains("agenda")) l.Add(new Renglon { Zona = "ir:" + (pz == "notas" ? "recordatorios" : pz), Dibujar = q => dos(q, "\uE787", pcol, pt, pc) });
-        var d = Sensores.Ultimo; Func<string, string, string> dato = (t9, u9) => { double v9; return d != null && d.TryGetValue(t9, out v9) && v9 > 0 ? Math.Round(v9) + "°" : d != null && d.TryGetValue(u9, out v9) ? Math.Round(v9) + "%" : ""; };
-        string cpu = dato("cpu_temp", "cpu_uso"), gpu = dato("gpu_temp", "gpu_uso");
-        if (hay("sistema") && cpu + gpu != "" && !sin.Contains("temp")) l.Add(new Renglon { Zona = "ir:sistema", Dibujar = q => {
-            Icono(g, "\uE950", q.X + 24, q.Y + q.Height / 2, 15, Color.FromArgb(76, 208, 170)); float tx = q.X + 46, mw = (q.Right - 14 - tx) / 2;
-            Action<string, string, float> par = (a, b, px) => { if (b == "") return; using (var f = F(12.5f)) using (var f2 = F(12.5f, true)) { float aw = g.MeasureString(a, f).Width; Texto(g, a, f, cGris, px, q.Y + q.Height / 2 - 8); Texto(g, b, f2, b.EndsWith("°") && int.Parse(b.TrimEnd('°')) >= 85 ? Color.FromArgb(255, 90, 90) : Color.White, px + aw + 3, q.Y + q.Height / 2 - 8); } };
-            par("CPU", cpu, tx); par("GPU", gpu, tx + mw);
+        // Procesador, placa de video y memoria: el número y una barrita con el uso
+        var d = Sensores.Ultimo; Func<string, double> val = k => { double v9; return d != null && d.TryGetValue(k, out v9) ? v9 : -1; }; var eq = new List<object[]>();
+        foreach (var e in new[] { new[] { "CPU", "cpu_temp", "cpu_uso" }, new[] { "GPU", "gpu_temp", "gpu_uso" }, new[] { "RAM", "", "ram_uso" } }) { double te = val(e[1]), us = val(e[2]); if (te > 0 || us >= 0) eq.Add(new object[] { e[0], te, us }); }
+        if (hay("sistema") && eq.Count > 0 && !sin.Contains("temp")) l.Add(new Renglon { Zona = "ir:sistema", Dibujar = q => {
+            float x = q.X + 18, sep = 14, mw = (q.Width - 36 - sep * (eq.Count - 1)) / eq.Count, cy = q.Y + q.Height / 2;
+            foreach (var e in eq) {
+                double te = (double)e[1], us = (double)e[2]; bool cal = te >= 85; string v = te > 0 ? Math.Round(te) + "°" : Math.Round(us) + "%"; Color cv = cal ? Color.FromArgb(255, 90, 90) : Color.FromArgb(76, 208, 170);
+                using (var f = F(12)) Texto(g, (string)e[0], f, cGris, x, cy - 15); using (var f = F(15, true)) { float w = g.MeasureString(v, f).Width; Texto(g, v, f, cal ? cv : Color.White, x + mw - w + 2, cy - 18); }
+                var rb = new RectangleF(x, cy + 9, mw, 5); using (var p = Redondo(rb, 2.5f)) using (var b = new SolidBrush(Hueco(cCaja2))) g.FillPath(b, p); if (us > 0) using (var p = Redondo(new RectangleF(x, rb.Y, Math.Max(5, mw * (float)Math.Min(100, us) / 100), 5), 2.5f)) using (var b = new SolidBrush(cv)) g.FillPath(b, p); x += mw + sep;
+            }
         } });
         if (hay("copiados") && !sin.Contains("copiado")) {
             ItemCopiado u = null; try { u = Portapapeles.Lista().OrderByDescending(z => z.Hora).FirstOrDefault(); } catch { }
-            string s = u == null ? Idioma.T("Nada copiado todavía") : !string.IsNullOrWhiteSpace(u.Texto) ? System.Text.RegularExpressions.Regex.Replace(u.Texto.Length > 120 ? u.Texto.Substring(0, 120) : u.Texto, "\\s+", " ").Trim() : Idioma.T("Imagen");
-            l.Add(new Renglon { Zona = "ir:copiados", Dibujar = q => dos(q, "\uE77F", ColTab["copiados"], s, null) });
+            string s = u == null ? Idioma.T("Nada copiado todavía") : !string.IsNullOrWhiteSpace(u.Texto) ? System.Text.RegularExpressions.Regex.Replace(u.Texto.Length > 120 ? u.Texto.Substring(0, 120) : u.Texto, "\\s+", " ").Trim() : ""; if (u != null && u.EsImagen) s = (Idioma.T("Imagen") + "  " + s).Trim();
+            l.Add(new Renglon { Zona = "ir:copiados", Dibujar = q => {
+                var mini = u != null && (u.EsImagen || u.EsArchivo) ? Portapapeles.MiniaturaDe(u) : null; dos(q, mini == null ? "\uE77F" : null, ColTab["copiados"], s, u == null ? null : Idioma.T("Copiado") + " " + Hace(u.Hora)); if (mini == null) return;
+                var rm = new RectangleF(q.X + 16, q.Y + q.Height / 2 - 17, 34, 34); var st = g.Save(); using (var p = Redondo(rm, 8)) g.SetClip(p, CombineMode.Intersect); float ka = Math.Max(34f / mini.Width, 34f / mini.Height), iw = mini.Width * ka, ih = mini.Height * ka; g.DrawImage(mini, rm.X + (34 - iw) / 2, rm.Y + (34 - ih) / 2, iw, ih); g.Restore(st);
+            } });
         }
         if (l.Count == 0) { using (var f = F(12.5f)) TextoC(g, Idioma.T("Tocá el lápiz de arriba para elegir qué mostrar acá"), f, cGris, new RectangleF(r.X + 20, r.Y, r.Width - 40, r.Height), true, true); return; }
-        float rh = Math.Min(56, (r.Height - 8) / l.Count), y = r.Y + (r.Height - rh * l.Count) / 2;
+        // Los renglones se reparten todo el alto del cuadro
+        float tot = l.Sum(z => z.Peso), uni = Math.Min(96, (r.Height - 8) / tot), y = r.Y + (r.Height - uni * tot) / 2;
         for (int i = 0; i < l.Count; i++) {
-            var q = new RectangleF(r.X, y + i * rh, r.Width, rh);
+            var q = new RectangleF(r.X, y, r.Width, uni * l[i].Peso); y = q.Bottom;
             if (i > 0) using (var pn = new Pen(TemaH == 1 ? Color.FromArgb(28, 30, 45, 80) : Color.FromArgb(TemaH == 0 ? 26 : 18, 255, 255, 255), 1f)) g.DrawLine(pn, q.X + 16, q.Y, q.Right - 16, q.Y);
             l[i].Dibujar(q); Zona(new RectangleF(q.X + 6, q.Y + 2, q.Width - 12, q.Height - 4), l[i].Zona);
         }

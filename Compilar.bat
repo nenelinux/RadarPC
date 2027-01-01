@@ -4,8 +4,14 @@ rem Compila Radar PC y su instalador con el compilador que ya trae Windows (sin 
 set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
 if not exist build mkdir build
 
+rem ---- Clave de Google para sincronizar las notas (opcional): el archivo .json que se baja de Google, guardado en privado\
+set CLAVEG=
+for %%F in (privado\client_secret*.json) do copy /y "%%F" privado\clave-google.txt >nul
+if exist privado\clave-google.txt set CLAVEG=/resource:privado\clave-google.txt,clave-google
+if not defined CLAVEG echo Aviso: sin la clave de Google en la carpeta privado, esta version no sincroniza las notas.
+
 echo [1/3] Compilando RadarPC.exe...
-"%CSC%" /nologo /target:winexe /optimize+ /win32icon:radar.ico /win32manifest:RadarPC.manifest /resource:bindi.jpg,bindi.jpg /out:build\RadarPC.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Data.dll /r:System.Web.Extensions.dll /r:System.Management.dll /r:System.Security.dll src\*.cs
+"%CSC%" /nologo /target:winexe /optimize+ /win32icon:radar.ico /win32manifest:RadarPC.manifest /resource:bindi.jpg,bindi.jpg %CLAVEG% /out:build\RadarPC.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Data.dll /r:System.Web.Extensions.dll /r:System.Management.dll /r:System.Security.dll src\*.cs
 if errorlevel 1 goto error
 copy /y RadarPC.exe.config build\ >nul
 

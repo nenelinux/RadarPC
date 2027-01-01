@@ -7,36 +7,49 @@ using System.Linq;
 using System.Windows.Forms;
 
 public partial class NotchEscritorio {
+    static readonly StringFormat sfNota = new StringFormat { Trimming = StringTrimming.None };
     static readonly StringFormat sfArriba = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.LineLimit };
     string notaId, notaNuevaId; EditorInline notaForm; RectangleF notaRect; Timer tNota; int notaPag; DateTime notaCopiada = DateTime.MinValue;
     RenglonNotch recForm; RectangleF recRect; string recTexto = ""; DateTime recFalta = DateTime.MinValue; int recPag;
     bool EditandoNota { get { return notaForm != null && !notaForm.IsDisposed && notaForm.Visible; } }
     bool EscribiendoRec { get { return recForm != null && !recForm.IsDisposed && recForm.Visible; } }
-    bool Escribiendo { get { return EditandoNota || EscribiendoRec || EscribiendoCel; } }
+    bool Escribiendo { get { return EditandoNota || EscribiendoRec || EscribiendoCel || EscribiendoBusca || EscribiendoClave; } }
     Notas.Nota NotaActual(List<Notas.Nota> l) { return l.FirstOrDefault(z => z.Id == notaId) ?? l.FirstOrDefault(); }
 
     // ---- Edición de la nota: se guarda sola mientras se escribe
     void EditarNota(string id) {
-        CerrarRec(); CerrarNota(); var n = Notas.Lista(cfg).FirstOrDefault(z => z.Id == id); if (n == null) return; notaId = id;
+        CerrarRec(); CerrarNota(); var n = MisNotas().FirstOrDefault(z => z.Id == id); if (n == null) return; notaId = id;
         if (notaForm == null || notaForm.IsDisposed) {
-            notaForm = new EditorInline(); notaForm.Padding = new Padding(0); notaForm.tb.ScrollBars = ScrollBars.None;
+            notaForm = new EditorInline(); notaForm.Padding = new Padding(0);
             notaForm.AlCancelar = () => { CerrarNota(); Pintar(); }; notaForm.AlGuardar = notaForm.AlCancelar;
             notaForm.Deactivate += (s, e) => { try { BeginInvoke((Action)(() => { CerrarNota(); Pintar(); })); } catch { } };
             tNota = new Timer { Interval = 600 }; tNota.Tick += (s, e) => { tNota.Stop(); GuardarNota(); };
             notaForm.tb.TextChanged += (s, e) => { tNota.Stop(); tNota.Start(); };
         }
-        Pintar(); UbicarEscritura(); notaForm.Mostrar(n.Texto.Replace("\r", "").Replace("\n", "\r\n")); tNota.Stop();
+        int donde = notaYDe == id ? (int)Math.Round(notaY * esc) : 0; Pintar(); UbicarEscritura(); notaForm.Mostrar(n.Texto.Replace("\r", "").Replace("\n", "\r\n")); tNota.Stop();
+        // En una nota larga se sigue desde donde estaba, con el cursor en el lugar del clic (y no al final)
+        if (notaLargo) try { notaForm.Barra.Ir(donde / Math.Max(1, notaForm.tb.Font.Height)); var p = notaForm.tb.PointToClient(Cursor.Position); if (notaForm.tb.ClientRectangle.Contains(p)) { int c = notaForm.tb.GetCharIndexFromPosition(p), pr = notaForm.Barra.Primera; notaForm.tb.Select(c, 0); notaForm.Barra.Ir(pr); } } catch { }
     }
+    // ---- Moverse por una nota larga sin estar escribiendo: con la rueda o arrastrando la barrita
+    float notaY, notaAltoTxt; string notaYDe; bool notaLargo; RectangleF notaBarra; float notaArr = -1; string notaMedida;
+    float NotaTope { get { return Math.Max(0, notaAltoTxt - notaRect.Height); } }
+    RectangleF NotaPulgar() { var b = notaBarra; float al = Math.Max(30, b.Height * notaRect.Height / Math.Max(1, notaAltoTxt)); return new RectangleF(b.X, b.Y + (NotaTope <= 0 ? 0 : (b.Height - al) * notaY / NotaTope), b.Width, al); }
+    bool EnHoja(PointF p) { return pestana == "notas" && notasVista == "notas" && notaLargo && !EditandoNota && !buscArch && notaRect.Contains(Math.Min(p.X, notaRect.Right - 1), p.Y) && p.X < notaRect.Right + 18; }
+    void MoverNota(float y) { y = Math.Max(0, Math.Min(NotaTope, y)); if (Math.Abs(y - notaY) < 0.3f) return; notaY = y; Pintar(); }
+    bool EmpezarNota(PointF p) {
+        if (!EnHoja(p) || p.X < notaBarra.X - 8) return false; var q = NotaPulgar(); notaArr = p.Y >= q.Y && p.Y <= q.Bottom ? p.Y - q.Y : q.Height / 2; SeguirNota(p); return true;
+    }
+    void SeguirNota(PointF p) { var q = NotaPulgar(); float r = notaBarra.Height - q.Height; if (r > 0) MoverNota((p.Y - notaArr - notaBarra.Y) / r * NotaTope); }
     void GuardarNota() {
-        if (notaForm == null || notaForm.IsDisposed) return; var n = Notas.Lista(cfg).FirstOrDefault(z => z.Id == notaId); string t9 = notaForm.Texto.Replace("\r", "");
+        if (notaForm == null || notaForm.IsDisposed) return; var n = MisNotas().FirstOrDefault(z => z.Id == notaId); string t9 = notaForm.Texto.Replace("\r", "");
         if (n != null && n.Texto != t9) { n.Texto = t9; Notas.Poner(cfg, n); }
     }
     void CerrarNota() {
-        if (!EditandoNota) return; tNota.Stop(); GuardarNota(); notaForm.Ocultar();
-        if (notaNuevaId != null) { var n = Notas.Lista(cfg).FirstOrDefault(z => z.Id == notaNuevaId); if (n != null && n.Texto.Trim() == "") { Notas.Borrar(cfg, n); notaId = null; } notaNuevaId = null; }   // la nota nueva que quedó vacía no se guarda
+        if (!EditandoNota) return; tNota.Stop(); GuardarNota(); if (notaForm.Barra != null) { notaY = notaForm.Barra.Primera * notaForm.tb.Font.Height / esc; notaYDe = notaId; } notaForm.Ocultar();
+        if (notaNuevaId != null) { var n = MisNotas().FirstOrDefault(z => z.Id == notaNuevaId); if (n != null && n.Texto.Trim() == "") { Notas.Borrar(cfg, n); notaId = null; } notaNuevaId = null; }   // la nota nueva que quedó vacía no se guarda
     }
     void NuevaNota() {
-        CerrarNota(); var l = Notas.Lista(cfg); int col = l.Count == 0 ? 0 : (l[0].Color + 1) % Notas.Colores.Length;
+        CerrarNota(); var l = MisNotas(); int col = l.Count == 0 ? 0 : (l[0].Color + 1) % Notas.Colores.Length;
         var n = new Notas.Nota { Id = Guid.NewGuid().ToString("N"), Creada = DateTime.Now, Color = col, Texto = "" }; Notas.Poner(cfg, n); notaPag = 0; EditarNota(n.Id); notaNuevaId = n.Id;
     }
     // ---- Renglón para escribir un recordatorio
@@ -48,7 +61,78 @@ public partial class NotchEscritorio {
         }
         Pintar(); UbicarEscritura(); recForm.Mostrar(recTexto);
     }
-    void CerrarRec() { CerrarCel(); if (EscribiendoRec) recForm.Hide(); }
+    void CerrarRec() { CerrarCel(); if (EscribiendoClave) claveForm.Hide(); if (EscribiendoBusca) buscaForm.Hide(); if (EscribiendoRec) recForm.Hide(); }
+    // ---- Notas ocultas: con contraseña. Se vuelven a cerrar solas al cerrarse el notch
+    List<Notas.Nota> MisNotas() { return Notas.Lista(cfg).Where(n => !n.Cerrada).ToList(); }
+    RenglonNotch claveForm; RectangleF claveRect; string claveModo, claveUna, clavePara, claveError; bool claveEspera, yoAbri; int claveVez, claveFallos;   // claveModo: null, "crear", "repetir" o "abrir"
+    bool EscribiendoClave { get { return claveForm != null && !claveForm.IsDisposed && claveForm.Visible; } }
+    void PedirClave(string para) { CerrarNota(); CerrarRec(); NoBuscar(); clavePara = para; claveUna = null; claveError = null; claveModo = Boveda.Existe(cfg) ? "abrir" : "crear"; EscribirClave(true); }
+    void EscribirClave(bool vacia) {
+        if (claveForm == null || claveForm.IsDisposed) {
+            claveForm = new RenglonNotch(); claveForm.tb.UseSystemPasswordChar = true; claveForm.AlAceptar = ClaveLista; claveForm.AlSalir = () => { NoClave(); Pintar(); }; claveForm.AlCambiar = s => { if (claveError != null && s != "") { claveError = null; Pintar(); } };
+            claveForm.Deactivate += (s, e) => { try { BeginInvoke((Action)(() => { if (EscribiendoClave) claveForm.Hide(); Pintar(); })); } catch { } };
+        }
+        if (vacia) claveForm.Limpiar(); Pintar(); UbicarEscritura(); claveForm.Mostrar(claveForm.tb.Text); Pintar();
+    }
+    void NoClave() { claveModo = null; claveUna = null; clavePara = null; claveError = null; claveEspera = false; claveVez++; if (EscribiendoClave) claveForm.Hide(); if (claveForm != null && !claveForm.IsDisposed) claveForm.Limpiar(); }
+    void BloquearNotas() { if (claveModo != null) NoClave(); if (!yoAbri) return; CerrarNota(); NoBuscar(); yoAbri = false; notaMedida = null; Boveda.Cerrar(); }
+    public bool EscribiendoNota { get { return EditandoNota; } }
+    void ClaveLista() {
+        if (claveModo == null || claveEspera) return; string s = claveForm.tb.Text; if (s == "") { EscribirClave(false); return; }
+        if (claveModo == "crear") { if (s.Length < 4) { claveError = Idioma.T("Poné al menos 4 letras o números."); EscribirClave(false); return; } claveUna = s; claveModo = "repetir"; EscribirClave(true); return; }
+        if (claveModo == "repetir" && s != claveUna) { claveUna = null; claveModo = "crear"; EscribirClave(true); claveError = Idioma.T("No eran iguales. Elegila de nuevo."); Pintar(); return; }
+        bool nueva = claveModo == "repetir"; claveEspera = true; int vez = ++claveVez; var l = cfg.Lista("notas_claves"); if (EscribiendoClave) claveForm.Hide(); Pintar();
+        System.Threading.ThreadPool.QueueUserWorkItem(x => {
+            Boveda.Llave h = null; List<Boveda.Llave> r = null; if (nueva) h = Boveda.Preparar(s); else r = Boveda.Probar(l, s);
+            try { BeginInvoke((Action)(() => {
+                if (vez != claveVez || claveModo == null) return; claveEspera = false;
+                if (!nueva && r.Count == 0) { claveFallos++; EscribirClave(true); claveError = Idioma.T("No es esa contraseña."); Pintar(); return; }
+                if (nueva) Boveda.Agregar(cfg, h); else Boveda.Usar(r); yoAbri = true; claveFallos = 0; string para = clavePara; NoClave(); notaPag = 0;
+                if (para != null) { var n = MisNotas().FirstOrDefault(z => z.Id == para); if (n != null) Notas.Ocultar(cfg, n); notaId = para; } else { var n = MisNotas().FirstOrDefault(z => z.Oculta); if (n != null) { notaId = n.Id; IrANota(); } }
+                Pintar();
+            })); } catch { }
+        });
+    }
+    void IrANota() { int i = MisNotas().FindIndex(n => n.Id == notaId); if (i >= 0) notaPag = i / Math.Max(1, notaCaben); }
+    void OlvideClave() {
+        fijado = true; bool si; try { si = MessageBox.Show(Idioma.T("Sin la contraseña no hay forma de leer las notas ocultas. ¿Borrarlas para siempre y empezar de nuevo? Las demás notas no se tocan."), "Radar PC", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes; } finally { fijado = false; }
+        if (si) { Notas.BorrarOcultas(cfg); claveFallos = 0; NoClave(); } Pintar();
+    }
+    void VistaClave(Graphics g, RectangleF rt) {
+        Caja(g, rt, cCaja, 18); float cx = rt.X + rt.Width / 2, y = rt.Y + Math.Max(14, (rt.Height - 268) / 2); Color am = Notas.Colores[0];
+        Icono(g, "\uE72E", cx, y + 16, 24, am); using (var f = F(17, true)) TextoC(g, Idioma.T(claveModo == "abrir" ? "Notas ocultas" : claveModo == "crear" ? "Elegí una contraseña" : "Escribila otra vez"), f, Color.White, new RectangleF(rt.X, y + 38, rt.Width, 26));
+        using (var f = F(12.5f)) TextoC(g, Idioma.T(claveModo == "abrir" ? "Escribí tu contraseña para verlas." : "Anotala en un lugar seguro: si te la olvidás, esas notas no se pueden recuperar."), f, cGris, new RectangleF(rt.X + 30, y + 66, rt.Width - 60, 36), true, true);
+        float w = Math.Min(280, rt.Width - 60); var rb = new RectangleF(cx - w / 2, y + 112, w, 42); Color fb = Mezcla(Solido(cCaja, rb.Y + 21), Solido(cBoton, rb.Y + 21), 0.5f); using (var p = Redondo(rb, 14)) { using (var b = new SolidBrush(fb)) g.FillPath(b, p); using (var pn = new Pen(EscribiendoClave ? Color.FromArgb(200, TabCol) : ColorLinea, EscribiendoClave ? 1.5f : 1f)) g.DrawPath(pn, p); }
+        claveRect = new RectangleF(rb.X + 16, rb.Y + 11, rb.Width - 32, 21); if (claveForm != null && !claveForm.IsDisposed) claveForm.Colores(fb, LetraCampo); int n = claveForm == null || claveForm.IsDisposed ? 0 : claveForm.tb.TextLength;
+        if (!EscribiendoClave) using (var f = F(14)) TextoC(g, claveEspera ? Idioma.T("Un segundo…") : n > 0 ? new string('●', Math.Min(24, n)) : Idioma.T("Contraseña"), f, n > 0 && !claveEspera ? Color.White : cGris, new RectangleF(claveRect.X, rb.Y, claveRect.Width, 42), false); Zona(rb, "clave_txt");
+        using (var f = F(12.5f, true)) TextoC(g, claveError ?? "", f, Color.FromArgb(255, 130, 130), new RectangleF(rt.X + 16, y + 158, rt.Width - 32, 20));
+        float m = (w - 8) / 2; var r1 = new RectangleF(rb.X, y + 184, m, 38); var r2 = new RectangleF(rb.X + m + 8, y + 184, m, 38); Caja(g, r1, cBoton, 19); Boton(g, r2, Color.FromArgb(186, 146, 30), 19); using (var f = F(13.5f, true)) { TextoC(g, Idioma.T("Cancelar"), f, Color.White, r1); TextoC(g, Idioma.T(claveModo == "abrir" ? "Abrir" : claveModo == "crear" ? "Seguir" : "Listo"), f, Color.White, r2); } Zona(r1, "clave_x"); Zona(r2, "clave_ok");
+        if (claveModo == "abrir" && claveFallos >= 2) { var ro = new RectangleF(rb.X, y + 232, w, 24); using (var f = F(12.5f)) TextoC(g, Idioma.T("Me la olvidé"), f, cGris, ro); Zona(ro, "clave_olvido"); }
+    }
+    // ---- Buscar un texto en todas las notas. null: no se está buscando
+    string notaBusca; RenglonNotch buscaForm; RectangleF buscaRect; bool notaIrA;
+    bool EscribiendoBusca { get { return buscaForm != null && !buscaForm.IsDisposed && buscaForm.Visible; } }
+    void BuscarNota() {
+        CerrarNota(); CerrarRec(); if (notaBusca == null) notaBusca = "";
+        if (buscaForm == null || buscaForm.IsDisposed) {
+            buscaForm = new RenglonNotch(); buscaForm.AlCambiar = s => { if (notaBusca == null) return; notaBusca = s; notaPag = 0; notaIrA = true; Pintar(); }; buscaForm.AlAceptar = OtraNota; buscaForm.AlSalir = () => { NoBuscar(); Pintar(); };
+            buscaForm.Deactivate += (s, e) => { try { BeginInvoke((Action)(() => { if (EscribiendoBusca) buscaForm.Hide(); Pintar(); })); } catch { } };
+        }
+        Pintar(); UbicarEscritura(); buscaForm.Mostrar(notaBusca);
+    }
+    void NoBuscar() { if (notaBusca == null) return; notaBusca = null; notaPag = 0; if (EscribiendoBusca) buscaForm.Hide(); if (buscaForm != null && !buscaForm.IsDisposed) buscaForm.Limpiar(); }
+    bool BuscandoNota { get { return notaBusca != null && notaBusca.Trim() != ""; } }
+    // Sin acentos ni mayúsculas, letra por letra: así las posiciones coinciden con las del texto original
+    static string Llano(string s) { var c = (s ?? "").ToCharArray(); for (int i = 0; i < c.Length; i++) { char q = char.ToLowerInvariant(c[i]); if (q > 127 && !char.IsSurrogate(q)) { var d = q.ToString().Normalize(System.Text.NormalizationForm.FormD); if (d.Length > 0) q = d[0]; } c[i] = q; } return new string(c); }
+    List<Notas.Nota> NotasVistas(List<Notas.Nota> l) { if (!BuscandoNota) return l; string q = Llano(notaBusca.Trim()); return l.Where(n => Llano(n.Texto).Contains(q)).ToList(); }
+    void OtraNota() { var l = NotasVistas(MisNotas()); if (l.Count == 0 || !BuscandoNota) return; int i = (l.FindIndex(n => n.Id == notaId) + 1) % l.Count; notaId = l[i].Id; notaIrA = true; int c = Math.Max(1, notaCaben); notaPag = i / c; Pintar(); }
+    int notaCaben = 1;
+    static string Recorta(Graphics g, string s, Font f, float w) { if (s.Length > 80) s = s.Substring(0, 80); if (g.MeasureString(s, f).Width <= w) return s; while (s.Length > 1 && g.MeasureString(s + "…", f).Width > w) s = s.Substring(0, s.Length - 1); return s.TrimEnd() + "…"; }
+    // El pedacito de la nota donde está lo que se busca
+    static string Pedazo(string texto, string busca) {
+        string u = (texto ?? "").Replace("\r", "").Replace("\n", " "); int i = Llano(u).IndexOf(Llano(busca.Trim()), StringComparison.Ordinal); if (i < 0) return ""; int d = Math.Max(0, i - 8); if (d > 0) { int e = u.IndexOf(' ', d); if (e >= 0 && e < i) d = e + 1; }
+        return (d > 0 ? "…" : "") + u.Substring(d, Math.Min(70, u.Length - d)).Trim();
+    }
     // ---- Recordatorio en tres pasos: qué, cuándo y crear. Nada se guarda hasta tocar "Crear recordatorio"
     string notasVista = "notas", recSel = "", recListo; DateTime recListoT = DateTime.MinValue; int recError;   // recError: 1 falta el texto, 2 falta cuándo, 3 ya pasó
     bool RecCuando(out DateTime cuando, out string rep) {
@@ -111,21 +195,29 @@ public partial class NotchEscritorio {
     void UbicarEscritura() {
         var m = Monitor().Bounds; float w = Ancho() * esc; int sx = (int)(m.Left + (m.Width - w) / 2f), sy = m.Top + (int)(MargenIsla * esc);
         Func<RectangleF, Rectangle> a = q => new Rectangle(sx + (int)(q.X * esc), sy + (int)(q.Y * esc), (int)(q.Width * esc), (int)(q.Height * esc));
-        if (notaForm != null && !notaForm.IsDisposed && !notaRect.IsEmpty) { var q = a(notaRect); if (notaForm.Bounds != q) notaForm.Bounds = q; PonerFuente(notaForm.tb, 14.5f); }
+        if (notaForm != null && !notaForm.IsDisposed && !notaRect.IsEmpty) { var q = a(notaRect); int ab = (int)Math.Round(13 * esc); q.Width += ab; notaForm.PonerBarra(ab); if (notaForm.Bounds != q) notaForm.Bounds = q; PonerFuente(notaForm.tb, 14.5f); }
         if (recForm != null && !recForm.IsDisposed && !recRect.IsEmpty) { var q = a(recRect); if (recForm.Bounds != q) recForm.Bounds = q; PonerFuente(recForm.tb, 14.5f); }
+        if (buscaForm != null && !buscaForm.IsDisposed && !buscaRect.IsEmpty) { var q = a(buscaRect); if (buscaForm.Bounds != q) buscaForm.Bounds = q; PonerFuente(buscaForm.tb, 14f); }
+        if (claveForm != null && !claveForm.IsDisposed && !claveRect.IsEmpty) { var q = a(claveRect); if (claveForm.Bounds != q) claveForm.Bounds = q; PonerFuente(claveForm.tb, 14f); }
         if (celForm != null && !celForm.IsDisposed && !celRect.IsEmpty) { var q = a(celRect); if (celForm.Bounds != q) celForm.Bounds = q; PonerFuente(celForm.tb, 14.5f); }
     }
     void PonerFuente(TextBox tb, float px) { float z = px * esc; if (Math.Abs(tb.Font.Size - z) < 0.1f && tb.Font.Unit == GraphicsUnit.Pixel) return; tb.Font = new Font(FuenteTexto(), z, GraphicsUnit.Pixel); }
     bool AccionNotas(string a) {
-        if (a == "nota_nueva") NuevaNota();
-        else if (a == "nota_txt") { var n = NotaActual(Notas.Lista(cfg)); if (n == null) NuevaNota(); else EditarNota(n.Id); }
-        else if (a.StartsWith("nota:")) { CerrarNota(); notaId = a.Substring(5); Pintar(); }
+        if (claveModo != null && (a == "nota_nueva" || a == "nota_busca" || a.StartsWith("nota:") || a.StartsWith("vista:"))) NoClave();
+        if (a == "nota_ocultar") { CerrarNota(); var n = NotaActual(MisNotas()); if (n == null || n.Texto.Trim() == "") { Pintar(); return true; } if (Boveda.Abierta) { Notas.Ocultar(cfg, n); yoAbri = true; Pintar(); } else PedirClave(n.Id); return true; }
+        if (a == "nota_visible") { CerrarNota(); var n = NotaActual(MisNotas()); if (n != null) Notas.Mostrar(cfg, n); Pintar(); return true; }
+        if (a == "nota_candado") { if (claveModo != null) NoClave(); else if (Boveda.Abierta && !Notas.Lista(cfg).Any(n => n.Cerrada)) { yoAbri = true; BloquearNotas(); notaPag = 0; } else { PedirClave(null); return true; } Pintar(); return true; }
+        if (a == "clave_txt") { if (!claveEspera) EscribirClave(false); return true; } if (a == "clave_ok") { ClaveLista(); return true; } if (a == "clave_x") { NoClave(); Pintar(); return true; } if (a == "clave_olvido") { OlvideClave(); return true; }
+        if (a == "nota_nueva") { NoBuscar(); NuevaNota(); }
+        else if (a == "nota_busca") BuscarNota(); else if (a == "nota_busca_x") { NoBuscar(); Pintar(); }
+        else if (a == "nota_txt") { var n = NotaActual(MisNotas()); if (n == null) NuevaNota(); else EditarNota(n.Id); }
+        else if (a.StartsWith("nota:")) { CerrarNota(); notaId = a.Substring(5); notaIrA = true; Pintar(); }
         else if (a == "nota_ant") { notaPag = Math.Max(0, notaPag - 1); Pintar(); } else if (a == "nota_sig") { notaPag++; Pintar(); }
-        else if (a == "nota_copiar") { GuardarSiEdita(); var n = NotaActual(Notas.Lista(cfg)); if (n != null && n.Texto.Trim() != "") { try { Clipboard.SetText(n.Texto.Replace("\r", "").Replace("\n", "\r\n")); notaCopiada = DateTime.UtcNow; } catch { } } Pintar(); }
-        else if (a == "nota_color") { GuardarSiEdita(); var n = NotaActual(Notas.Lista(cfg)); if (n != null) { n.Color = (n.Color + 1) % Notas.Colores.Length; Notas.Poner(cfg, n); } Pintar(); }
-        else if (a == "nota_ventana") { CerrarNota(); var n = NotaActual(Notas.Lista(cfg)); if (n != null) { Cerrar(); new NotaVentana(cfg, n, null).Show(); } }
+        else if (a == "nota_copiar") { GuardarSiEdita(); var n = NotaActual(MisNotas()); if (n != null && n.Texto.Trim() != "") { try { var dt = new DataObject(); dt.SetText(n.Texto.Replace("\r", "").Replace("\n", "\r\n")); if (n.Oculta) dt.SetData("ExcludeClipboardContentFromMonitorProcessing", new System.IO.MemoryStream(new byte[4])); Clipboard.SetDataObject(dt, true); notaCopiada = DateTime.UtcNow; } catch { } } Pintar(); }
+        else if (a == "nota_color") { GuardarSiEdita(); var n = NotaActual(MisNotas()); if (n != null) { n.Color = (n.Color + 1) % Notas.Colores.Length; Notas.Poner(cfg, n); } Pintar(); }
+        else if (a == "nota_ventana") { CerrarNota(); var n = NotaActual(MisNotas()); if (n != null) { Cerrar(); new NotaVentana(cfg, n, null).Show(); } }
         else if (a.StartsWith("nota_borrar:")) {
-            CerrarNota(); var n = Notas.Lista(cfg).FirstOrDefault(z => z.Id == a.Substring(12)); if (n == null) { Pintar(); return true; }
+            CerrarNota(); var n = MisNotas().FirstOrDefault(z => z.Id == a.Substring(12)); if (n == null) { Pintar(); return true; }
             if (n.Texto.Trim() != "") { fijado = true; bool si; try { si = MessageBox.Show(Idioma.T("¿Borrar esta nota?"), "Radar PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; } finally { fijado = false; } if (!si) { Pintar(); return true; } }
             Notas.Borrar(cfg, n); notaId = null; Pintar();
         }
@@ -134,7 +226,7 @@ public partial class NotchEscritorio {
         else if (a.StartsWith("rec_en:")) { string v = a.Substring(7); recSel = recSel == v ? "" : v; recElige = false; recError = 0; Pintar(); }
         else if (a == "rec_fecha") { if (recElige) recElige = false; else ElegirFecha(DateTime.Today); recError = 0; Pintar(); }
         else if (a == "rec_crear") CrearRec();
-        else if (a.StartsWith("vista:")) { CerrarNota(); CerrarRec(); notasVista = a.Substring(6); recElige = false; Pintar(); }
+        else if (a.StartsWith("vista:")) { CerrarNota(); CerrarRec(); NoBuscar(); notasVista = a.Substring(6); recElige = false; Pintar(); }
         else if (a == "tmp-" || a == "tmp+") { tmpMin = Math.Max(1, Math.Min(180, tmpMin + (a == "tmp+" ? 1 : -1) * (tmpMin > 30 || (tmpMin == 30 && a == "tmp+") ? 5 : 1))); Pintar(); }
         else if (a == "tmp_ok") { Temporizador.Iniciar(tmpMin, Idioma.T("Temporizador"), false); Pintar(); }
         else if (a == "rec_prev") { if (recMes > DateTime.Today) recMes = recMes.AddMonths(-1); Pintar(); } else if (a == "rec_prox") { recMes = recMes.AddMonths(1); Pintar(); }
@@ -173,28 +265,60 @@ public partial class NotchEscritorio {
     }
     // ---- Notas: la lista a la izquierda, la hoja a la derecha
     void VistaNotas(Graphics g, RectangleF r) {
-        var l = Notas.Lista(cfg); var act = NotaActual(l); const float wl = 224; Func<Notas.Nota, Color> col = n => Notas.Colores[Math.Max(0, Math.Min(Notas.Colores.Length - 1, n.Color))]; Color cN = act == null ? TabCol : col(act);
-        var rn = new RectangleF(r.X, r.Y, wl, 42); Boton(g, rn, Color.FromArgb(186, 146, 30), 14); using (var f = F(14, true)) { string s = Idioma.T("Nueva nota"); float sw = g.MeasureString(s, f).Width + 22, tx = rn.X + (wl - sw) / 2; Icono(g, "\uE710", tx + 7, rn.Y + 21, 13, Color.White); Texto(g, s, f, Color.White, tx + 22, rn.Y + 12); } Zona(rn, "nota_nueva");
-        var rl = new RectangleF(r.X, r.Y + 52, wl, r.Height - 52); Caja(g, rl, cCaja, 18);
-        if (l.Count == 0) using (var f = F(13)) TextoC(g, Idioma.T("Tus notas van a aparecer acá."), f, cGris, new RectangleF(rl.X + 20, rl.Y, wl - 40, rl.Height), true, true);
+        var todas = MisNotas(); var l = NotasVistas(todas); var act = NotaActual(EditandoNota ? todas : l); if (BuscandoNota && act != null) notaId = act.Id; const float wl = 224; Func<Notas.Nota, Color> col = n => Notas.Colores[Math.Max(0, Math.Min(Notas.Colores.Length - 1, n.Color))]; Color cN = act == null ? TabCol : col(act);
+        if (notaBusca != null) {
+            var rb = new RectangleF(r.X, r.Y, wl, 42); Color fb = Mezcla(Solido(cCaja, rb.Y + 21), Solido(cBoton, rb.Y + 21), 0.5f); using (var p = Redondo(rb, 14)) { using (var b = new SolidBrush(fb)) g.FillPath(b, p); using (var pn = new Pen(EscribiendoBusca ? Color.FromArgb(200, TabCol) : ColorLinea, EscribiendoBusca ? 1.5f : 1f)) g.DrawPath(pn, p); }
+            Icono(g, "\uE721", rb.X + 20, rb.Y + 21, 13, cGris); buscaRect = new RectangleF(rb.X + 37, rb.Y + 11, wl - 37 - 38, 21); if (buscaForm != null && !buscaForm.IsDisposed) buscaForm.Colores(fb, LetraCampo);
+            if (!EscribiendoBusca) using (var f = F(14f)) TextoC(g, notaBusca != "" ? notaBusca : Idioma.T("Buscar en las notas"), f, notaBusca != "" ? Color.White : cGris, new RectangleF(buscaRect.X, rb.Y, buscaRect.Width + 4, 42), false); Zona(new RectangleF(rb.X, rb.Y, rb.Width - 38, rb.Height), "nota_busca");   // sin tapar la equis
+            var rx = new RectangleF(rb.Right - 36, rb.Y + 6, 30, 30); Icono(g, "\uE711", rx.X + 15, rx.Y + 15, 10, cGris); Zona(rx, "nota_busca_x");
+        } else {
+        var rlu = new RectangleF(r.X + wl - 42, r.Y, 42, 42); Caja(g, rlu, cBoton, 14); Icono(g, "\uE721", rlu.X + 21, rlu.Y + 21, 15, Color.White); Zona(rlu, "nota_busca");
+        var rn = new RectangleF(r.X, r.Y, wl - 50, 42); Boton(g, rn, Color.FromArgb(186, 146, 30), 14); using (var f = F(14, true)) { string s = Idioma.T("Nueva nota"); float sw = g.MeasureString(s, f).Width + 22, tx = rn.X + (rn.Width - sw) / 2; Icono(g, "\uE710", tx + 7, rn.Y + 21, 13, Color.White); Texto(g, s, f, Color.White, tx + 22, rn.Y + 12); } Zona(rn, "nota_nueva");
+        }
+        var ocu = Notas.Lista(cfg).Where(n => n.Oculta).ToList(); bool cand = ocu.Count > 0; var rl = new RectangleF(r.X, r.Y + 52, wl, r.Height - 52 - (cand ? 44 : 0)); Caja(g, rl, cCaja, 18);
+        if (cand) {   // el candado: abre y vuelve a cerrar las notas ocultas
+            bool ab = ocu.All(n => !n.Cerrada); var rc = new RectangleF(r.X, rl.Bottom + 8, wl, 36); Caja(g, rc, claveModo != null ? cBoton : cCaja, 18); string s = ab ? Idioma.T("Volver a ocultar") : Idioma.T("Notas ocultas");
+            using (var f = F(13, true)) { float sw = g.MeasureString(s, f).Width + 22, tx = rc.X + (rc.Width - sw) / 2; Icono(g, ab ? "\uE785" : "\uE72E", tx + 7, rc.Y + 18, 13, Notas.Colores[0]); Texto(g, s, f, Color.White, tx + 22, rc.Y + 9); } Zona(rc, "nota_candado");
+        }
+        if (l.Count == 0) using (var f = F(13)) TextoC(g, BuscandoNota ? "" : Idioma.T("Tus notas van a aparecer acá."), f, cGris, new RectangleF(rl.X + 20, rl.Y, wl - 40, rl.Height), true, true);
         else {
-            int caben = Math.Max(1, (int)((rl.Height - 12) / 50)); if (l.Count > caben) caben = Math.Max(1, (int)((rl.Height - 36) / 48)); float rh = Math.Min(54, (rl.Height - 12 - (l.Count > caben ? 24 : 0)) / caben); int pags = (l.Count + caben - 1) / caben; notaPag = Math.Max(0, Math.Min(notaPag, pags - 1));
+            int caben = Math.Max(1, (int)((rl.Height - 12) / 50)); if (l.Count > caben) caben = Math.Max(1, (int)((rl.Height - 36) / 48)); float rh = Math.Min(54, (rl.Height - 12 - (l.Count > caben ? 24 : 0)) / caben); int pags = (l.Count + caben - 1) / caben; notaCaben = caben; notaPag = Math.Max(0, Math.Min(notaPag, pags - 1));
             for (int k = 0; k < caben && notaPag * caben + k < l.Count; k++) {
                 var n = l[notaPag * caben + k]; var q = new RectangleF(rl.X + 6, rl.Y + 6 + k * rh, wl - 12, rh - 2); bool on = n == act; if (on) Caja(g, q, cBoton, 13);
-                var pr = (n.Texto ?? "").Trim().Split('\n'); string ti = pr[0].Trim() == "" ? Idioma.T("Nota vacía") : pr[0].Trim(); using (var b = new SolidBrush(col(n))) g.FillEllipse(b, q.X + 12, q.Y + q.Height / 2 - 5, 10, 10);
-                using (var f = F(13, true)) TextoC(g, ti, f, Color.White, new RectangleF(q.X + 32, q.Y + q.Height / 2 - 18, q.Width - 40, 18), false); using (var f = F(11.5f)) TextoC(g, n.Creada.Date == DateTime.Today ? Idioma.T("Hoy") : n.Creada.Day + " " + Mes3(n.Creada), f, cGris, new RectangleF(q.X + 32, q.Y + q.Height / 2 + 1, q.Width - 40, 16), false); Zona(q, "nota:" + n.Id);
+                var pr = (n.Texto ?? "").Trim().Split('\n'); string ti = pr[0].Trim() == "" ? Idioma.T("Nota vacía") : pr[0].Trim(); using (var b = new SolidBrush(col(n))) g.FillEllipse(b, q.X + 12, q.Y + q.Height / 2 - 5, 10, 10); if (n.Oculta) Icono(g, "\uE72E", q.Right - 16, q.Y + q.Height / 2 + 9, 9, cGris);
+                using (var f = F(13, true)) TextoC(g, Recorta(g, ti, f, q.Width - 42), f, Color.White, new RectangleF(q.X + 32, q.Y + q.Height / 2 - 18, q.Width - 40, 18), false); using (var f = F(11.5f)) TextoC(g, BuscandoNota && !Llano(ti).Contains(Llano(notaBusca.Trim())) ? Recorta(g, Pedazo(n.Texto, notaBusca), f, q.Width - 42) : n.Creada.Date == DateTime.Today ? Idioma.T("Hoy") : n.Creada.Day + " " + Mes3(n.Creada), f, cGris, new RectangleF(q.X + 32, q.Y + q.Height / 2 + 1, q.Width - 40, 16), false); Zona(q, "nota:" + n.Id);
             }
             if (pags > 1) { float py = rl.Bottom - 26, cx = rl.X + wl / 2; using (var f = F(11.5f)) TextoC(g, (notaPag + 1) + " / " + pags, f, cGris, new RectangleF(cx - 30, py, 60, 20)); var ra = new RectangleF(cx - 62, py, 28, 20); Icono(g, "\uE76B", ra.X + 14, ra.Y + 10, 10, cGris); Zona(ra, "nota_ant"); var rs = new RectangleF(cx + 34, py, 28, 20); Icono(g, "\uE76C", rs.X + 14, rs.Y + 10, 10, cGris); Zona(rs, "nota_sig"); }
         }
+        if (claveModo != null) { VistaClave(g, new RectangleF(r.X + wl + 12, r.Y, r.Width - wl - 12, r.Height)); notaLargo = false; return; }
         // La hoja: color liso para que el cuadro de Windows quede igual al escribir
         var rt = new RectangleF(r.X + wl + 12, r.Y, r.Width - wl - 12, r.Height - (act == null ? 0 : 44)); Color fondo = Mezcla(Solido(cCaja, rt.Y + rt.Height / 2), cN, act == null ? 0f : TemaH == 1 ? 0.20f : 0.09f);
         using (var p = Redondo(rt, 18)) { using (var b = new SolidBrush(fondo)) g.FillPath(b, p); using (var pn = new Pen(EditandoNota ? Color.FromArgb(200, cN) : ColorLinea, EditandoNota ? 1.5f : 1f)) g.DrawPath(pn, p); }
         notaRect = new RectangleF(rt.X + 18, rt.Y + 15, rt.Width - 36, rt.Height - 30); if (notaForm != null && !notaForm.IsDisposed) notaForm.Colores(fondo, LetraCampo);
+        if (act == null && BuscandoNota) { using (var f = F(15, true)) TextoC(g, Idioma.T("Ninguna nota tiene ese texto."), f, cGris, rt); return; }
         if (act == null) {
             Icono(g, "\uE70B", rt.X + rt.Width / 2, rt.Y + rt.Height / 2 - 44, 28, cN); using (var f = F(17, true)) TextoC(g, Idioma.T("Tocá acá y empezá a escribir"), f, Color.White, new RectangleF(rt.X, rt.Y + rt.Height / 2 - 16, rt.Width, 26)); using (var f = F(13.5f)) TextoC(g, Idioma.T("Sirve para anotar lo que no querés olvidarte. Se guarda sola."), f, cGris, new RectangleF(rt.X + 30, rt.Y + rt.Height / 2 + 12, rt.Width - 60, 22)); Zona(rt, "nota_txt"); return;
         }
-        if (!EditandoNota) { bool vacia = act.Texto.Trim() == ""; using (var f = F(14.5f)) g.DrawString(vacia ? Idioma.T("Tocá acá y empezá a escribir") : act.Texto, f, Pincel(Tinta(vacia ? cGris : Color.White)), new RectangleF(notaRect.X - 2, notaRect.Y - 1, notaRect.Width + 4, notaRect.Height + 4), sfArriba); Zona(rt, "nota_txt"); }
-        bool cop = (DateTime.UtcNow - notaCopiada).TotalSeconds < 1.6; float bx = rt.X, by = rt.Bottom + 12; bx = BotonTexto(g, bx, by, "", Idioma.T("Color"), "nota_color", cN); bx = BotonTexto(g, bx, by, cop ? "\uE73E" : "\uE8C8", Idioma.T(cop ? "Copiado" : "Copiar"), "nota_copiar", cop ? Color.FromArgb(76, 208, 125) : cGris); bx = BotonTexto(g, bx, by, "\uE8A7", Idioma.T("Abrir aparte"), "nota_ventana", cGris);
+        if (!EditandoNota) {
+            bool vacia = act.Texto.Trim() == ""; string tx = vacia ? Idioma.T("Tocá acá y empezá a escribir") : act.Texto; if (notaYDe != act.Id) { notaYDe = act.Id; notaY = 0; }
+            using (var f = F(14.5f)) {
+                string med = notaRect.Width + "|" + notaRect.Height + "|" + esc + "|" + tx; if (med != notaMedida) { notaMedida = med; notaAltoTxt = g.MeasureString(tx, f, new SizeF(notaRect.Width + 4, 1000000), sfNota).Height + 2; }
+                notaLargo = notaAltoTxt > notaRect.Height + 4; // Lo que se busca queda marcado, y la nota se abre en el primer lugar donde aparece
+                var marcas = new List<RectangleF>(); if (BuscandoNota && !vacia) try {
+                    string u = Llano(tx), bu = Llano(notaBusca.Trim()); var ra = new List<CharacterRange>(); for (int i = u.IndexOf(bu, StringComparison.Ordinal); i >= 0 && ra.Count < 32; i = u.IndexOf(bu, i + bu.Length, StringComparison.Ordinal)) ra.Add(new CharacterRange(i, bu.Length));
+                    using (var sf = new StringFormat(sfNota)) { sf.SetMeasurableCharacterRanges(ra.ToArray()); foreach (var re in g.MeasureCharacterRanges(tx, f, new RectangleF(0, 0, notaRect.Width + 4, notaAltoTxt + 40), sf)) { marcas.Add(re.GetBounds(g)); re.Dispose(); } }
+                } catch { }
+                if (notaIrA) { notaIrA = false; if (marcas.Count > 0) notaY = marcas[0].Y - 46; }
+                notaY = notaLargo ? Math.Max(0, Math.Min(NotaTope, notaY)) : 0;
+                var st = g.Save(); g.SetClip(new RectangleF(notaRect.X - 4, notaRect.Y - 2, notaRect.Width + 8, notaRect.Height + 4), CombineMode.Intersect);
+                foreach (var mr in marcas) using (var p = Redondo(new RectangleF(notaRect.X - 3 + mr.X, notaRect.Y - 1 - notaY + mr.Y, mr.Width + 2, mr.Height), 4)) using (var b = new SolidBrush(Color.FromArgb(120, 235, 176, 40))) g.FillPath(b, p);
+                g.DrawString(tx, f, Pincel(Tinta(vacia ? cGris : Color.White)), new RectangleF(notaRect.X - 2, notaRect.Y - 1 - notaY, notaRect.Width + 4, notaAltoTxt + 40), sfNota); g.Restore(st);
+            }
+            notaBarra = new RectangleF(rt.Right - 12, notaRect.Y, 6, notaRect.Height);
+            if (notaLargo) { var q = NotaPulgar(); using (var p = Redondo(q, 3)) using (var b = new SolidBrush(Tinta(Color.FromArgb(notaArr >= 0 ? 150 : 84, 255, 255, 255)))) g.FillPath(b, p); }
+            Zona(rt, "nota_txt");
+        }
+        bool cop = (DateTime.UtcNow - notaCopiada).TotalSeconds < 1.6; float bx = rt.X, by = rt.Bottom + 12; bx = BotonTexto(g, bx, by, "", Idioma.T("Color"), "nota_color", cN); bx = BotonTexto(g, bx, by, cop ? "\uE73E" : "\uE8C8", Idioma.T(cop ? "Copiado" : "Copiar"), "nota_copiar", cop ? Color.FromArgb(76, 208, 125) : cGris); if (!act.Oculta) bx = BotonTexto(g, bx, by, "\uE8A7", Idioma.T("Abrir aparte"), "nota_ventana", cGris); bx = act.Oculta ? BotonTexto(g, bx, by, "\uE785", Idioma.T("Dejar de ocultar"), "nota_visible", cGris) : BotonTexto(g, bx, by, "\uE72E", Idioma.T("Ocultar"), "nota_ocultar", cGris);
         float an; using (var f = F(12.5f, true)) an = g.MeasureString(Idioma.T("Borrar"), f).Width + 42; BotonTexto(g, rt.Right - an, by, "\uE74D", Idioma.T("Borrar"), "nota_borrar:" + act.Id, Color.FromArgb(255, 120, 120));
     }
     // ---- Recordatorios

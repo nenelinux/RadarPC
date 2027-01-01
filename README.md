@@ -6,7 +6,7 @@
 
 Los ojitos del logo son los de **Bindi**, la gatita que cuida tu PC. 🐾
 
-![Panel de Radar PC](docs/img/panel.png)
+<img src="docs/img/widget-gris.webp" width="290" alt="Widget de Radar PC">
 
 ---
 
@@ -28,8 +28,6 @@ Se puede mostrar **siempre** o **solo al jugar**, y se adapta si una ventana lo 
 ### 🎮 Widgets separados al jugar
 Al abrir un juego en pantalla completa, el panel se puede **separar en widgets chicos e independientes** (CPU, GPU, FPS, Red, Clima y Discos) con una animación; al cerrar el juego se vuelven a unir en uno solo. Cada widget se **arrastra por separado** y recuerda su lugar, tiene **barra de historial (sparkline)** y **fondo acrílico/mica**. Es opcional (se activa en *Widget de escritorio → Al jugar*).
 
-![Widgets separados al jugar](docs/img/widgets-separados.png)
-
 ### 🔔 El notch (barra superior estilo Mac)
 Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrada puede mostrar hora, clima y temperaturas. Al abrirse tiene solapas:
 
@@ -37,8 +35,8 @@ Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrad
 - **Clima** — pronóstico **animado** por hora y por día.
 - **Calendario** — con **feriados de Argentina** y sincronización opcional con **Google Calendar**.
 - **Recordatorios** y **temporizadores**.
-- **Notas** rápidas.
-- **Copiados** — historial del portapapeles (texto e imágenes), con opción de anclar.
+- **Notas** de colores con buscador. Las privadas se ocultan con contraseña y, si querés, las notas y los recordatorios se sincronizan entre tus PC con tu Google Drive.
+- **Copiados** — historial del portapapeles (texto e imágenes), con opción de anclar y de guardar un texto como nota.
 - **Bandeja** — para guardar los archivos y fotos que más usás (arrastrás y soltás en el notch).
 - **Sistema** — barra para ejecutar comandos de **CMD** (con opción de administrador) y programador de **apagado / reinicio / suspensión**, con captura de pantalla previa opcional.
 - **Casa** — control de luces **WiZ** (se encuentran solas en el wifi, sin configurar nada).
@@ -60,24 +58,22 @@ Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrad
 
 ## 🖼️ Capturas
 
-La barra cerrada del notch (hora, clima, red y temperaturas):
+La barra cerrada del notch:
 
-![Barra colapsada del notch](docs/img/barra.png)
+![Barra cerrada del notch](docs/img/barra-aviso.webp)
 
 Algunas solapas:
 
 | | |
 |---|---|
-| **Inicio** — buscador + capturas | **Clima** |
-| ![Inicio](docs/img/notch-inicio.png) | ![Clima](docs/img/clima.png) |
-| **Sistema** | **Casa** (luces WiZ) |
-| ![Sistema](docs/img/sistema.png) | ![Casa](docs/img/casa.png) |
-| **Música** | |
-| ![Música](docs/img/musica.png) | |
+| **Inicio** | **Clima** |
+| ![Inicio](docs/img/inicio-negro.webp) | ![Clima](docs/img/clima-negro.webp) |
+| **Notas** | **Notas ocultas** |
+| ![Notas](docs/img/notas-negro.webp) | ![Notas ocultas](docs/img/notas-ocultas.webp) |
+| **Copiados** | **Casa** |
+| ![Copiados](docs/img/copiados-negro.webp) | ![Casa](docs/img/casa-negro.webp) |
 
-Y la barra puede mostrar la **letra** de lo que estás escuchando, sincronizada:
-
-![Letra en la barra](docs/img/letra.png)
+Las capturas usan datos, canciones y archivos de ejemplo.
 
 ---
 
@@ -93,7 +89,7 @@ Doble clic en **`Compilar.bat`**: usa el compilador de C# que ya trae Windows, n
 
 Hecho en **C#** (Windows Forms + GDI+, ventanas por capas con `UpdateLayeredWindow`).
 
-> No hace falta ninguna clave para compilar. Los eventos de Google Calendar se leen, si querés, con la dirección secreta iCal de tu calendario.
+> No hace falta ninguna clave para compilar. Solo la sincronización con Google Drive necesita un cliente OAuth propio: bajá el `client_secret….json` de tu proyecto de Google, guardalo en la carpeta `privado` y cambiá el ID en `src/Sincro.cs`. Sin eso, todo lo demás funciona igual. Los eventos de Google Calendar se leen, si querés, con la dirección secreta iCal de tu calendario.
 
 ---
 

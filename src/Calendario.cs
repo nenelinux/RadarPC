@@ -22,7 +22,10 @@ public static class Recordatorios {
         return l.OrderBy(x => x.Cuando).ToList();
     }
     static void Guardar(Config cfg, List<Item> l) {
-        cfg.SetVarios(new Dictionary<string, object> { { "recordatorios", l.OrderBy(x => x.Cuando).Select(x => (object)(x.Cuando.ToString("yyyy-MM-ddTHH:mm", inv) + "|" + x.Texto.Replace("\n", " ").Replace(SEP.ToString(), "") + (x.Rep == "" ? "" : SEP + x.Rep))).ToArray() } });
+        var lineas = l.OrderBy(x => x.Cuando).Select(x => (object)(x.Cuando.ToString("yyyy-MM-ddTHH:mm", inv) + "|" + x.Texto.Replace("\n", " ").Replace(SEP.ToString(), "") + (x.Rep == "" ? "" : SEP + x.Rep))).Select(x => (string)x).ToList(); var antes = cfg.Lista("recordatorios"); var mod = new Dictionary<string, string>(); string ya = DateTime.UtcNow.Ticks.ToString(inv);
+        foreach (var q in cfg.Lista("recordatorios_mod")) { int k = q.IndexOf('|'); if (k > 0 && q.Length > k + 2) mod[q.Substring(k + 3)] = q; }
+        foreach (var q in lineas) if (!antes.Contains(q)) mod[q] = ya + "|0|" + q; foreach (var q in antes) if (!lineas.Contains(q)) mod[q] = ya + "|1|" + q;
+        cfg.SetVarios(new Dictionary<string, object> { { "recordatorios", lineas.Select(x => (object)x).ToArray() }, { "recordatorios_mod", mod.Values.Select(x => (object)x).ToArray() } }); Sincro.Toco();
     }
     public static void Agregar(Config cfg, DateTime cuando, string texto, string rep = "") { var l = Lista(cfg); l.Add(new Item { Cuando = cuando, Texto = texto, Rep = rep ?? "" }); Guardar(cfg, l); }
     public static void Borrar(Config cfg, Item it) { var l = Lista(cfg); l.RemoveAll(x => x.Cuando == it.Cuando && x.Texto == it.Texto); Guardar(cfg, l); }
@@ -140,26 +143,43 @@ public class NuevoRecordatorio : Form {
 
 // ============================================================ Notas (con recordatorio opcional)
 public static class Notas {
-    public class Nota { public string Id; public DateTime Creada; public DateTime? Recordar; public int Color; public string Texto; }
-    static readonly CultureInfo inv = CultureInfo.InvariantCulture;
+    // Mod: hora del último cambio. Cifra: solo en las ocultas; Texto queda vacío mientras están cerradas
+    public class Nota { public string Id; public DateTime Creada; public DateTime? Recordar; public int Color; public string Texto, Cifra; public long Mod; public bool Oculta { get { return !string.IsNullOrEmpty(Cifra); } } public bool Cerrada; }
+    static readonly CultureInfo inv = CultureInfo.InvariantCulture; const string FH = "yyyy-MM-ddTHH:mm";
     public static readonly Color[] Colores = { Color.FromArgb(255, 214, 102), Color.FromArgb(129, 199, 255), Color.FromArgb(140, 225, 160), Color.FromArgb(255, 150, 170), Color.FromArgb(190, 160, 255) };
+    // Una nota guardada, tal como está: las ocultas vienen sin descifrar
+    public static Nota Leer(string s) {
+        var p = (s ?? "").Split('|'); if (p.Length < 5 || p[0] == "") return null;
+        try {
+            DateTime c, r; DateTime.TryParseExact(p[1], FH, inv, DateTimeStyles.None, out c); long m; if (p.Length < 6 || !long.TryParse(p[5], out m)) m = Math.Max(1, c.ToUniversalTime().Ticks);
+            return new Nota { Id = p[0], Creada = c, Recordar = DateTime.TryParseExact(p[2], FH, inv, DateTimeStyles.None, out r) ? (DateTime?)r : null, Color = int.Parse(p[3]), Texto = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(p[4])), Mod = m, Cifra = p.Length > 6 && p[6] != "" ? p[6] : null };
+        } catch { return null; }
+    }
+    static string Armar(Nota n, string mod) { return n.Id + "|" + n.Creada.ToString(FH, inv) + "|" + (n.Recordar.HasValue ? n.Recordar.Value.ToString(FH, inv) : "") + "|" + n.Color + "|" + (n.Oculta ? "" : Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(n.Texto ?? ""))) + "|" + mod + "|" + n.Cifra; }
+    public static string Linea(Nota n) { return Armar(n, n.Mod.ToString(inv)); }
+    public static string Cuerpo(Nota n) { var s = Armar(n, ""); return s.Substring(s.IndexOf('|')); }   // sin identificador ni hora: para comparar
     public static List<Nota> Lista(Config cfg) {
         var l = new List<Nota>();
-        foreach (var s in cfg.Lista("notas")) {
-            var p = s.Split('|'); if (p.Length < 5) continue;
-            try {
-                DateTime c; DateTime.TryParseExact(p[1], "yyyy-MM-ddTHH:mm", inv, DateTimeStyles.None, out c);
-                DateTime r; DateTime? rec = DateTime.TryParseExact(p[2], "yyyy-MM-ddTHH:mm", inv, DateTimeStyles.None, out r) ? (DateTime?)r : null;
-                l.Add(new Nota { Id = p[0], Creada = c, Recordar = rec, Color = int.Parse(p[3]), Texto = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(p[4])) });
-            } catch { }
-        }
+        foreach (var s in cfg.Lista("notas")) { var n = Leer(s); if (n == null) continue; if (n.Oculta) { string t = Boveda.Descifrar(n.Cifra); n.Cerrada = t == null; n.Texto = t ?? ""; } l.Add(n); }
         return l.OrderByDescending(x => x.Creada).ToList();
     }
     static void Guardar(Config cfg, List<Nota> l) {
-        cfg.SetVarios(new Dictionary<string, object> { { "notas", l.Select(n => (object)(n.Id + "|" + n.Creada.ToString("yyyy-MM-ddTHH:mm", inv) + "|" + (n.Recordar.HasValue ? n.Recordar.Value.ToString("yyyy-MM-ddTHH:mm", inv) : "") + "|" + n.Color + "|" + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(n.Texto ?? "")))).ToArray() } });
+        var antes = new Dictionary<string, Nota>(); foreach (var s in cfg.Lista("notas")) { var q = Leer(s); if (q != null) antes[q.Id] = q; } long ya = DateTime.UtcNow.Ticks;
+        foreach (var n in l) { Nota v; if (!antes.TryGetValue(n.Id, out v)) n.Mod = ya; else n.Mod = Cuerpo(v) == Cuerpo(n) ? v.Mod : Math.Max(ya, v.Mod + 1); }
+        var borr = cfg.Lista("notas_borradas").Where(q => !l.Any(n => q.StartsWith(n.Id + "|"))).ToList(); foreach (var v in antes.Values) if (!l.Any(n => n.Id == v.Id)) borr.Add(v.Id + "|" + Math.Max(ya, v.Mod + 1));
+        cfg.SetVarios(new Dictionary<string, object> { { "notas", l.Select(n => (object)Linea(n)).ToArray() }, { "notas_borradas", borr.Select(x => (object)x).ToArray() }, { "notas_claves", Boveda.ClavesPara(cfg, l.Where(n => n.Oculta).Select(n => n.Cifra)).Select(x => (object)x).ToArray() } }); Sincro.Toco();
     }
+    // Un texto copiado pasa a ser una nota. Si ya estaba guardado igual, no se repite
+    public static void DesdeTexto(Config cfg, string texto) {
+        string t = (texto ?? "").Replace("\r", "").Trim(); if (t == "") return; var l = Lista(cfg); if (l.Any(x => (x.Texto ?? "").Trim() == t)) return;
+        Poner(cfg, new Nota { Id = Guid.NewGuid().ToString("N"), Creada = DateTime.Now, Color = l.Count == 0 ? 0 : (l[0].Color + 1) % Colores.Length, Texto = t });
+    }
+    public static void Ocultar(Config cfg, Nota n) { var v = Lista(cfg).FirstOrDefault(x => x.Id == n.Id); if (v == null || v.Oculta) return; v.Cifra = Boveda.Cifrar(v.Texto); Poner(cfg, v); }
+    public static void Mostrar(Config cfg, Nota n) { var v = Lista(cfg).FirstOrDefault(x => x.Id == n.Id); if (v == null || !v.Oculta || v.Cerrada) return; v.Cifra = null; Poner(cfg, v); }
+    public static void BorrarOcultas(Config cfg) { foreach (var n in Lista(cfg).Where(x => x.Oculta).ToList()) Borrar(cfg, n); cfg.SetVarios(new Dictionary<string, object> { { "notas_claves", new object[0] } }); Boveda.Cerrar(); }
     public static void Poner(Config cfg, Nota n) {
         var l = Lista(cfg); var vieja = l.FirstOrDefault(x => x.Id == n.Id);
+        if (n.Oculta) { if (!Boveda.Abierta) return; string t = Boveda.Descifrar(n.Cifra); if (t == null) return; if (t != (n.Texto ?? "")) n.Cifra = Boveda.Cifrar(n.Texto); }   // cerrada no se puede cambiar: no se pisa nada
         // Si tenía recordatorio, se saca el anterior antes de poner el nuevo
         if (vieja != null && vieja.Recordar.HasValue) foreach (var r in Recordatorios.Lista(cfg).Where(r => r.Cuando == vieja.Recordar.Value && r.Texto == TextoRecordatorio(vieja))) Recordatorios.Borrar(cfg, r);
         l.RemoveAll(x => x.Id == n.Id); l.Add(n); Guardar(cfg, l);
@@ -170,6 +190,7 @@ public static class Notas {
         var l = Lista(cfg); l.RemoveAll(x => x.Id == n.Id); Guardar(cfg, l);
     }
     public static string TextoRecordatorio(Nota n) {
+        if (n.Oculta) return "📝 " + Idioma.T("Nota oculta");
         string t = (n.Texto ?? "").Trim().Split('\n')[0].Trim(); if (t.Length > 80) t = t.Substring(0, 80) + "…";
         return "📝 " + t;
     }

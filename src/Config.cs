@@ -15,7 +15,7 @@ public class Config {
 
     static Dictionary<string, object> Defaults() {
         var d = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-        // Valores de fábrica = la configuración de Ricardo (17/12/2026)
+        // Valores de fábrica
         d["monitor_index"] = 1;
         d["notch_sistema"] = true;
         d["posicion"] = "arriba-derecha";
@@ -75,7 +75,7 @@ public class Config {
         d["clima_cada_min"] = 15;
         d["clima_animacion"] = "no";
         d["acento_auto"] = true;
-        d["avisar_actualizaciones"] = true; d["version_vista"] = "";
+        d["sync_recordatorios"] = true; d["sync_token"] = ""; d["sync_correo"] = ""; d["avisar_actualizaciones"] = true; d["version_vista"] = "";
         d["iniciar_con_windows"] = true;
         d["efecto_ventana"] = "ninguno";
         d["ping_host"] = "1.1.1.1"; d["titulo"] = "RADAR PC"; d["alarma_repetir_cada_s"] = 60;
