@@ -16,31 +16,34 @@ jobs:
       - name: Verificar y armar
         run: |
           cat partes/instalador.parte00 partes/instalador.parte01 > RadarPCSetup.exe
-          echo "df7a75cd6acf0864eee624dc2c2fab0d562c8935115caec25f5207540d61ec9c  RadarPCSetup.exe" | sha256sum -c
-          echo "cc9739ba3e324ec02ad986b418b74d3fb0686c5a3813fe5f582d2132b2a11dc1  partes/cambios.zip" | sha256sum -c
+          echo "730958af7697713d3a66b066ce12f6d27c54954336cd48d75f3575e6d4eb9ea2  RadarPCSetup.exe" | sha256sum -c
+          echo "65609ce2702e8daa7b44553d6800083af59fe3a7d8e5cf743ec109d3d422a684  partes/cambios.zip" | sha256sum -c
       - name: Actualizar el codigo y la pagina
         working-directory: repo
         run: |
+          git rm -q --ignore-unmatch docs/img/barra.png docs/img/casa.png docs/img/clima.png docs/img/letra.png docs/img/musica.png docs/img/notch-barra.png docs/img/notch-calendario.png docs/img/notch-inicio.png docs/img/panel.png docs/img/sistema.png docs/img/widgets-separados.png
           unzip -oq ../partes/cambios.zip
           git config user.name "nenelinux"
           git config user.email "nenelinux@users.noreply.github.com"
           git add -A
-          git commit -qm "Version 2.0.0-beta.153"
+          git commit -qm "Version 2.0.0-beta.159"
           git push origin main
       - name: Publicar la version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notas.md <<'N'
-          ## Novedades desde la beta.151
-          - Después de actualizar aparece una ventana con lo que cambió, y queda hasta que la cerrás.
-          - La ventana de actualizaciones es más ancha y tiene botón de cerrar.
-          - Radar PC busca versiones nuevas al prender la PC y después cada una hora.
-          - El fondo del notch ya no cambia de color con la música.
+          ## Novedades desde la beta.153
+          - Tus notas y recordatorios en todas tus PC: conectás tu cuenta de Google en Configuración, General, y se guardan en tu propio Drive.
+          - Notas ocultas: con el botón Ocultar, una nota queda cifrada con tu contraseña.
+          - Notas: buscador con lupa y barra de desplazamiento en las notas largas.
+          - Guardar como nota lo que copiaste, desde Copiados o desde el aviso "Texto copiado".
+          - Inicio: el resumen muestra la mínima y la máxima del día, la memoria, barras de uso y la miniatura de lo último que copiaste.
+          - Los cambios de solapa son más fluidos y Sistema tiene su propio ícono.
 
           El detalle está en el CHANGELOG.
 
           ## Instalación
           Descargá RadarPCSetup.exe y ejecutalo. Requiere Windows 10 u 11 de 64 bits. Si Windows muestra un aviso, tocá "Más información" y después "Ejecutar de todas formas": el programa todavía no tiene firma digital.
           N
-          gh release create v2.0.0-beta.153 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.153" --notes-file notas.md --latest
+          gh release create v2.0.0-beta.159 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.159" --notes-file notas.md --latest
