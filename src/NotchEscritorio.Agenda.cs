@@ -134,14 +134,17 @@ public partial class NotchEscritorio {
     }
     void DibujarClimaIzq(Graphics g, InfoClima ic, float x, float y, float w, float h) {
         var rc = new RectangleF(x, y, w, h);
-        if (TemaH > 0) TarjetaPaisaje(g, rc, ic.Kind);
+        bool conPaisaje = TemaH > 0 && !temaBarra;
+        if (conPaisaje) TarjetaPaisaje(g, rc, ic.Kind);
+        else if (temaBarra && !barraClara) using (var p = Redondo(rc, 20)) using (var lg = new LinearGradientBrush(rc, Mezcla(colBarra, Color.Black, 0.16f), Mezcla(colBarra, Color.Black, 0.44f), 90f)) g.FillPath(lg, p);
         else using (var p = Redondo(rc, 20)) using (var lg = new LinearGradientBrush(rc, Color.FromArgb(40, 120, 210), Color.FromArgb(18, 70, 150), 90f)) g.FillPath(lg, p);
-        if (TemaH == 0 || (ic.Kind >= 3 && ic.Kind <= 5)) DibujarPrecip(g, rc, ic.Kind);   // con paisaje, solo lluvia o nieve: el sol y la luna ya están
+        if (temaBarra) Superficie(rc, true);
+        if (!conPaisaje || (ic.Kind >= 3 && ic.Kind <= 5)) DibujarPrecip(g, rc, ic.Kind);   // con paisaje, solo lluvia o nieve: el sol y la luna ya están
         Icono(g, "\uE81D", rc.X + 20, rc.Y + 24, 12, Color.White);
         using (var f = F(15, true)) TextoC(g, ic.Ciudad, f, Color.White, new RectangleF(rc.X + 34, rc.Y + 13, w - 70, 22), false);
         var rr = new RectangleF(rc.Right - 38, rc.Y + 11, 26, 26); Icono(g, "\uE72C", rr.X + 13, rr.Y + 13, 12, Color.White); Zona(rr, "clima_act");
-        if (TemaH == 0) iconos.DrawWeatherIcon(g, ic.Kind, rc.X + 54, rc.Y + 96, 46);
-        using (var f = new Font(FuenteTexto() == "Segoe UI" ? "Segoe UI Light" : "Segoe UI Variable Display Light", 60, GraphicsUnit.Pixel)) Texto(g, Math.Round(ic.Temp * apRev) + "°", f, Color.White, TemaH > 0 ? rc.X + 12 : rc.X + 104, TemaH > 0 ? rc.Y + 44 : rc.Y + 62);
+        if (!conPaisaje) iconos.DrawWeatherIcon(g, ic.Kind, rc.X + 54, rc.Y + 96, 46);
+        using (var f = new Font(FuenteTexto() == "Segoe UI" ? "Segoe UI Light" : "Segoe UI Variable Display Light", 60, GraphicsUnit.Pixel)) Texto(g, Math.Round(ic.Temp * apRev) + "°", f, Color.White, conPaisaje ? rc.X + 12 : rc.X + 104, conPaisaje ? rc.Y + 44 : rc.Y + 62);
         using (var f = F(16, true)) TextoC(g, Idioma.T(ic.Desc), f, Color.White, new RectangleF(rc.X + 20, rc.Y + 150, w - 36, 24), false);
         float yy = rc.Y + 186;
         if (!double.IsNaN(ic.SensTermica)) { using (var f = F(13)) Texto(g, Idioma.T("Sensación") + " " + Math.Round(ic.SensTermica) + "°", f, Color.FromArgb(220, 255, 255, 255), rc.X + 20, yy); yy += 24; }

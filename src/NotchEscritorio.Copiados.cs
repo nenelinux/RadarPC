@@ -19,7 +19,7 @@ public partial class NotchEscritorio {
     string copEditTexto = "";
     void UbicarEditorCopiado() {
         if (copEditForm == null || copEditForm.IsDisposed || copEditId == null || copEditRect.IsEmpty) return;
-        var m = Monitor().Bounds; float w = Ancho() * esc; int sx = (int)(m.Left + (m.Width - w) / 2f), sy = m.Top;
+        var m = Monitor().Bounds; float w = Ancho() * esc; int sx = VentanaX(m, w), sy = OrigenY(Monitor(), m.Top);
         var r = copEditRect;
         copEditForm.Bounds = new Rectangle(sx + (int)(r.X * esc), sy + (int)(r.Y * esc), (int)(r.Width * esc), (int)(r.Height * esc));
     }
@@ -39,7 +39,7 @@ public partial class NotchEscritorio {
         float cyFull = y + 40, chFull = h - 40 - 52;
         // la tarjeta crece de arriba hacia abajo
         float ch = chFull * e, cy = cyFull;
-        var rcard = new RectangleF(x, cy, w, Math.Max(2, ch)); Caja(g, rcard, cCaja, 14);
+        var rcard = new RectangleF(x, cy, w, Math.Max(2, ch)); CajaCampo(g, rcard, cCaja, 14);
         if (e >= 0.999f) {
             // terminó de expandirse: colocamos y mostramos el campo de edición real
             copEditRect = new RectangleF(rcard.X + 6, rcard.Y + 6, rcard.Width - 12, rcard.Height - 12);

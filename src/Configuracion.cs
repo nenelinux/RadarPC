@@ -368,6 +368,9 @@ public class Configuracion : Form {
         b.Click += (s, e) => { if (Sincro.Conectando) Sincro.Cancelar(); else if (Sincro.Conectado) { if (MessageBox.Show(this, Idioma.T("¿Desconectar esta PC? Tus notas quedan acá y en Drive, pero dejan de sincronizarse."), "Radar PC", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) Sincro.Desconectar(); } else Sincro.Conectar(); ver(); };
         var t1 = new System.Windows.Forms.Timer { Interval = 700 }; t1.Tick += (s, e) => ver(); t1.Start(); Disposed += (s, e) => t1.Dispose(); ver();
         Check(p, "Sincronizar también los recordatorios", "sync_recordatorios");
+        var guia = new Label { ForeColor = cTxt, Font = fA, AutoSize = true, MaximumSize = new Size(AnchoTarjeta - 40, 0), Margin = new Padding(0, 6, 0, 10), BackColor = dst.BackColor };
+        string[] pasos = { "Tocá \"Conectar con Google\". Se abre tu navegador.", "Elegí tu cuenta de Google y tocá Continuar.", "Si aparece una casilla para Google Drive, dejala tildada. Cuando la página diga que ya está, volvé a esta ventana.", "En tu otra PC instalá Radar PC y repetí estos pasos con la misma cuenta.", "Listo. Lo que escribas en una PC aparece en las otras en un minuto, más o menos." };
+        guia.Text = Idioma.T("Cómo activarlo, paso a paso:") + string.Concat(pasos.Select((s, i) => "\n" + (i + 1) + ".  " + Idioma.T(s))) + "\n\n" + Idioma.T("Las notas ocultas también se sincronizan, pero viajan cifradas: en cada PC te pide la misma contraseña para verlas."); dst.Controls.Add(guia);
     }
     void Seccion(VFlow p, string t) {
         p.Controls.Add(new Label { Text = t, Font = new Font("Segoe UI Semibold", 11f), ForeColor = cAcento, AutoSize = true, Margin = new Padding(2, 14, 0, 6) });
@@ -515,8 +518,8 @@ public class Configuracion : Form {
         cajaBk.BackColor = cajaBk.Parent.BackColor;
         p = Pagina("Widget de escritorio");
         Seccion(p, "Tema");
-        Combo(p, "Tema del widget", "estilo_panel", new[] { new[] { "Clásico", "clasico" }, new[] { "Paneles (como OCCT)", "paneles" }, new[] { "Horizonte (claro, con paisaje)", "horizonte" }, new[] { "Horizonte gris", "horizonte_gris" }, new[] { "Horizonte negro", "horizonte_negro" } },
-              "Paneles: cada métrica en un recuadro con encabezado de color y gráfico con escala. Horizonte: el sol o la luna detrás de una loma, en claro, gris o negro; usa sus propios colores, también en los widgets separados.");
+        Combo(p, "Tema del widget", "estilo_panel", new[] { new[] { "Clásico", "clasico" }, new[] { "Paneles (como OCCT)", "paneles" }, new[] { "Horizonte (claro, con paisaje)", "horizonte" }, new[] { "Horizonte gris", "horizonte_gris" }, new[] { "Horizonte negro", "horizonte_negro" }, new[] { "Transparente (desenfocado)", "transparente" } },
+              "Paneles: cada métrica en un recuadro con encabezado de color y gráfico con escala. Horizonte: el sol o la luna detrás de una loma, en claro, gris o negro; usa sus propios colores, también en los widgets separados. Transparente: tu fondo de pantalla desenfocado, igual que en el notch.");
         Seccion(p, "Cuándo se muestra");
         Check(p, "Mostrar siempre (no solo en juegos)", "mostrar_siempre");
         Check(p, "Fuera de juegos mostrar solo el clima", "solo_clima_fuera_de_juego");
@@ -578,7 +581,8 @@ public class Configuracion : Form {
         var chAutoEsc = Check(p, "Adaptar el tamaño al monitor", "notch_auto_escala", "El notch se achica en monitores chicos o de baja resolución (por ejemplo 14\") para que no se vea enorme, y se adapta solo al conectar o desconectar un monitor. Desactivalo para que use solo la escala del sistema (DPI).");
         chAutoEsc.Checked = !cfg.Has("notch_auto_escala") || cfg.B("notch_auto_escala");
         Slider(p, "Tamaño del notch", "notch_tamano", 70, 140, 1, " %", "100 % es el tamaño que mejor queda en tu pantalla. Subilo si te cuesta leer, o bajalo si te parece grande.");
-        Combo(p, "Tema del notch", "notch_tema", new[] { new[] { "Negro clásico", "clasico" }, new[] { "Horizonte", "horizonte" }, new[] { "Horizonte gris", "horizonte_gris" }, new[] { "Horizonte negro", "horizonte_negro" }, new[] { "Igual que el widget", "widget" } }, "Los temas Horizonte ponen un paisaje de lomas y tarjetas de vidrio en todas las solapas y avisos. \"Igual que el widget\" cambia solo cuando cambiás el estilo del widget (si no es Horizonte, queda el negro clásico).");
+        Combo(p, "Tema del notch", "notch_tema", new[] { new[] { "Negro clásico", "clasico" }, new[] { "Horizonte", "horizonte" }, new[] { "Horizonte gris", "horizonte_gris" }, new[] { "Horizonte negro", "horizonte_negro" }, new[] { "Como la barra de Windows", "barra" }, new[] { "Transparente (desenfocado)", "transparente" }, new[] { "Igual que el widget", "widget" } }, "\"Como la barra de Windows\" copia el color que se ve en la barra de tareas y cambia solo cuando cambia tu fondo de pantalla. \"Transparente\" muestra desenfocado lo que hay detrás: tu fondo de pantalla o las ventanas. Los temas Horizonte ponen un paisaje de lomas y tarjetas de vidrio en todas las solapas y avisos. \"Igual que el widget\" cambia solo cuando cambiás el estilo del widget (si no es Horizonte, queda el negro clásico).");
+        Combo(p, "Lugar del notch", "notch_lugar", new[] { new[] { "Arriba, en el centro", "arriba" }, new[] { "Esquina inferior izquierda", "esquina_izq" }, new[] { "Esquina inferior derecha", "esquina_der" } }, "En las esquinas el notch se apoya en la barra de tareas y se abre hacia arriba. Si una ventana lo tapa, empujá el mouse contra ese costado, justo arriba de la barra. A la derecha puede superponerse con las notificaciones de Windows.");
         Combo(p, "Estilo del notch", "notch_estilo", new[] { new[] { "Notch (pegado al borde de arriba)", "notch" }, new[] { "Isla (flotante, separada del borde)", "island" } }, "Notch: se engancha al borde superior, con las puntas curvas como una Mac. Isla: un recuadro flotante redondeado, separado del borde, estilo Dynamic Island.");
         Check(p, "Notch de escritorio", "notch_escritorio", "Fuera de los juegos, una barrita arriba con el clima, las temperaturas y la música. Al pasar el mouse se despliega con el reproductor, el volumen, capturas y el clima completo. Se esconde sola en juegos y videos en pantalla completa.");
         var mons = new List<string[]> { new[] { "Donde esté el mouse", "-2" }, new[] { "Todos los monitores", "-3" }, new[] { "Principal", "-1" } };
@@ -635,7 +639,7 @@ public class Configuracion : Form {
         Check(p, "Solapa Sistema en el notch", "notch_sistema", "Una solapa con una barra para ejecutar comandos de CMD (con opción de administrador) y para programar el apagado o reinicio de la PC, con la opción de tomar una captura de pantalla antes.");
         Check(p, "Medidor de rendimiento (diagnóstico)", "notch_fps_debug", "Muestra arriba del notch el refresco detectado, los fps reales y los milisegundos que tarda en dibujar cada cuadro. Útil para diagnosticar la fluidez de las animaciones. Dejalo apagado para el uso normal.");
         Seccion(p, "Casa");
-        Check(p, "Solapa Casa en el notch", "notch_casa", "Muestra la solapa Casa para controlar tus luces WiZ. Las luces se encuentran solas en tu wifi, no hace falta configurar nada.");
+        Check(p, "Solapa Casa en el notch", "notch_casa", "Para prender, apagar y cambiar el color de tus luces y enchufes inteligentes (WiZ y Smart Life) desde el notch. Viene apagada: activala si tenés alguno. Las luces WiZ se encuentran solas en tu wifi.");
 
         p = paginas["Widget de escritorio"];   // las métricas del panel van dentro del apartado del widget
         var todasBase = new[] { "cpu_uso", "cpu_temp", "gpu_uso", "gpu_temp", "vram_uso", "ram_uso", "ram_gb", "red_bajada", "red_subida", "total_bajado", "total_subido", "ping", "bateria", "discos", "procesos", "volumen", "calendario" };

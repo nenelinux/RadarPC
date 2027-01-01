@@ -50,7 +50,7 @@ public partial class NotchEscritorio {
         return true;
     }
     void DibujarCelular(Graphics g, RectangleF r) {
-        OirCelular(); Color fondo = Solido(cCaja, r.Y), verde = ColorTranslator.FromHtml("#4CD07D"); Caja(g, r, cCaja, 18); bool est = Celular.MostrarEstado, con = Celular.Conectado; float cy = r.Y + r.Height / 2;
+        OirCelular(); Color fondo = Solido(cCaja, r.Y), verde = ColorTranslator.FromHtml("#4CD07D"); CajaCampo(g, r, cCaja, 18); bool est = Celular.MostrarEstado, con = Celular.Conectado; float cy = r.Y + r.Height / 2;
         Icono(g, est && !Celular.Bajando ? "\uE73E" : "\uE8EA", r.X + 24, cy, 16, est && !Celular.Bajando ? verde : TabCol); if (con && (!est || Celular.Bajando)) g.FillEllipse(Pincel(verde), r.X + 28, cy + 3, 7, 7);
         var ra = new RectangleF(r.Right - 40, cy - 17, 34, 34); if (qrVer) Caja(g, ra, cBoton, 17); Icono(g, "\uED14", ra.X + 17, cy, 15, qrVer ? Color.White : cGris); Zona(ra, "cel_qr"); float x1 = ra.X - 6;
         if (!Celular.Bajando) {

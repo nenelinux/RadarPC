@@ -78,7 +78,7 @@ public partial class NotchEscritorio {
     }
     // Hacia dónde mira: al cursor
     PointF BindiMirada(RectangleF r) {
-        try { var o = PointToScreen(Point.Empty); var c = Cursor.Position; float dx = c.X - (o.X + (r.X + r.Width / 2) * esc), dy = c.Y - (o.Y + (r.Y + r.Height * 0.45f) * esc); return new PointF((float)Math.Round(Math.Max(-1, Math.Min(1, dx / (160 * esc))) * 4) / 4, (float)Math.Round(Math.Max(-1, Math.Min(1, dy / (110 * esc))) * 3) / 3); } catch { return PointF.Empty; }
+        try { var o = PointToScreen(Point.Empty); var c = Cursor.Position; float dx = c.X - (o.X + (r.X + r.Width / 2) * esc), dy = c.Y - (o.Y + (r.Y + cuerpoY + VerY(r.Y) + r.Height * 0.45f) * esc); return new PointF((float)Math.Round(Math.Max(-1, Math.Min(1, dx / (160 * esc))) * 4) / 4, (float)Math.Round(Math.Max(-1, Math.Min(1, dy / (110 * esc))) * 3) / 3); } catch { return PointF.Empty; }
     }
     void Bindi(Graphics g, float W) {
         if (!BindiEsta) return; var r = BindiRect(W); float k = BindiSube; if (k < 0.02f) return; double z = DateTime.UtcNow.TimeOfDay.TotalSeconds, m = (DateTime.UtcNow - bindiMimo).TotalSeconds;
@@ -93,7 +93,7 @@ public partial class NotchEscritorio {
         var p = new GraphicsPath(); p.AddBezier(x, y + s * 0.9f, x - s * 1.5f, y - s * 0.1f, x - s * 0.75f, y - s * 1.1f, x, y - s * 0.3f); p.AddBezier(x, y - s * 0.3f, x + s * 0.75f, y - s * 1.1f, x + s * 1.5f, y - s * 0.1f, x, y + s * 0.9f); p.CloseFigure(); return p;
     }
     // Lo que se mueve: se dibuja encima del cuadro guardado
-    void DibujarVivo(Graphics g, float W) { if (modoAviso || t < 1) return; if (LlueveArriba) LluviaArriba(g, W); Bindi(g, W); }
+    void DibujarVivo(Graphics g, float W) { if (modoAviso || t < 1) return; if (LlueveArriba && !Bajo) LluviaArriba(g, W); EnCabecera(g, Alto(), () => Bindi(g, W)); }
     // Lo llama el reloj del notch (25 por segundo): decide si Bindi viene y repinta solo si algo cambió
     bool TicVivo() {
         bool ab = Visible && t >= 1 && !modoAviso;

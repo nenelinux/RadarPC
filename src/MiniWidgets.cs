@@ -15,7 +15,7 @@ public class MiniWidget : Form {
     public Point Destino, Origen;
     public double Fase = 0;
     public DashPanel P = new DashPanel();
-    public Bitmap Backdrop;
+    public Bitmap Backdrop; public string FirmaV = ""; public DateTime CuandoV;
     // Tamaño propio: cuántas veces el ancho y el alto originales (1 = original), cada uno por su lado
     public double An = 1, Al = 1; public Size Base;   // Base: tamaño original del panel, en píxeles
     public bool? AlFrente;   // true: arriba de todo; false: detrás de las ventanas abiertas
@@ -93,7 +93,7 @@ public class MiniWidget : Form {
         base.Dispose(d);
     }
     public void SetConfig(Config c) { cfg = c; }
-    public void SetBackdrop(Bitmap b) { var v = Backdrop; Backdrop = b; if (v != null && v != b) try { v.Dispose(); } catch { } }
+    public void SetBackdrop(Bitmap b) { FirmaV = ""; var v = Backdrop; Backdrop = b; if (v != null && v != b) try { v.Dispose(); } catch { } }
 }
 
 public class MiniWidgets {
@@ -289,6 +289,13 @@ public class MiniWidgets {
     // Fondo acrílico/mica de cada widget: ocultar todos de la captura, un DwmFlush, capturar la región de cada uno, restaurar.
     void CapturarFondos() {
         string ef = cfg.Has("efecto_panel") ? cfg.S("efecto_panel") : "acrilico";
+        if (cfg.S("estilo_panel") == "transparente" && !FondoPropio(cfg)) {   // tema transparente: el fondo de pantalla, o lo que haya detrás si el widget está delante de las ventanas
+            foreach (var w in lista) try {
+                bool del = w.AlFrente == true; string fv = w.Bounds + "|" + del + (del ? "" : FondoVidrio.Version); if (w.Backdrop != null && fv == w.FirmaV && (!del || (DateTime.UtcNow - w.CuandoV).TotalSeconds < 5)) continue; Bitmap nv = null;
+                if (!del) nv = FondoVidrio.Recorte(w.Bounds); else if (w.IsHandleCreated && SetWindowDisplayAffinity(w.Handle, 0x11)) { DwmFlush(); DwmFlush(); try { nv = FondoVidrio.RecortePantalla(w.Bounds); } finally { SetWindowDisplayAffinity(w.Handle, 0); } }
+                if (nv != null) { w.SetBackdrop(nv); w.FirmaV = fv; w.CuandoV = DateTime.UtcNow; }
+            } catch { } return;
+        }
         if (FondoPropio(cfg) || (ef != "acrilico" && ef != "mica")) { foreach (var w in lista) w.SetBackdrop(null); return; }
         if ((DateTime.UtcNow - ultCap).TotalSeconds < 1.5) return;
         int niv = cfg.Has("nivel_desenfoque") ? Math.Max(2, Math.Min(40, cfg.I("nivel_desenfoque"))) : 14;

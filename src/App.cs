@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 public static class Programa {
-    public const string Version = "2.0.0-beta.159";
+    public const string Version = "2.0.0-beta.165";
     [STAThread]
     static void Main() {
         bool nuevo;
@@ -283,6 +283,16 @@ public class Radar {
         Memoria.Liberar();
         if (cfg.S("version_vista") == "") cfg.Set("version_vista", Config.Nueva ? Programa.Version : "2.0.0-beta.148");   // 148: la última sin actualizaciones
         var tAct = new System.Windows.Forms.Timer { Interval = 10000 }; tAct.Tick += (s, e) => { try { RevisarActualizacion(); } catch (Exception ex) { Log.Error("actualizaciones: " + ex); } }; tAct.Start();
+        // Una sola vez, a los 15 minutos de usarlo: la solapa Casa existe, pero viene apagada porque no todos tienen luces inteligentes
+        if (!cfg.B("casa_contada")) {
+            var tCasa = new System.Windows.Forms.Timer { Interval = 900000 };
+            tCasa.Tick += (s, e) => {
+                try {
+                    if (cfg.B("notch_casa") || cfg.B("casa_contada")) { tCasa.Stop(); cfg.Set("casa_contada", true); return; } if (notchEsc == null) return;
+                    if (notchEsc.AvisoRadar(Idioma.T("¿Tenés luces inteligentes?"), Idioma.T("Manejalas desde acá, en Casa."), 12, "\uEA80", Idioma.T("Activar Casa"), () => { cfg.Set("notch_casa", true); Recargar(); })) { tCasa.Stop(); cfg.Set("casa_contada", true); }
+                } catch (Exception ex) { Log.Error("aviso casa: " + ex.Message); }
+            }; tCasa.Start();
+        }
         tDatos.Start(); tPantalla.Start(); tAnim.Start();
         Chequear();
     }
@@ -337,10 +347,12 @@ public class Radar {
     }
     // Tema "Horizonte": colores propios del panel y de los mini widgets, sin tocar los que eligió el usuario
     bool Horizonte { get { return cfg.S("estilo_panel").StartsWith("horizonte"); } }   // claro, gris o negro
+    bool Vidrio { get { return cfg.S("estilo_panel") == "transparente"; } }   // el fondo desenfocado, igual que en el notch
     int TonoH { get { return DashPanel.TonoDe(cfg.S("estilo_panel")); } }
     Color CBarra(string k) { return C(k, false); }   // la barra de juego sigue con los colores de siempre
     Color C(string k, bool panel = true) {
         if (panel && Horizonte) { string hz = DashPanel.ColorHorizonte(k, TonoH); if (hz != null) return DashPanel.Hex(hz); }
+        if (panel && Vidrio) { string vz = k == "color_texto" ? "#FFFFFF" : k == "color_etiqueta" ? "#DDE0E6" : k == "color_fondo" ? "#141416" : k == "color_advertencia" ? "#FFC46B" : k == "color_critico" ? "#FF9C92" : null; if (vz != null) return DashPanel.Hex(vz); }
         var p = PaletaActiva();
         if (p != null) { int i = Array.IndexOf(ClavesPaleta, k); if (i >= 0) return DashPanel.Hex(p[i]); }
         return DashPanel.Hex(cfg.S(k));
@@ -519,8 +531,8 @@ public class Radar {
     void Construir() {
         if (dash != null) dash.Dispose();
         dash = new DashPanel();
-        dash.Horizonte = Horizonte; dash.Tono = TonoH;
-        dash.BackColor = !Horizonte && cfg.S("tema") == "claro" ? DashPanel.Hex("#F4F6F9") : C("color_fondo");
+        dash.Horizonte = Horizonte; dash.Tono = TonoH; dash.Vidrio = Vidrio;
+        dash.BackColor = !Horizonte && !Vidrio && cfg.S("tema") == "claro" ? DashPanel.Hex("#F4F6F9") : C("color_fondo");
         dash.Title = cfg.S("titulo"); dash.FontName = cfg.S("fuente_etiqueta");
         dash.PanelWidth = cfg.I("ancho_panel"); dash.Escala = EscalaAutoPanel((float)Math.Max(0.5, cfg.D("escala")));
         dash.CText = C("color_texto"); dash.CLabel = C("color_etiqueta");
@@ -824,7 +836,7 @@ public class Radar {
     void DibujarPanel(Dictionary<string, double> d) {
         if (dash.VerHoras && DateTime.UtcNow > horasHasta) dash.VerHoras = false;
         dash.Header = cfg.B("mostrar_encabezado");
-        dash.Horizonte = Horizonte; dash.Tono = TonoH; dash.Claro = Horizonte ? TonoH == 0 : cfg.S("tema") == "claro" || textoOscuro;
+        dash.Horizonte = Horizonte; dash.Tono = TonoH; dash.Vidrio = Vidrio; dash.Claro = Vidrio ? false : Horizonte ? TonoH == 0 : cfg.S("tema") == "claro" || textoOscuro;
         var mi = Media.Actual;
         // El panel respeta sus propias opciones aunque el notch esté leyendo la música
         if (mi != null && (!cfg.B("musica") || (cfg.B("musica_ignorar_navegadores") && Media.EsDeNavegador(mi)))) mi = null;
@@ -839,6 +851,7 @@ public class Radar {
         if ((cfg.B("acento_auto") || !cfg.Has("botones_wallpaper") || cfg.B("botones_wallpaper")) && cfg.S("tema") != "claro") { Acento.Actualizar(); }
         if (!Horizonte && cfg.B("acento_auto") && cfg.S("tema") != "claro" && PaletaActiva() == null && !Acento.C1.IsEmpty) { dash.CAccent1 = Acento.C1; dash.CAccent2 = Acento.C2; }
         else { dash.CAccent1 = C("color_acento1"); dash.CAccent2 = C("color_acento2"); }
+        if (Vidrio) { dash.CAccent1 = MezclaC(dash.CAccent1, Color.White, 0.5f); dash.CAccent2 = MezclaC(dash.CAccent2, Color.White, 0.5f); dash.CTrack = Color.FromArgb(60, 255, 255, 255); }
         // Contraste automático: sobre fondo claro también se oscurecen las líneas de los gráficos (el texto lo maneja TextoSegunFondo).
         // Se aplica cada cuadro para que no se pise con el reseteo de arriba.
         if (textoOscuro) { dash.CAccent1 = MezclaC(dash.CAccent1, Color.Black, 0.5f); dash.CAccent2 = MezclaC(dash.CAccent2, Color.Black, 0.5f); }
@@ -912,13 +925,15 @@ public class Radar {
 
     // Letras oscuras sobre vidrio claro: con menos opacidad no se leerían sobre un fondo negro
     int AlfaHorizonte(int alfa) { return Math.Max(TonoH == 0 ? 225 : 243, alfa); }   // los oscuros, casi opacos: si no, el color de atrás los ensucia
+    // El velo ya viene en la imagen desenfocada; "Brillo del widget" lo aclara o lo oscurece
+    int AlfaVidrio(bool hay) { return hay ? 1 + (int)(Math.Abs(Luz) * (Luz > 0 ? 50 : 130)) : 225; }
     float Luz { get { return cfg.Has("brillo_panel") ? (float)Math.Max(-1, Math.Min(1, cfg.D("brillo_panel"))) : 0; } }   // más oscuro (-1) o más claro (1)
     void Pintar() {
         if (notch || dash == null || !form.IsHandleCreated) return;
         int alfa = (int)(Math.Max(0.05, Math.Min(1.0, cfg.D("transparencia_vidrio"))) * 255);
         dash.Sombra = cfg.B("sombra") ? 18 : 0;
         dash.Borde = cfg.B("borde_panel");
-        dash.Relieve = !cfg.Has("relieve") || cfg.B("relieve");
+        dash.Relieve = !Vidrio && (!cfg.Has("relieve") || cfg.B("relieve"));
         // Animación de alto: cuando cambia el contenido (abrir/cerrar un juego agrega o quita ítems),
         // el panel crece/encoge de a poco en vez de saltar. Se renderiza a una altura intermedia.
         int objetivo = dash.Size.Height;
@@ -935,7 +950,8 @@ public class Radar {
         if (form.Size != tam) form.Size = tam;
         if (!animandoAlto) FondoPanel();   // durante la animación de alto NO re-capturar el fondo (eso recapturaba la pantalla por cuadro y causaba los tirones): se reusa el ya capturado al alto final
         dash.Luz = Luz;
-        if (Horizonte) alfa = AlfaHorizonte(alfa);
+        if (Vidrio) { alfa = AlfaVidrio(dash.Backdrop != null); dash.BackColor = Luz > 0 ? Color.White : DashPanel.Hex("#141416"); dash.Luz = 0; }
+        else if (Horizonte) alfa = AlfaHorizonte(alfa);
         else {
             if (dash.Backdrop != null) alfa = (int)(alfa * 0.7);   // con efecto, el tinte deja ver más el desenfoque
             alfa = DashPanel.AlfaConLuz(alfa, dash.BackColor, Luz);
@@ -989,7 +1005,7 @@ public class Radar {
     bool textoOscuro = false; double lumFondo = -1; DateTime lumLeida = DateTime.MinValue; string lumFirma = "";
     void TextoSegunFondo(int alfa) {
         bool auto = !cfg.Has("texto_auto") || cfg.B("texto_auto");
-        if (!auto || Horizonte || cfg.S("tema") == "claro") { if (textoOscuro) { textoOscuro = false; ColoresTexto(false); } return; }
+        if (!auto || Horizonte || Vidrio || cfg.S("tema") == "claro") { if (textoOscuro) { textoOscuro = false; ColoresTexto(false); } return; }
         // Brillo de lo que hay detrás: la captura del Acrílico o, si no, el fondo de pantalla
         double fondo = -1;
         if (dash.Backdrop != null && modoCaptura == "acrilico" && Glass.LastLum >= 0) fondo = Glass.LastLum;
@@ -1021,12 +1037,12 @@ public class Radar {
         p.BackColor = dash.BackColor; p.Escala = dash.Escala; p.FontName = dash.FontName; p.PanelWidth = dash.PanelWidth;
         p.Sombra = dash.Sombra; p.Borde = dash.Borde; p.Relieve = dash.Relieve;
         p.Claro = dash.Claro; p.CText = dash.CText; p.CLabel = dash.CLabel; p.CAccent1 = dash.CAccent1; p.CAccent2 = dash.CAccent2;
-        p.Horizonte = dash.Horizonte; p.Tono = dash.Tono; p.CWarn = dash.CWarn; p.CCrit = dash.CCrit; p.CTrack = dash.CTrack;
+        p.Vidrio = dash.Vidrio; p.Horizonte = dash.Horizonte; p.Tono = dash.Tono; p.CWarn = dash.CWarn; p.CCrit = dash.CCrit; p.CTrack = dash.CTrack;
         p.Paneles = dash.Paneles; p.SepAuto = dash.SepAuto; p.Header = false; p.Title = "";
         p.MShow = false; p.MArt = null; p.MLyrics = false; p.ClearWeather(); p.Clear();
         int alfa = (int)(Math.Max(0.05, Math.Min(1.0, cfg.D("transparencia_vidrio"))) * 255);
         p.Luz = Luz;
-        if (Horizonte) alfa = AlfaHorizonte(alfa); else alfa = DashPanel.AlfaConLuz(p.Backdrop != null ? (int)(alfa * 0.7) : alfa, p.BackColor, Luz);
+        if (Vidrio) { alfa = AlfaVidrio(p.Backdrop != null); p.Luz = 0; } else if (Horizonte) alfa = AlfaHorizonte(alfa); else alfa = DashPanel.AlfaConLuz(p.Backdrop != null ? (int)(alfa * 0.7) : alfa, p.BackColor, Luz);
         p.GlassAlpha = alfa;
         bool propio = MiniWidgets.FondoPropio(cfg);
         if (propio) {
@@ -1137,7 +1153,15 @@ public class Radar {
         int s = dash.Sombra;
         // Toda la ventana (panel + margen de la sombra), así el desenfoque llega hasta los bordes
         var r = new Rectangle(form.Left, form.Top, dash.Width + 2 * s, dash.Height + 2 * s);
-        if (ef == "ninguno" || !form.Visible) { if (dash.Backdrop != null) { var b = dash.Backdrop; dash.Backdrop = null; b.Dispose(); } modoCaptura = ef; return; }
+        if ((ef == "ninguno" && !Vidrio) || !form.Visible) { if (dash.Backdrop != null) { var b = dash.Backdrop; dash.Backdrop = null; b.Dispose(); } modoCaptura = ef; return; }
+        if (Vidrio) {
+            bool delante = !DebajoDeTodo; string fv = "vidrio" + delante + (delante ? "" : FondoVidrio.Version); if (dash.Backdrop != null && r == rectCaptura && fv == modoCaptura && (!delante || (DateTime.UtcNow - ultimaCaptura).TotalSeconds < 5)) return; Bitmap nv = null;
+            try {
+                if (!delante) nv = FondoVidrio.Recorte(r);
+                else if (SetWindowDisplayAffinity(form.Handle, 0x11)) { DwmFlush(); DwmFlush(); try { nv = FondoVidrio.RecortePantalla(r); } finally { SetWindowDisplayAffinity(form.Handle, 0); } }
+            } catch (Exception e) { Log.Error("fondo del widget: " + e.Message); }
+            if (nv != null) { var va = dash.Backdrop; dash.Backdrop = nv; if (va != null) va.Dispose(); ultimaCaptura = DateTime.UtcNow; rectCaptura = r; modoCaptura = fv; } return;
+        }
         string firmaNivel = ef + Nivel(); if (firmaNivel != nivelAnt) { nivelAnt = firmaNivel; micaFirma = ""; ultimaCaptura = DateTime.MinValue; }
         bool vencido = (DateTime.UtcNow - ultimaCaptura).TotalSeconds >= (ef == "acrilico" ? 5 : 30);
         if (!vencido && r == rectCaptura && ef == modoCaptura && dash.Backdrop != null) return;

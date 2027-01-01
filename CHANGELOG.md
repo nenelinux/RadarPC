@@ -1,5 +1,33 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.165
+- Configuracion: pasos para ver las mismas notas en todas tus PC.
+- Casa: viene apagada en instalaciones nuevas y un aviso, una sola vez, cuenta que existe.
+
+
+## 2.0.0-beta.164
+- Instalaciones nuevas: el notch y el widget arrancan con el tema transparente. A quien ya lo usaba no se le cambia nada.
+- Tema transparente: en PCs lentas se simplifica solo para que las animaciones sigan fluidas.
+
+
+## 2.0.0-beta.163
+- Notch transparente: si hay una ventana debajo, desenfoca la ventana en lugar del fondo de pantalla.
+- Widget de escritorio y widgets separados: tema nuevo "Transparente (desenfocado)", igual que el del notch.
+
+
+## 2.0.0-beta.162
+- Notch: tema nuevo "Transparente (desenfocado)", que muestra el fondo de pantalla desenfocado detras de los botones, cerrado y abierto.
+
+
+## 2.0.0-beta.161
+- Notch: se puede poner en la esquina inferior izquierda o derecha, apoyado en la barra de tareas (Configuracion, Notch, Lugar del notch).
+- Notch: tema nuevo "Como la barra de Windows", que copia el color de la barra de tareas y cambia con el fondo de pantalla.
+
+
+## 2.0.0-beta.160
+- Sistema: botones y barras en azul tambien en el tema clasico (antes eran grises).
+
+
 ## 2.0.0-beta.159
 - Inicio: el resumen ocupa todo el cuadro. Suma la minima y la maxima del dia, la memoria, barras de uso y la miniatura de lo ultimo que copiaste.
 

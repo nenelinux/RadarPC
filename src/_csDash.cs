@@ -317,7 +317,7 @@ public partial class DashPanel : Control {
         y += MediaH() + S(10);
     }
 
-    public Bitmap Backdrop = null;
+    public Bitmap Backdrop = null; public bool Vidrio;
     string[] wDays = null; int[] wKinds = null; double[] wMax = null, wMin = null; string wTitle = "";
     public void SetWeather(string title, string[] days, int[] kinds, double[] mx, double[] mn) {
         wTitle = title; wDays = days; wKinds = kinds; wMax = mx; wMin = mn;
@@ -831,7 +831,7 @@ public partial class DashPanel : Control {
     public float EscalaBorde = 0;
     // Margen entre el borde y el contenido: al agrandar un mini widget no crece (al achicarlo sí se reduce, para que entre el texto)
     float Margen(float v) { return v * (EscalaBorde > 0 ? Math.Min(Escala, EscalaBorde) : Escala); }
-    float Esquina { get { return (Horizonte ? 20 : 12) * (EscalaBorde > 0 ? EscalaBorde : Escala); } }
+    float Esquina { get { return (Horizonte || Vidrio ? 20 : 12) * (EscalaBorde > 0 ? EscalaBorde : Escala); } }
 
     // Alto pedido (mini widgets): lo que sobra se reparte entre los gráficos; si no hay gráficos, el contenido queda centrado
     float extraGraf = 0, correrY = 0;
@@ -893,7 +893,7 @@ public partial class DashPanel : Control {
     public Bitmap RenderBitmap(int bgAlpha) {
         int m = Math.Max(0, Sombra);
         int bw = Math.Max(1, Width + m * 2), bh = Math.Max(1, Height + m * 2);
-        string firma = bw + "x" + bh + "|" + m + "|" + bgAlpha + "|" + BackColor.ToArgb() + "|" + Luz + "|" + Relieve + Borde + Claro + Horizonte + Tono + "/" + Esquina + "|" + (Backdrop == null ? 0 : Backdrop.GetHashCode());
+        string firma = bw + "x" + bh + "|" + m + "|" + bgAlpha + "|" + BackColor.ToArgb() + "|" + Luz + "|" + Relieve + Borde + Claro + Horizonte + Vidrio + Tono + "/" + Esquina + "|" + (Backdrop == null ? 0 : Backdrop.GetHashCode());
         if (capaFondo == null || firma != firmaFondo) {
             if (capaFondo != null) capaFondo.Dispose();
             capaFondo = ArmarFondo(bw, bh, m, bgAlpha); firmaFondo = firma;
@@ -912,7 +912,7 @@ public partial class DashPanel : Control {
             g.Clear(Color.Transparent);
             // Borde suave del desenfoque: alrededor del panel el fondo pasa de borroso a nítido de a poco,
             // así no queda un marco nítido entre el panel y su sombra
-            if (m > 0 && Backdrop != null && Backdrop.Width > Width) {
+            if (m > 0 && !Vidrio && Backdrop != null && Backdrop.Width > Width) {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 for (int i = m; i >= 2; i -= 2) {
                     float k = 1f - (float)i / m;

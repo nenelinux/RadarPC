@@ -193,7 +193,7 @@ public partial class NotchEscritorio {
         UbicarEscritura();
     }
     void UbicarEscritura() {
-        var m = Monitor().Bounds; float w = Ancho() * esc; int sx = (int)(m.Left + (m.Width - w) / 2f), sy = m.Top + (int)(MargenIsla * esc);
+        var m = Monitor().Bounds; float w = Ancho() * esc; int sx = VentanaX(m, w), sy = OrigenY(Monitor(), m.Top + (int)(MargenIsla * esc));
         Func<RectangleF, Rectangle> a = q => new Rectangle(sx + (int)(q.X * esc), sy + (int)(q.Y * esc), (int)(q.Width * esc), (int)(q.Height * esc));
         if (notaForm != null && !notaForm.IsDisposed && !notaRect.IsEmpty) { var q = a(notaRect); int ab = (int)Math.Round(13 * esc); q.Width += ab; notaForm.PonerBarra(ab); if (notaForm.Bounds != q) notaForm.Bounds = q; PonerFuente(notaForm.tb, 14.5f); }
         if (recForm != null && !recForm.IsDisposed && !recRect.IsEmpty) { var q = a(recRect); if (recForm.Bounds != q) recForm.Bounds = q; PonerFuente(recForm.tb, 14.5f); }

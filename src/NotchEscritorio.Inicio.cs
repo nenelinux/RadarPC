@@ -55,7 +55,7 @@ public partial class NotchEscritorio {
         if (!no.Contains("resumen")) fila("Resumen", "inicio_datos_no", new[] { new[] { "clima", "Clima" }, new[] { "agenda", "Agenda" }, new[] { "temp", "Temperaturas" }, new[] { "copiado", "Lo último copiado" } }, "ini_dato:");
     }
     void BarraBuscar(Graphics g, float x, float y, float w) {
-        var rbar = new RectangleF(x, y, w, 40); Caja(g, rbar, cCaja, 12);
+        var rbar = new RectangleF(x, y, w, 40); if (buscArch) CajaCampo(g, rbar, cCaja, 12); else Caja(g, rbar, cCaja, 12);
         if (buscArch) using (var pp = Redondo(rbar, 12)) using (var pn = new Pen(Color.FromArgb(150, ColTab["inicio"]), 1.6f)) g.DrawPath(pn, pp);
         Icono(g, "\uE721", rbar.X + 22, rbar.Y + 20, 14, buscArch ? Color.White : cGris);
         if (busqArch == "") using (var f = F(14)) TextoC(g, Idioma.T("Buscar archivos en tu PC…"), f, cGris, new RectangleF(rbar.X + 44, rbar.Y, rbar.Width - 90, 40), false);

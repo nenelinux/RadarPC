@@ -61,7 +61,7 @@ public partial class NotchEscritorio {
     void UbicarCmd() {
         if (cmdForm == null || cmdForm.IsDisposed || cmdBarRect.IsEmpty) return;
         var m = Monitor().Bounds; float w = Ancho() * esc;
-        int sx = (int)(m.Left + (m.Width - w) / 2f), sy = m.Top;
+        int sx = VentanaX(m, w), sy = OrigenY(Monitor(), m.Top);
         var r = cmdBarRect;
         cmdForm.Bounds = new Rectangle(sx + (int)((r.X + 40) * esc), sy + (int)((r.Y + (r.Height - 24) / 2) * esc), (int)((r.Width - 52) * esc), (int)(24 * esc));
     }
@@ -126,7 +126,7 @@ public partial class NotchEscritorio {
         var adminBox = new RectangleF(runBtn.X - chkW, cy + (barH - 24) / 2, 24, 24);
         var cmdBar = new RectangleF(x, cy, adminBox.X - 18 - x, barH);
         cmdBarRect = cmdBar;
-        Caja(g, cmdBar, cBtn, 12);
+        if (temaVidrio) CajaCampo(g, cmdBar, Vidrio(1), 12); else Caja(g, cmdBar, cBtn, 12);
         if (cmdForm != null && !cmdForm.IsDisposed) cmdForm.FijarColor(TemaH > 0 ? Solido(Vidrio(1), cmdBar.Y + barH / 2) : cBtn, LetraCampo);   // el cuadro del CMD se tiñe igual que los botones
         Icono(g, "\uE756", cmdBar.X + 22, cmdBar.Y + barH / 2, 13, cGris);
         if (string.IsNullOrEmpty(cmdTexto) && (cmdForm == null || !cmdForm.Visible))

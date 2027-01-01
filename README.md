@@ -6,7 +6,9 @@
 
 Los ojitos del logo son los de **Bindi**, la gatita que cuida tu PC. 🐾
 
-<img src="docs/img/widget-gris.webp" width="290" alt="Widget de Radar PC">
+![Radar PC con el tema Transparente](docs/img/fondo-aurora.webp)
+
+**[▶ Ver el video, medio minuto](https://nenelinux.github.io/RadarPC/#video)**
 
 ---
 
@@ -39,7 +41,7 @@ Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrad
 - **Copiados** — historial del portapapeles (texto e imágenes), con opción de anclar y de guardar un texto como nota.
 - **Bandeja** — para guardar los archivos y fotos que más usás (arrastrás y soltás en el notch).
 - **Sistema** — barra para ejecutar comandos de **CMD** (con opción de administrador) y programador de **apagado / reinicio / suspensión**, con captura de pantalla previa opcional.
-- **Casa** — control de luces **WiZ** (se encuentran solas en el wifi, sin configurar nada).
+- **Casa** — control de luces **WiZ** (se encuentran solas en el wifi) y de luces y enchufes **Smart Life**. Viene apagada: se activa en *Configuración → Notch*.
 - **Música** — muestra lo que estás escuchando y la **letra** de la canción.
 
 ### ⌨️ Atajos globales
@@ -50,9 +52,21 @@ Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrad
 
 ### ⚙️ Otras cualidades
 - **Multi-monitor** (un notch por pantalla si querés).
-- Temas **claro/oscuro** y colores personalizables.
+- Tema **Transparente**: el notch y el widget muestran desenfocado tu fondo de pantalla o la ventana que tengan detrás. Además hay temas Horizonte, Clásico, Paneles y uno que copia el color de la barra de tareas.
+- El notch puede ir **arriba o en las esquinas de abajo**.
 - Animaciones **al ritmo del refresco** del monitor (60–170 Hz) y un medidor de rendimiento para diagnóstico.
 - **Español e inglés**.
+
+---
+
+## 🔄 Las mismas notas en todas tus PC
+
+1. Abrí **Configuración → General** y buscá *Tus notas en todas tus PC*.
+2. Tocá **Conectar con Google**. Se abre tu navegador.
+3. Elegí tu cuenta y aceptá. Si aparece una casilla para Google Drive, dejala tildada.
+4. Instalá Radar PC en tu otra PC y repetí los pasos con la misma cuenta.
+
+Lo que escribas en una aparece en las otras en un minuto, más o menos. Las notas se guardan en tu propio Google Drive, en una carpeta que solo usa Radar PC. Las notas ocultas viajan cifradas.
 
 ---
 
@@ -67,11 +81,11 @@ Algunas solapas:
 | | |
 |---|---|
 | **Inicio** | **Clima** |
-| ![Inicio](docs/img/inicio-negro.webp) | ![Clima](docs/img/clima-negro.webp) |
+| ![Inicio](docs/img/inicio-transparente.webp) | ![Clima](docs/img/clima-transparente.webp) |
 | **Notas** | **Notas ocultas** |
-| ![Notas](docs/img/notas-negro.webp) | ![Notas ocultas](docs/img/notas-ocultas.webp) |
+| ![Notas](docs/img/notas-transparente.webp) | ![Notas ocultas](docs/img/notas-ocultas.webp) |
 | **Copiados** | **Casa** |
-| ![Copiados](docs/img/copiados-negro.webp) | ![Casa](docs/img/casa-negro.webp) |
+| ![Copiados](docs/img/copiados-transparente.webp) | ![Casa](docs/img/casa-transparente.webp) |
 
 Las capturas usan datos, canciones y archivos de ejemplo.
 

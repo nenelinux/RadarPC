@@ -10,7 +10,8 @@ public partial class NotchEscritorio {
     // Lee la opción "notch_tema". "widget" = el mismo que tenga el widget de escritorio
     void ActualizarTema() {
         string e = cfg.S("notch_tema"); if (e == "widget") e = cfg.S("estilo_panel");
-        int n = e == "horizonte" ? 1 : e == "horizonte_gris" ? 2 : e == "horizonte_negro" ? 3 : 0;
+        bool tv = e == "transparente", tb = e == "barra" || tv; if (tv != temaVidrio) { temaVidrio = tv; barraVista = false; marcoSucio = true; cuerpoClave = null; } if (tb != temaBarra) { temaBarra = tb; marcoSucio = true; cuerpoClave = null; }
+        int n = tb ? (barraClara ? 1 : 3) : e == "horizonte" ? 1 : e == "horizonte_gris" ? 2 : e == "horizonte_negro" ? 3 : 0;
         iconos.Claro = n == 1;
         if (n == TemaH) return;
         TemaH = n; marcoSucio = true;
@@ -30,12 +31,13 @@ public partial class NotchEscritorio {
             if (!neutro) return Mezcla(c, Color.FromArgb(c.A, 20, 24, 40), 0.34f);
             return mn > 205 ? Color.FromArgb(c.A, 26, 32, 46) : mn > 110 ? Color.FromArgb(c.A, 80, 91, 112) : mx > 60 ? Color.FromArgb(c.A, 150, 160, 180) : c;
         }
-        if (!neutro) return c;
+        if (!neutro) return temaBarra ? Mezcla(c, Color.FromArgb(c.A, 255, 255, 255), (float)Math.Min(0.64, 0.12 + 1.9 * Luz(colBarra))) : c;   // que el color del ícono no se pierda contra el de la barra
+        if (temaBarra) return mn > 110 && mx < 200 ? Color.FromArgb(c.A, 234, 234, 238) : mx > 60 && mx < 110 ? Color.FromArgb(130, 255, 255, 255) : c;
         if (mx > 60 && mx < 110) return Color.FromArgb(110, 255, 255, 255);
         return mn > 110 && mx < 200 ? (TemaH == 2 ? Color.FromArgb(c.A, 208, 215, 227) : Color.FromArgb(c.A, 178, 186, 200)) : c;
     }
     // Fondo de tarjetas y botones: los grises fijos del tema clásico pasan a vidrio
-    Color Vidrio(int nivel) { int[] a = TemaH == 1 ? new[] { 172, 235 } : TemaH == 2 ? new[] { 22, 34 } : new[] { 16, 26 }; return Color.FromArgb(a[nivel], 255, 255, 255); }
+    Color Vidrio(int nivel) { int[] a = temaBarra ? (barraClara ? new[] { 120, 190 } : temaVidrio ? new[] { 32, 54 } : new[] { 30, 50 }) : TemaH == 1 ? new[] { 172, 235 } : TemaH == 2 ? new[] { 22, 34 } : new[] { 16, 26 }; return Color.FromArgb(a[nivel], 255, 255, 255); }
     // Horizonte gris y negro: con la mezcla de alta calidad Windows aclara mucho un velo blanco transparente (un 7 % sobre negro termina en gris 76
     // en vez de 24), así que los fondos de tarjetas y botones se pintan con la mezcla simple. Las letras siguen con la de alta calidad.
     void SinAclarar(Graphics g) { if (TemaH >= 2) g.CompositingQuality = CompositingQuality.HighSpeed; }
@@ -46,17 +48,17 @@ public partial class NotchEscritorio {
     // El mismo vidrio, pero opaco: los cuadros de texto de Windows no pueden ser transparentes
     Color Solido(Color capa, float y) {
         if (TemaH == 0) return capa;
-        var cielo = Mezcla(DashPanel.ColorNotch(TemaH - 1, 0), DashPanel.ColorNotch(TemaH - 1, 1), Math.Max(0, Math.Min(1, y / Math.Max(1, Alto()))));
+        if (Bajo) y -= SUBE; var cielo = temaVidrio ? FondoEn(y) : temaBarra ? colBarra : Mezcla(DashPanel.ColorNotch(TemaH - 1, 0), DashPanel.ColorNotch(TemaH - 1, 1), Math.Max(0, Math.Min(1, y / Math.Max(1, Alto()))));
         return Mezcla(cielo, Color.FromArgb(255, capa.R, capa.G, capa.B), capa.A / 255f);
     }
     Color LetraCampo { get { return TemaH == 1 ? Color.FromArgb(26, 32, 46) : Color.White; } }
     bool SoloCaratula { get { return modoAviso && avisoMusica; } }   // el aviso de canción lo llena la carátula: nada claro en los bordes
     Brush PincelCuerpo(float H) {
-        if (TemaH == 0 || SoloCaratula) return new SolidBrush(cFondo);
+        if (TemaH == 0 || SoloCaratula) return new SolidBrush(cFondo); if (temaBarra) return new SolidBrush(temaVidrio && paraVestir && tela != null && nivelV < 2 ? Color.White : colBarra);
         return new LinearGradientBrush(new PointF(0, -2), new PointF(0, H + 2), DashPanel.ColorNotch(TemaH - 1, 0), DashPanel.ColorNotch(TemaH - 1, 1));
     }
     void Paisaje(Graphics g, float W, float H, float r) {
-        if (SoloCaratula) return;
+        if (SoloCaratula || temaBarra) return;
         if (TemaH == 0) { using (var c = FormaCuerpo(W, H, r)) CieloVivoFondo(g, c, W, H); return; }
         var ic = Clima.Actual;
         using (var c = FormaCuerpo(W, H, r)) iconos.EscenaNotch(g, c, new RectangleF(OREJA, 0, W - OREJA * 2, H), ic != null ? ic.Kind : 0, TemaH - 1, H > 60 ? 0 : 1);

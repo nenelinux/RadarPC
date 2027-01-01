@@ -33,7 +33,7 @@ public class Config {
         d["unidad_red"] = "Mbps";
         d["tema"] = "oscuro";
         d["sombra"] = true;
-        d["modo_notch"] = false; d["estilo_notch_juego"] = "tira"; d["notch_estilo"] = "notch"; d["notch_tema"] = "clasico"; d["notch_cielo"] = false; d["notch_centro"] = "fecha"; d["notch_proximo"] = true; d["notch_tamano"] = 100; d["notch_rueda"] = true; d["notch_bindi"] = "aveces";
+        d["modo_notch"] = false; d["estilo_notch_juego"] = "tira"; d["notch_estilo"] = "notch"; d["notch_tema"] = "clasico"; d["notch_lugar"] = "arriba"; d["notch_cielo"] = false; d["notch_centro"] = "fecha"; d["notch_proximo"] = true; d["notch_tamano"] = 100; d["notch_rueda"] = true; d["notch_bindi"] = "aveces";
         d["opacidad_notch"] = 0.53;
         d["efecto_panel"] = "acrilico";
         d["nivel_desenfoque"] = 4;
@@ -86,12 +86,19 @@ public class Config {
         return d;
     }
 
+    // Solo para instalaciones nuevas (y "Restablecer"): el tema transparente. A quien ya lo usaba no se le cambia nada.
+    // Si la persona apagó los efectos de transparencia de Windows (o Windows los apagó por ser una PC justa), queda el clásico.
+    static void TemaInicial(Dictionary<string, object> d) { if (!TransparenciaWindows) return; d["notch_tema"] = "transparente"; d["estilo_panel"] = "transparente"; }
+    static bool TransparenciaWindows {
+        get { try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) { object v = k == null ? null : k.GetValue("EnableTransparency"); return v == null || Convert.ToInt32(v) != 0; } } catch { return true; } }
+    }
+
     // Valores de fábrica: se guarda la configuración por defecto (sin copiar la de Monitor Overlay)
     public static void Restablecer() {
         try {
             Directory.CreateDirectory(Carpeta);
             if (File.Exists(Ruta)) File.Copy(Ruta, Path.Combine(Carpeta, "config.anterior.json"), true);
-            var d = Defaults();
+            var d = Defaults(); TemaInicial(d);
             File.WriteAllText(Ruta, new JavaScriptSerializer().Serialize(d), new UTF8Encoding(false));
         } catch (Exception e) { Log.Error("restablecer: " + e.Message); }
     }
@@ -112,8 +119,12 @@ public class Config {
             if (File.Exists(ruta)) {
                 var js = new JavaScriptSerializer();
                 var leido = js.DeserializeObject(File.ReadAllText(ruta, Encoding.UTF8)) as Dictionary<string, object>;
+                // El instalador deja un archivo que solo dice si arranca con Windows: también es una instalación limpia
+                bool limpia = leido != null && leido.Count <= 1 && (leido.Count == 0 || leido.ContainsKey("iniciar_con_windows"));
+                if (limpia) { Nueva = true; TemaInicial(c.V); }
                 if (leido != null) foreach (var kv in leido) c.V[kv.Key] = kv.Value;
-            } else c.Guardar();
+                if (limpia) c.Guardar();
+            } else { TemaInicial(c.V); c.Guardar(); }
         } catch (Exception e) { Log.Error("config: " + e.Message); }
         if (c.S("tema") == "claro") {
             c.V["color_texto"] = "#12161C"; c.V["color_etiqueta"] = "#5A6472"; c.V["color_pista"] = "#D6DCE4";

@@ -136,12 +136,12 @@ public partial class DashPanel {
     // Un recuadro. Clásico oscuro: gris oscuro. Sobre un panel aclarado por el fondo queda más oscuro; sobre uno casi negro, apenas se despega.
     // Se mezcla sin corrección de gamma: con ella, Windows lo dejaba bastante más claro de lo pedido.
     void PintarBloque(Graphics g, RectangleF r) {
-        bool oscuro = !Horizonte && !Claro; var calidad = g.CompositingQuality;
-        if (oscuro) g.CompositingQuality = CompositingQuality.HighSpeed;
+        bool oscuro = !Horizonte && !Claro && !Vidrio; var calidad = g.CompositingQuality;
+        if (oscuro || Vidrio) g.CompositingQuality = CompositingQuality.HighSpeed;
         using (var p = Round(r, S(11)))
-        using (var b = new SolidBrush(oscuro ? Color.FromArgb(115, 40, 42, 47) : !Horizonte ? Velo(13) : Tono == 0 ? Color.FromArgb(165, 231, 236, 244) : Color.FromArgb(Tono == 1 ? 17 : 19, 255, 255, 255))) {
+        using (var b = new SolidBrush(Vidrio ? Color.FromArgb(32, 255, 255, 255) : oscuro ? Color.FromArgb(115, 40, 42, 47) : !Horizonte ? Velo(13) : Tono == 0 ? Color.FromArgb(165, 231, 236, 244) : Color.FromArgb(Tono == 1 ? 17 : 19, 255, 255, 255))) {
             g.FillPath(b, p);
-            if (oscuro) using (var l = new Pen(Color.FromArgb(24, 255, 255, 255), 1f)) g.DrawPath(l, p);
+            if (oscuro || Vidrio) using (var l = new Pen(Color.FromArgb(24, 255, 255, 255), 1f)) g.DrawPath(l, p);
         }
         g.CompositingQuality = calidad;
     }
