@@ -16,8 +16,8 @@ jobs:
       - name: Verificar y armar
         run: |
           cat partes/instalador.parte00 partes/instalador.parte01 > RadarPCSetup.exe
-          echo "dad5d8848b0e384a45a973f3420b0673469d768be7ad3e0015c012e466081525  RadarPCSetup.exe" | sha256sum -c
-          echo "a9aabe859219ef9ad53234913299c0952331a6d438f3a00964e0d445d95b8336  partes/cambios.zip" | sha256sum -c
+          echo "df7a75cd6acf0864eee624dc2c2fab0d562c8935115caec25f5207540d61ec9c  RadarPCSetup.exe" | sha256sum -c
+          echo "cc9739ba3e324ec02ad986b418b74d3fb0686c5a3813fe5f582d2132b2a11dc1  partes/cambios.zip" | sha256sum -c
       - name: Actualizar el codigo y la pagina
         working-directory: repo
         run: |
@@ -25,22 +25,22 @@ jobs:
           git config user.name "nenelinux"
           git config user.email "nenelinux@users.noreply.github.com"
           git add -A
-          git commit -qm "Version 2.0.0-beta.151"
+          git commit -qm "Version 2.0.0-beta.153"
           git push origin main
       - name: Publicar la version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notas.md <<'N'
-          ## Novedades desde la beta.147
-          - Radar PC te avisa cuando hay una versión nueva, te muestra qué cambia y vos decidís cuándo actualizar. También hay un botón en Acerca de.
-          - Al jugar, los widgets separados del otro monitor ya no tapan las ventanas: podés usar el navegador o ver un video.
-          - El historial guarda los últimos 7 días y dice si las temperaturas son normales.
-          - El instalador abre Radar PC y se cierra solo al terminar, con Bindi acompañando.
+          ## Novedades desde la beta.151
+          - Después de actualizar aparece una ventana con lo que cambió, y queda hasta que la cerrás.
+          - La ventana de actualizaciones es más ancha y tiene botón de cerrar.
+          - Radar PC busca versiones nuevas al prender la PC y después cada una hora.
+          - El fondo del notch ya no cambia de color con la música.
 
           El detalle está en el CHANGELOG.
 
           ## Instalación
           Descargá RadarPCSetup.exe y ejecutalo. Requiere Windows 10 u 11 de 64 bits. Si Windows muestra un aviso, tocá "Más información" y después "Ejecutar de todas formas": el programa todavía no tiene firma digital.
           N
-          gh release create v2.0.0-beta.151 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.151" --notes-file notas.md --latest
+          gh release create v2.0.0-beta.153 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.153" --notes-file notas.md --latest
