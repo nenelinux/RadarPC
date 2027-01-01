@@ -13,38 +13,13 @@ jobs:
         with: { ref: publicar, path: partes }
       - uses: actions/checkout@v4
         with: { ref: main, path: repo }
-      - name: Verificar y armar
-        run: |
-          cat partes/instalador.parte00 partes/instalador.parte01 > RadarPCSetup.exe
-          echo "3c35f1fbf8908a842f196467e7cf7a76111f9181d5232cf7c6c86a61b12970e3  RadarPCSetup.exe" | sha256sum -c
-          echo "3e327cfc01cab2d4e51f0a27d0c206f675e46fa68d5429cf42cc5229a1e46f8c  partes/cambios.zip" | sha256sum -c
-      - name: Actualizar el codigo y la pagina
+      - name: Actualizar la pagina
         working-directory: repo
         run: |
-          git rm -q --ignore-unmatch docs/img/bandeja-negro.webp docs/img/calendario-negro.webp docs/img/clima-negro.webp docs/img/casa-negro.webp docs/img/copiados-negro.webp docs/img/notas-negro.webp docs/img/sistema-negro.webp docs/img/recordatorios-negro.webp
-          unzip -oq ../partes/cambios.zip
+          echo "cd7fad9c7baf9498143418f9a7d7ab2c9c8d6d4aec7294c82b3e6a4834c624f1  ../partes/pagina.zip" | sha256sum -c
+          unzip -oq ../partes/pagina.zip
           git config user.name "nenelinux"
           git config user.email "nenelinux@users.noreply.github.com"
           git add -A
-          git commit -qm "Version 2.0.0-beta.165"
+          git commit -qm "Pagina: video con musica"
           git push origin main
-      - name: Publicar la version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cat > notas.md <<'N'
-          ## Novedades desde la beta.159
-          - Tema Transparente para el notch y el widget: se ve tu fondo de pantalla desenfocado, o la ventana que tengan detrás. Se elige en Configuración, Notch, Tema del notch, y en Widget de escritorio, Tema del widget.
-          - Tema "Como la barra de Windows": el notch copia el color de tu barra de tareas y cambia con el fondo de pantalla.
-          - El notch también puede ir en las esquinas de abajo: Configuración, Notch, Lugar del notch.
-          - Sincronizar las notas entre varias PC: ahora los pasos están explicados en Configuración, General.
-          - La solapa Casa viene apagada en instalaciones nuevas, y un aviso cuenta que existe por si tenés luces inteligentes.
-          - En PCs lentas el tema Transparente se simplifica solo para que las animaciones sigan fluidas.
-          - Los botones y barras de Sistema son azules en todos los temas.
-
-          El detalle está en el CHANGELOG.
-
-          ## Instalación
-          Descargá RadarPCSetup.exe y ejecutalo. Requiere Windows 10 u 11 de 64 bits. Si Windows muestra un aviso, tocá "Más información" y después "Ejecutar de todas formas": el programa todavía no tiene firma digital.
-          N
-          gh release create v2.0.0-beta.165 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.165" --notes-file notas.md --latest
