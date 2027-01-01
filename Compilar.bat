@@ -21,7 +21,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path '
 if errorlevel 1 goto error
 
 echo [3/3] Compilando RadarPCSetup.exe...
-"%CSC%" /nologo /target:winexe /optimize+ /win32icon:radar.ico /win32manifest:setup\Setup.manifest /resource:build\payload.zip,payload.zip /resource:logo.png,logo.png /out:build\RadarPCSetup.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll setup\Setup.cs
+"%CSC%" /nologo /target:winexe /optimize+ /win32icon:radar.ico /win32manifest:setup\Setup.manifest /resource:build\payload.zip,payload.zip /resource:logo.png,logo.png /out:build\RadarPCSetup.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Management.dll /r:System.Web.Extensions.dll setup\Setup.cs src\Publicado.cs src\BindiDibujo.cs
 
 rem ---- Firma digital (opcional): si existe privado\firma.pfx se firman los dos .exe
 if exist privado\firma.pfx (

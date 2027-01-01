@@ -21,6 +21,7 @@ public static class Dwm {
         }
     }
     public static bool EsWin11 { get { return Build >= 22000; } }
+    public static void Redondear(IntPtr h) { int v = 2; try { DwmSetWindowAttribute(h, 33, ref v, 4); } catch { } }
     [StructLayout(LayoutKind.Sequential)] struct MARGINS { public int L, R, T, B; }
     [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(IntPtr h, ref MARGINS m);
     // efecto: "mica", "acrilico" o "ninguno". enVentana: el efecto cubre toda la ventana (no solo la barra de título)
@@ -476,6 +477,7 @@ public class Configuracion : Form {
         Seccion(p, "Inicio e idioma");
         Check(p, "Iniciar con Windows", "iniciar_con_windows");
         Combo(p, "Idioma", "idioma", new[] { new[] { "Español", "es" }, new[] { "English", "en" } }, "Cambia el idioma de Radar PC. Se aplica al volver a abrir esta ventana.");
+        Check(p, "Avisarme cuando haya una versión nueva", "avisar_actualizaciones", "Cada vez que prendés la PC, Radar PC se fija en GitHub. Si hay una versión nueva, te muestra qué cambia y vos decidís cuándo actualizar.");
         Seccion(p, "Atajos de teclado");
         Check(p, "Atajos de teclado", "atajos", "Ctrl+Alt+A captura un área · Ctrl+Alt+W una ventana · Ctrl+Alt+T copia el texto de una zona (OCR) · Ctrl+Alt+C copia un color de la pantalla · Ctrl+Alt+R graba la pantalla · Alt+S abre el portapapeles · Alt+Espacio abre Inicio y busca archivos · Ctrl+Alt+F busca archivos · Ctrl+Alt+N abre el notch. Funcionan desde cualquier programa.");
         Seccion(p, "Esquina activa");
@@ -849,6 +851,20 @@ public class Configuracion : Form {
         };
         fila.Controls.Add(don); fila.Controls.Add(sug);
         p.Controls.Add(fila);
+
+        p.Controls.Add(new Label { Text = "Actualizaciones", Font = new Font("Segoe UI Semibold", 13f), ForeColor = cTxt, AutoSize = true, Margin = new Padding(0, 20, 0, 2) });
+        var eAct = new Label { Text = Idioma.T("Tenés la versión") + " " + Publicado.Corta(Programa.Version) + ".", Font = new Font("Segoe UI", 10.5f), ForeColor = cGris, AutoSize = true, MaximumSize = new Size(500, 0), Margin = new Padding(0, 0, 0, 10) };
+        var bAct = new BotonBonito { Text = Idioma.T("Buscar actualizaciones"), Size = new Size(240, 44), Color1 = cPanel, Color2 = cPanel, SinBrillo = true, Contorno = cBorde, ForeColor = cTxt, Margin = new Padding(0) };
+        bAct.Click += (s, e) => {
+            if (Actualizador.Buscando) return; if (Actualizador.EnCurso) { ActualizarVentana.Abrir(true); return; }
+            eAct.Text = Idioma.T("Buscando…");
+            Actualizador.Buscar(() => { try { BeginInvoke((Action)(() => {
+                var n = Actualizador.Nueva;
+                eAct.Text = n != null ? Idioma.T("Hay una versión nueva") + ": " + Publicado.Corta(n.Version) + "." : Actualizador.Fallo ? Idioma.T("No se pudo buscar. Revisá internet y probá de nuevo.") : Idioma.T("Ya tenés la última versión") + ": " + Publicado.Corta(Programa.Version) + ".";
+                if (n != null) ActualizarVentana.Abrir(true);
+            })); } catch { } });
+        };
+        p.Controls.Add(eAct); p.Controls.Add(bAct);
 
         p.Controls.Add(new Label { Text = "Información", Font = new Font("Segoe UI Semibold", 13f), ForeColor = cTxt, AutoSize = true, Margin = new Padding(0, 20, 0, 4) });
         var ram = new Label { Font = new Font("Segoe UI", 10.5f), ForeColor = cTxt, AutoSize = true, Margin = new Padding(0, 0, 0, 2) };

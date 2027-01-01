@@ -9,127 +9,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-// ============================================================ Historial (últimas 24 h, un punto cada 10 s)
-public static class Historial {
-    public static readonly string[] Claves = { "cpu_uso", "cpu_temp", "gpu_uso", "gpu_temp", "ram_uso", "vram_uso", "red_bajada", "red_subida", "fps", "ping" };
-    public static readonly Dictionary<string, string> Nombres = new Dictionary<string, string> {
-        { "cpu_uso", "Uso de CPU (%)" }, { "cpu_temp", "Temperatura de CPU (°C)" }, { "gpu_uso", "Uso de GPU (%)" }, { "gpu_temp", "Temperatura de GPU (°C)" },
-        { "ram_uso", "Uso de RAM (%)" }, { "vram_uso", "Uso de VRAM (%)" }, { "red_bajada", "Velocidad de bajada (Mbps)" }, { "red_subida", "Velocidad de subida (Mbps)" },
-        { "fps", "FPS" }, { "ping", "Ping (ms)" } };
-    const int Max = 8640;
-    static readonly Dictionary<string, List<KeyValuePair<DateTime, double>>> datos = new Dictionary<string, List<KeyValuePair<DateTime, double>>>();
-    static DateTime proximo = DateTime.MinValue;
-    public static void Agregar(Dictionary<string, double> d) {
-        var ahora = DateTime.Now;
-        if (ahora < proximo) return;
-        proximo = ahora.AddSeconds(10);
-        foreach (var k in Claves) {
-            double v;
-            if (k == "ping") { if (Notch.PingMs < 0) continue; v = Notch.PingMs; }
-            else if (!d.TryGetValue(k, out v)) continue;
-            List<KeyValuePair<DateTime, double>> l;
-            if (!datos.TryGetValue(k, out l)) { l = new List<KeyValuePair<DateTime, double>>(); datos[k] = l; }
-            l.Add(new KeyValuePair<DateTime, double>(ahora, v));
-            if (l.Count > Max) l.RemoveRange(0, l.Count - Max);
-        }
-    }
-    public static List<KeyValuePair<DateTime, double>> Desde(string k, DateTime desde) {
-        List<KeyValuePair<DateTime, double>> l;
-        if (!datos.TryGetValue(k, out l)) return new List<KeyValuePair<DateTime, double>>();
-        return l.Where(x => x.Key >= desde).ToList();
-    }
-    public static bool Tiene(string k) { return datos.ContainsKey(k) && datos[k].Count > 0; }
-}
-
-public class HistorialVentana : Form {
-    static HistorialVentana abierta;
-    public static void Abrir(string clave) {
-        if (abierta != null && !abierta.IsDisposed) { if (clave != null) abierta.Elegir(clave); abierta.Activate(); return; }
-        abierta = new HistorialVentana(clave); abierta.Show();
-    }
-    ComboBonito cb; BotonBonito b1, b24; Panel graf; bool dia = false; Timer t;
-    Color cF = Color.FromArgb(28, 29, 33), cP = Color.FromArgb(37, 38, 43), cAc = Color.FromArgb(79, 195, 247), cG = Color.FromArgb(163, 174, 187);
-    List<string> claves = new List<string>();
-    HistorialVentana(string clave) {
-        Text = Idioma.T("Radar PC — Historial"); Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        StartPosition = FormStartPosition.CenterScreen; ClientSize = new Size(720, 420); MinimumSize = new Size(520, 320);
-        BackColor = cF; ForeColor = Color.White; Font = new Font("Segoe UI", 10f); AutoScaleMode = AutoScaleMode.Dpi;
-        HandleCreated += (s, e) => Dwm.Estilo(Handle, true, "mica", false);
-        cb = new ComboBonito { Fondo = Color.FromArgb(44, 46, 52), Borde = Color.FromArgb(70, 73, 82), Texto = Color.White, BackColor = cP, ForeColor = Color.White, Location = new Point(16, 16), Width = 280 };
-        foreach (var k in Historial.Claves) { claves.Add(k); cb.Items.Add(Idioma.T(Historial.Nombres[k])); }
-        cb.SelectedIndex = 0;
-        b1 = new BotonBonito { Text = Idioma.T("Última hora"), Size = new Size(130, 34), Location = new Point(312, 12) };
-        b24 = new BotonBonito { Text = Idioma.T("Últimas 24 h"), Size = new Size(130, 34), Location = new Point(450, 12) };
-        b1.Click += (s, e) => { dia = false; Estilo(); graf.Invalidate(); };
-        b24.Click += (s, e) => { dia = true; Estilo(); graf.Invalidate(); };
-        graf = new DoblePanel { Location = new Point(16, 60), BackColor = cF, Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right };
-        graf.Size = new Size(ClientSize.Width - 32, ClientSize.Height - 76);
-        graf.Paint += Dibujar;
-        cb.SelectedIndexChanged += (s, e) => graf.Invalidate();
-        Controls.Add(cb); Controls.Add(b1); Controls.Add(b24); Controls.Add(graf);
-        Estilo();
-        if (clave != null) Elegir(clave);
-        t = new Timer { Interval = 10000 }; t.Tick += (s, e) => graf.Invalidate(); t.Start();
-        FormClosed += (s, e) => { t.Stop(); abierta = null; };
-    }
-    public void Elegir(string clave) { int i = claves.IndexOf(clave); if (i >= 0) cb.SelectedIndex = i; }
-    void Estilo() {
-        foreach (var b in new[] { b1, b24 }) {
-            bool on = (b == b24) == dia;
-            if (on) { b.Color1 = ColorTranslator.FromHtml("#2FA8E8"); b.Color2 = ColorTranslator.FromHtml("#7C6CFF"); b.SinBrillo = false; b.Contorno = Color.Empty; b.ForeColor = Color.White; }
-            else { b.Color1 = b.Color2 = cP; b.Contorno = Color.FromArgb(52, 54, 61); b.SinBrillo = true; b.ForeColor = Color.White; }
-            b.Invalidate();
-        }
-    }
-    void Dibujar(object s, PaintEventArgs e) {
-        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-        string k = claves[Math.Max(0, cb.SelectedIndex)];
-        var hasta = DateTime.Now; var desde = hasta.AddHours(dia ? -24 : -1);
-        var pts = Historial.Desde(k, desde);
-        var r = new RectangleF(44, 10, graf.Width - 56, graf.Height - 64);
-        using (var bg = new SolidBrush(cP)) using (var gp = Redondo(new RectangleF(0, 0, graf.Width - 1, graf.Height - 1), 12)) g.FillPath(bg, gp);
-        using (var fs = new Font("Segoe UI", 8.5f)) using (var bl = new SolidBrush(cG)) {
-            if (pts.Count < 2) {
-                using (var f = new Font("Segoe UI", 11f))
-                    g.DrawString(Idioma.T("Todavía no hay datos. Radar PC guarda un punto cada 10 segundos mientras está abierto."), f, bl, new RectangleF(30, graf.Height / 2 - 30, graf.Width - 60, 60),
-                                 new StringFormat { Alignment = StringAlignment.Center });
-                return;
-            }
-            bool pct = k.EndsWith("_uso");
-            double max = pct ? 100 : Math.Max(1, pts.Max(x => x.Value) * 1.15), min = 0;
-            using (var pl = new Pen(Color.FromArgb(40, 255, 255, 255))) {
-                for (int i = 0; i <= 4; i++) {
-                    float yy = r.Bottom - r.Height * i / 4f;
-                    g.DrawLine(pl, r.Left, yy, r.Right, yy);
-                    g.DrawString((min + (max - min) * i / 4).ToString("N0"), fs, bl, 4, yy - 8);
-                }
-                int marcas = dia ? 6 : 6;
-                for (int i = 0; i <= marcas; i++) {
-                    var tt = desde.AddMinutes((hasta - desde).TotalMinutes * i / marcas);
-                    float xx = r.Left + r.Width * i / marcas;
-                    g.DrawString(tt.ToString("HH:mm"), fs, bl, xx - 16, r.Bottom + 6);
-                }
-            }
-            double span = (hasta - desde).TotalSeconds;
-            var p = new List<PointF>();
-            foreach (var x in pts) p.Add(new PointF(r.Left + (float)((x.Key - desde).TotalSeconds / span) * r.Width, r.Bottom - (float)((x.Value - min) / (max - min)) * r.Height));
-            using (var area = new GraphicsPath()) {
-                area.AddLine(p[0].X, r.Bottom, p[0].X, p[0].Y); area.AddLines(p.ToArray()); area.AddLine(p[p.Count - 1].X, p[p.Count - 1].Y, p[p.Count - 1].X, r.Bottom); area.CloseFigure();
-                using (var lg = new LinearGradientBrush(new PointF(0, r.Top), new PointF(0, r.Bottom + 1), Color.FromArgb(110, cAc), Color.FromArgb(0, cAc))) g.FillPath(lg, area);
-            }
-            using (var pn = new Pen(cAc, 2f)) { pn.LineJoin = LineJoin.Round; g.DrawLines(pn, p.ToArray()); }
-            double prom = pts.Average(x => x.Value), mx = pts.Max(x => x.Value), mn = pts.Min(x => x.Value);
-            using (var f = new Font("Segoe UI Semibold", 9.5f)) using (var bw = new SolidBrush(Color.White))
-                g.DrawString(Idioma.T("Mínimo") + " " + mn.ToString("N0") + "   ·   " + Idioma.T("Promedio") + " " + prom.ToString("N0") + "   ·   " + Idioma.T("Máximo") + " " + mx.ToString("N0"),
-                             f, bw, r.Left, r.Bottom + 26);
-        }
-    }
-    static GraphicsPath Redondo(RectangleF r, float rad) {
-        var p = new GraphicsPath(); float d = rad * 2;
-        p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90); p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90); p.CloseFigure();
-        return p;
-    }
-}
 public class DoblePanel : Panel { public DoblePanel() { DoubleBuffered = true; ResizeRedraw = true; } }
 
 // ============================================================ Temporizador / recordatorio / pomodoro
@@ -717,6 +596,9 @@ public static class Idioma {
         { "Tamaño del notch", "Notch size" },
         { "100 % es el tamaño que mejor queda en tu pantalla. Subilo si te cuesta leer, o bajalo si te parece grande.", "100 % is the size that suits your screen best. Raise it if it's hard to read, or lower it if it feels big." },
         { "Midiendo…", "Measuring…" },
+        { "Avisarme cuando haya una versión nueva", "Tell me when there is a new version" }, { "Cada vez que prendés la PC, Radar PC se fija en GitHub. Si hay una versión nueva, te muestra qué cambia y vos decidís cuándo actualizar.", "Each time you turn on the PC, Radar PC checks GitHub. If there is a new version, it shows what changes and you decide when to update." }, { "Hay una versión nueva", "There is a new version" }, { "Tenés la", "You have" }, { "Tenés la versión", "You have version" }, { "Qué cambia", "What changes" }, { "Ver todo en GitHub", "See everything on GitHub" }, { "Descargando e instalando. Radar PC se cierra y vuelve solo.", "Downloading and installing. Radar PC closes and comes back." }, { "No se pudo actualizar.", "Could not update." }, { "Probar de nuevo", "Try again" }, { "Actualizar ahora", "Update now" }, { "Más tarde", "Later" }, { "No se pudo buscar. Revisá internet y probá de nuevo.", "Could not check. Check your internet and try again." }, { "Ya tenés la última versión", "You have the latest version" },
+        { "Actualizaciones", "Updates" }, { "Actualizar a la", "Update to" }, { "Buscar actualizaciones", "Check for updates" }, { "Radar PC se actualizó", "Radar PC was updated" }, { "Ya tenés la versión", "You now have version" }, { "Ver qué cambió", "See what changed" }, { "Hay una versión nueva de Radar PC", "There is a new version of Radar PC" }, 
+        { "7 días", "7 days" }, { "Último dato", "Last reading" }, { "Sin datos", "No data" }, { "menos de un minuto", "less than a minute" }, { "Ayer", "Yesterday" }, { "Todavía no hay datos. Los FPS se guardan mientras jugás.", "No data yet. FPS is recorded while you play." }, { "Todavía no hay datos. En un minuto vas a empezar a ver el gráfico.", "No data yet. The chart will start in about a minute." }, { "Tiempo a 85° o más:", "Time at 85° or above:" }, { "Si pasa seguido, conviene limpiar el polvo o mirar los ventiladores.", "If it happens often, clean out the dust or check the fans." }, { "Hubo picos de 85° o más, pero duraron poco. Es normal.", "There were brief spikes at 85° or above. That is normal." }, { "Temperaturas normales: nunca llegó a 85°.", "Normal temperatures: it never reached 85°." }, { "Tiempo por encima del 90 %:", "Time above 90 %:" }, { "No se mantuvo por encima del 90 %.", "It did not stay above 90 %." }, { "Se guardan los últimos 7 días, aunque reinicies la PC.", "The last 7 days are kept, even if you restart the PC." },
         { "Al lado del clima, en la barra del notch", "Next to the weather, in the notch bar" }, { "La fecha", "The date" }, { "La velocidad de internet", "Internet speed" }, { "Las dos", "Both" }, { "Nada", "Nothing" }, { "Lo que muestra la barrita cerrada del notch, al lado del clima.", "What the closed notch bar shows next to the weather." },
         { "Próximo recordatorio en la barra del notch", "Next reminder in the notch bar" }, { "Cuando faltan dos horas o menos para un recordatorio o un evento de tu calendario, la barrita muestra la hora y de qué se trata. Después desaparece solo.", "When a reminder or calendar event is two hours away or less, the bar shows its time and what it is. Then it goes away by itself." },
         { "No se pudo leer la lista de procesos", "Could not read the process list" },
@@ -1012,80 +894,6 @@ public static class Idioma {
     };
 }
 
-// Bindi en caricatura (gata carey: cara oscura con mancha naranja en la frente, pecho blanco, ojos ámbar)
-public static class BindiDibujo {
-    static PointF P(RectangleF r, float x, float y) { return new PointF(r.X + r.Width * x, r.Y + r.Height * y); }
-    static RectangleF R(RectangleF r, float x, float y, float w, float h) { return new RectangleF(r.X + r.Width * x, r.Y + r.Height * y, r.Width * w, r.Height * h); }
-    public static void Dibujar(Graphics g, RectangleF r, float parpadeo = 0f, float mx = 0f, float my = 0f) {
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        Color oscuro = Color.FromArgb(46, 36, 31), oscuro2 = Color.FromArgb(70, 52, 42), naranja = Color.FromArgb(226, 140, 58), crema = Color.FromArgb(250, 246, 240), rosa = Color.FromArgb(240, 150, 160);
-        float s = r.Width;
-        using (var lin = new Pen(Color.FromArgb(30, 22, 18), s < 60 ? s * 0.024f : Math.Max(1.5f, s * 0.018f)) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round }) {
-            // Cuerpo con pecho blanco
-            var cuerpo = R(r, 0.16f, 0.62f, 0.68f, 0.38f);
-            using (var b = new SolidBrush(oscuro2)) g.FillEllipse(b, cuerpo);
-            using (var b = new SolidBrush(crema)) g.FillEllipse(b, R(r, 0.30f, 0.64f, 0.40f, 0.34f));
-            using (var b = new SolidBrush(naranja)) g.FillEllipse(b, R(r, 0.66f, 0.72f, 0.14f, 0.18f));
-            g.DrawEllipse(lin, cuerpo);
-            // Orejas
-            foreach (var lado in new[] { -1, 1 }) {
-                float cx = 0.5f + lado * 0.27f;
-                var oreja = new[] { P(r, cx - lado * 0.13f, 0.30f), P(r, cx + lado * 0.07f, 0.04f), P(r, cx + lado * 0.14f, 0.36f) };
-                using (var b = new SolidBrush(oscuro)) g.FillPolygon(b, oreja);
-                g.DrawPolygon(lin, oreja);
-                var dentro = new[] { P(r, cx - lado * 0.06f, 0.29f), P(r, cx + lado * 0.06f, 0.12f), P(r, cx + lado * 0.09f, 0.32f) };
-                using (var b = new SolidBrush(rosa)) g.FillPolygon(b, dentro);
-            }
-            // Cabeza
-            var cab = R(r, 0.14f, 0.16f, 0.72f, 0.60f);
-            using (var gp = new GraphicsPath()) {
-                gp.AddEllipse(cab);
-                using (var b = new SolidBrush(oscuro)) g.FillPath(b, gp);
-                var c = g.Clip; g.SetClip(gp);
-                // Mancha naranja en la frente (a la izquierda del centro) y en la mejilla derecha
-                using (var m = new GraphicsPath()) {
-                    m.AddBezier(P(r, 0.44f, 0.14f), P(r, 0.52f, 0.20f), P(r, 0.52f, 0.36f), P(r, 0.50f, 0.50f));
-                    m.AddBezier(P(r, 0.50f, 0.50f), P(r, 0.44f, 0.44f), P(r, 0.38f, 0.30f), P(r, 0.44f, 0.14f));
-                    using (var b = new SolidBrush(naranja)) g.FillPath(b, m);
-                }
-                using (var b = new SolidBrush(naranja)) g.FillEllipse(b, R(r, 0.60f, 0.48f, 0.30f, 0.30f));
-                using (var b = new SolidBrush(Color.FromArgb(150, 168, 96, 40))) g.FillEllipse(b, R(r, 0.08f, 0.50f, 0.22f, 0.22f));
-                // Hocico blanco
-                using (var b = new SolidBrush(crema)) g.FillEllipse(b, R(r, 0.36f, 0.54f, 0.28f, 0.22f));
-                g.Clip = c;
-                g.DrawPath(lin, gp);
-            }
-            // Ojos grandes ámbar
-            foreach (var lado in new[] { -1, 1 }) {
-                var ojo = R(r, 0.5f + lado * 0.165f - 0.09f, 0.36f, 0.18f, 0.18f * (1 - parpadeo * 0.9f) + 0.001f);
-                ojo.Y += r.Height * 0.09f * parpadeo;
-                using (var b = new LinearGradientBrush(ojo, Color.FromArgb(222, 205, 92), Color.FromArgb(150, 160, 60), 90f)) g.FillEllipse(b, ojo);
-                if (parpadeo < 0.5f) {
-                    using (var b = new SolidBrush(Color.FromArgb(20, 16, 14))) g.FillEllipse(b, R(r, 0.5f + lado * 0.165f - 0.035f + mx * 0.042f, 0.38f + my * 0.026f, 0.07f, 0.14f));
-                    using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, R(r, 0.5f + lado * 0.165f - 0.005f + mx * 0.042f, 0.39f + my * 0.026f, 0.035f, 0.035f));
-                }
-                using (var p = new Pen(Color.FromArgb(20, 16, 14), s < 60 ? s * 0.02f : Math.Max(1.2f, s * 0.014f))) g.DrawEllipse(p, ojo);
-            }
-            // Nariz y boca
-            var nariz = new[] { P(r, 0.465f, 0.585f), P(r, 0.535f, 0.585f), P(r, 0.5f, 0.625f) };
-            using (var b = new SolidBrush(rosa)) g.FillPolygon(b, nariz);
-            using (var p = new Pen(Color.FromArgb(60, 40, 35), s < 60 ? s * 0.018f : Math.Max(1.2f, s * 0.013f)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
-                g.DrawLine(p, P(r, 0.5f, 0.625f), P(r, 0.5f, 0.66f));
-                g.DrawArc(p, R(r, 0.44f, 0.63f, 0.06f, 0.05f), 0, 160);
-                g.DrawArc(p, R(r, 0.50f, 0.63f, 0.06f, 0.05f), 20, 160);
-            }
-            // Bigotes
-            using (var p = new Pen(Color.FromArgb(200, 255, 255, 255), s < 60 ? s * 0.012f : Math.Max(1f, s * 0.008f)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) {
-                foreach (var lado in new[] { -1, 1 }) for (int i = 0; i < 3; i++) {
-                    float y0 = 0.62f + i * 0.03f;
-                    g.DrawLine(p, P(r, 0.5f + lado * 0.12f, y0), P(r, 0.5f + lado * 0.36f, y0 - 0.04f + i * 0.04f));
-                }
-            }
-            // Cachetes rosados
-            using (var b = new SolidBrush(Color.FromArgb(70, 255, 140, 160))) { g.FillEllipse(b, R(r, 0.24f, 0.56f, 0.10f, 0.06f)); g.FillEllipse(b, R(r, 0.66f, 0.56f, 0.10f, 0.06f)); }
-        }
-    }
-}
 
 // Control con Bindi que parpadea cada tanto
 public class BindiCaricatura : Control {

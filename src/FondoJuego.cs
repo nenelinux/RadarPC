@@ -68,7 +68,7 @@ static class SesionJuego {
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 
-    static int pidJuego; static DateTime visto;
+    static int pidJuego; static DateTime visto; public static int Pid { get { return pidJuego; } }
 
     // completa: la ventana de adelante ocupa toda la pantalla; juego: además es un juego confirmado; pidFrente: de qué programa es
     public static bool Sigue(bool completa, bool juego, int pidFrente) {

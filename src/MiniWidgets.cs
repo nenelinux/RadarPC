@@ -18,6 +18,7 @@ public class MiniWidget : Form {
     public Bitmap Backdrop;
     // Tamaño propio: cuántas veces el ancho y el alto originales (1 = original), cada uno por su lado
     public double An = 1, Al = 1; public Size Base;   // Base: tamaño original del panel, en píxeles
+    public bool? AlFrente;   // true: arriba de todo; false: detrás de las ventanas abiertas
     public bool Encima; public int Redim; Point rIni; Size rTam;   // mouse encima / 1 = ancho, 2 = alto, 3 = los dos
     public MiniWidgets Mgr;   // para las guías de alineación al arrastrar
 
@@ -297,6 +298,18 @@ public class MiniWidgets {
             foreach (var w in lista) { try { w.SetBackdrop(Glass.CaptureBlur(w.Bounds, niv)); } catch { } }
         } finally { foreach (var w in lista) { try { if (w.IsHandleCreated) SetWindowDisplayAffinity(w.Handle, 0); } catch { } } }
         ultCap = DateTime.UtcNow;
+    }
+
+    // Arriba de todo solo lo que está en el monitor del juego, y mientras ahí se vea el juego. En los otros monitores los widgets
+    // quedan detrás de las ventanas, para poder usar el navegador o ver un video mientras se juega.
+    // Se cambia solo cuando hace falta: reordenar en cada chequeo haría parpadear. El fondo negro se vuelve a mandar abajo justo después.
+    public void Ordenar(Rectangle monitorJuego, bool juegoALaVista) {
+        if (!Activo || tanim.Enabled || monitorJuego.IsEmpty) return;
+        foreach (var w in lista) {
+            if (!w.IsHandleCreated) continue; var b = w.Bounds; bool frente = juegoALaVista && monitorJuego.Contains(b.X + b.Width / 2, b.Y + b.Height / 2);
+            if (w.AlFrente == frente) continue; w.AlFrente = frente;
+            if (frente) Win.SetTop(w.Handle, true); else { Win.SetTop(w.Handle, false); Win.SetBottom(w.Handle); }
+        }
     }
 
     public void Refrescar() {

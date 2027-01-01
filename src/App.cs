@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 public static class Programa {
-    public const string Version = "2.0.0-beta.147";
+    public const string Version = "2.0.0-beta.151";
     [STAThread]
     static void Main() {
         bool nuevo;
@@ -80,7 +80,7 @@ public class Radar {
             return autoBarra;
         } catch { autoBarra = false; return false; }
     }
-    bool? topAplicado = null;
+    bool? topAplicado = null; Rectangle monJuego;   // en qué monitor está el juego
     bool parpadeo = false, forzarPorAlerta = false; bool? tbClaroAnt = null;
     Point? drag; Point dragOrigen;
     string presentMon;
@@ -281,6 +281,8 @@ public class Radar {
         tMem.Tick += (s, e) => { if (++ciclos % 60 == 0 && (notchEsc == null || !notchEsc.Abierto)) Memoria.Liberar(); try { bandeja.Text = "Radar PC v" + Programa.Version + " · RAM " + MemoriaMB() + " MB"; } catch { } };
         tMem.Start();
         Memoria.Liberar();
+        if (cfg.S("version_vista") == "") cfg.Set("version_vista", Config.Nueva ? Programa.Version : "2.0.0-beta.148");   // 148: la última sin actualizaciones
+        var tAct = new System.Windows.Forms.Timer { Interval = 20000 }; tAct.Tick += (s, e) => { try { RevisarActualizacion(); } catch (Exception ex) { Log.Error("actualizaciones: " + ex); } }; tAct.Start();
         tDatos.Start(); tPantalla.Start(); tAnim.Start();
         Chequear();
     }
@@ -344,8 +346,29 @@ public class Radar {
         return DashPanel.Hex(cfg.S(k));
     }
 
+    // ---------------------------------------------------------------- actualizaciones
+    // Solo avisa: la actualización empieza cuando la persona toca el botón. El aviso vuelve cada vez que se prende la PC (o al otro día) hasta que actualiza.
+    DateTime proxBusqueda = DateTime.UtcNow.AddSeconds(40); string versionAvisada = ""; ToolStripMenuItem itAct;
+    void RevisarActualizacion() {
+        if (cfg.S("version_vista") != Programa.Version) {   // recién actualizado: decirlo una vez
+            if (estado == 1) return; string antes = cfg.S("version_vista"); cfg.Set("version_vista", Programa.Version);
+            if (Publicado.EsMasNueva(Programa.Version, antes)) {
+                string ti = Idioma.T("Radar PC se actualizó"), tx = Idioma.T("Ya tenés la versión") + " " + Publicado.Corta(Programa.Version);
+                if (notchEsc == null || !notchEsc.AvisoRadar(ti, tx, 9, "\uE73E", "Ver qué cambió", () => Actualizador.Abrir(Publicado.Novedades(Programa.Version)))) try { bandeja.ShowBalloonTip(9000, ti, tx, ToolTipIcon.Info); } catch { }
+                return;
+            }
+        }
+        if (!cfg.B("avisar_actualizaciones") || !Actualizador.Instalado) return;
+        if (DateTime.UtcNow >= proxBusqueda && !Actualizador.Buscando) { proxBusqueda = DateTime.UtcNow.AddHours(6); Actualizador.Buscar(() => { if (Actualizador.Fallo) proxBusqueda = DateTime.UtcNow.AddMinutes(10); }); return; }
+        var n = Actualizador.Nueva; if (n == null || Actualizador.EnCurso || ActualizarVentana.Visible_) return;
+        string hoy = n.Version + " " + DateTime.Today.ToString("yyyyMMdd"); if (versionAvisada == hoy) return;
+        if (Win.FullscreenState(form.Handle) == 1 || Actualizador.MinutosSinUso() > 3) return;   // ni encima de un juego o un video, ni cuando no hay nadie
+        versionAvisada = hoy; ActualizarVentana.Abrir(false);
+    }
     void CrearMenu() {
         menu = new ContextMenuStrip();
+        itAct = new ToolStripMenuItem("Actualizar") { Visible = false }; itAct.Font = new Font(itAct.Font, FontStyle.Bold); itAct.Click += (s, e) => ActualizarVentana.Abrir(true); menu.Items.Add(itAct);
+        menu.Opening += (s, e) => { var n = Actualizador.Nueva; itAct.Visible = n != null && Actualizador.Instalado; if (n != null) itAct.Text = Idioma.T("Actualizar a la") + " " + Publicado.Corta(n.Version); };
         menu.Items.Add("Buscar archivos…", null, (s, e) => BuscadorArchivos.Abrir());
         var conf = menu.Items.Add("Configuración…", null, (s, e) => AbrirConfiguracion());
         conf.Font = new Font(conf.Font, FontStyle.Bold);
@@ -713,6 +736,13 @@ public class Radar {
         // Widgets separados al jugar (si está activada la opción): al entrar en juego se separan, al cerrarlo se unen
         bool jugando = SesionJuego.Sigue(eCrudo == 1, estado == 1, FpsMon.ForegroundPid());   // sigue en Alt+Tab, hasta que el juego se cierra
         if (minis != null) { try { minis.Juego(jugando); } catch (Exception exm) { Log.Error("minis: " + exm.Message); } }
+        if (minis != null && minis.Activo && jugando) {
+            IntPtr fg = Notch.Fg(); int pf = FpsMon.ForegroundPid();
+            if (fg != IntPtr.Zero && pf > 0) {
+                var mf = Screen.FromHandle(fg).Bounds; bool esJuego = pf == SesionJuego.Pid; if (esJuego && estado == 1) monJuego = mf;
+                minis.Ordenar(monJuego, esJuego || mf != monJuego);   // otra ventana adelante en el mismo monitor: el juego ya no se ve
+            }
+        } else if (!jugando) monJuego = Rectangle.Empty;
         FondoJuego.Juego(cfg, jugando);   // fondo negro en todos los monitores, junto con los widgets separados
         bool miniActivo = minis != null && minis.Activo;
         bool mostrar = (cfg.B("mostrar_siempre") || estado == 1 || forzarPorAlerta) && !miniActivo;   // con minis activos, el panel unido se oculta

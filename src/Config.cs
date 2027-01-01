@@ -75,6 +75,7 @@ public class Config {
         d["clima_cada_min"] = 15;
         d["clima_animacion"] = "no";
         d["acento_auto"] = true;
+        d["avisar_actualizaciones"] = true; d["version_vista"] = "";
         d["iniciar_con_windows"] = true;
         d["efecto_ventana"] = "ninguno";
         d["ping_host"] = "1.1.1.1"; d["titulo"] = "RADAR PC"; d["alarma_repetir_cada_s"] = 60;

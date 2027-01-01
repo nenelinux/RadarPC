@@ -1,5 +1,25 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.151
+- Actualizaciones: cuando hay una version nueva aparece una ventana con lo que cambia y los botones Actualizar ahora y Mas tarde. Vuelve cada vez que se prende la PC hasta actualizar. Nunca se instala sola.
+- Acerca de: boton Buscar actualizaciones.
+
+
+## 2.0.0-beta.150
+- Instalador: Bindi acompana la instalacion con una animacion. Al terminar, la ventana se cierra sola y se abre Radar PC.
+
+
+## 2.0.0-beta.149
+- Actualizaciones: Radar PC avisa cuando hay una version nueva y se actualiza con un clic. En Configuracion > General se puede elegir que se instale sola cuando no usas la PC, o que no busque.
+- El instalador que se descarga se comprueba contra el publicado en GitHub antes de ejecutarlo.
+- Widgets separados al jugar: los que estan en otro monitor ya no tapan las ventanas. Podes abrir el navegador o un video mientras jugas; sobre el juego siguen arriba.
+
+
+## 2.0.0-beta.148
+- Historial rehecho: ahora guarda los ultimos 7 dias en el disco, asi no se pierde al reiniciar la PC ni al actualizar.
+- La ventana muestra el valor de ahora, el promedio y el maximo con su hora, dice si las temperaturas son normales y, al pasar el mouse, el valor de cada momento.
+
+
 ## 2.0.0-beta.147
 - Barra del notch: muestra la fecha en lugar de la velocidad de internet. Se puede volver a internet, o ver las dos, en Configuracion > Notch.
 - Barra del notch: cuando faltan dos horas o menos para un recordatorio o evento, aparece la hora y de que se trata.
