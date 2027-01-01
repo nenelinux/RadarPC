@@ -16,8 +16,8 @@ jobs:
       - name: Verificar y armar
         run: |
           cat partes/instalador.parte00 partes/instalador.parte01 > RadarPCSetup.exe
-          echo "267501f8f9f697a1b75dffc63f8c907c66f318a4a9b67ac909674d9440b0b5eb  RadarPCSetup.exe" | sha256sum -c
-          echo "62023b3202226f01d9a3ff179b3028e4632c41d5c8c25c2617dc13484efbef52  partes/cambios.zip" | sha256sum -c
+          echo "e317082524ff347b07d97b18c216795f082fdfef0cea0fb45944d4bd2ca84e0f  RadarPCSetup.exe" | sha256sum -c
+          echo "08205e00f08652f926dda9603771da8d5afaac0c2afc22f0a632b446b2e75d0c  partes/cambios.zip" | sha256sum -c
       - name: Actualizar el codigo y la pagina
         working-directory: repo
         run: |
@@ -25,23 +25,23 @@ jobs:
           git config user.name "nenelinux"
           git config user.email "nenelinux@users.noreply.github.com"
           git add -A
-          git commit -qm "Version 2.0.0-beta.144"
+          git commit -qm "Version 2.0.0-beta.147"
           git push origin main
       - name: Publicar la version
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notas.md <<'N'
-          ## Novedades desde la beta.141
-          - Notas, recordatorios y temporizador más fáciles de usar: una cosa por vez y botones que dicen lo que hacen.
-          - Inicio a tu gusto: elegís qué bloques van, en qué orden y qué botones muestran. Además es más alto.
-          - Al recortar una grabación, "Copiar video" la deja lista para pegar en un chat o un mail.
-          - En el tema Negro clásico, el notch toma el color de la canción que suena.
-          - Los temas Horizonte vuelven a verse como en la beta.138.
+          ## Novedades desde la beta.144
+          - La barra del notch muestra la fecha en lugar de la velocidad de internet, y tu próximo recordatorio cuando faltan dos horas o menos. En Configuración podés volver a internet o ver las dos.
+          - Cambiar de solapa es más fluido: el alto acompaña y la sombra ya no parpadea.
+          - Notas tiene el mismo alto que Inicio.
+          - En notebooks de 14 pulgadas el notch se lee mejor, y en Configuración elegís su tamaño.
+          - Corregido: Bandeja podía abrirse con el alto equivocado.
 
           El detalle está en el CHANGELOG.
 
           ## Instalación
           Descargá RadarPCSetup.exe y ejecutalo. Requiere Windows 10 u 11 de 64 bits. Si Windows muestra un aviso, tocá "Más información" y después "Ejecutar de todas formas": el programa todavía no tiene firma digital.
           N
-          gh release create v2.0.0-beta.144 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.144" --notes-file notas.md --latest
+          gh release create v2.0.0-beta.147 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.147" --notes-file notas.md --latest
