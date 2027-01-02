@@ -13,13 +13,38 @@ jobs:
         with: { ref: publicar, path: partes }
       - uses: actions/checkout@v4
         with: { ref: main, path: repo }
-      - name: Actualizar la pagina
+      - name: Verificar y armar
+        run: |
+          cat partes/instalador.parte00 partes/instalador.parte01 partes/instalador.parte02 > RadarPCSetup.exe
+          echo "f23367a5550420eff1c3c320db5f04959f86d6d72996e76cc9035954fc3ff3ed  RadarPCSetup.exe" | sha256sum -c
+          echo "09797936459542039e3e84ad20a7bab46ebcbb46430f0d267081bb0964cc7a65  partes/cambios.zip" | sha256sum -c
+      - name: Actualizar el codigo y la pagina
         working-directory: repo
         run: |
-          echo "4de199a2be0e2512e9506e537ad26ba11350ace0de9aeed884bfcac1d94f7cf2  ../partes/pagina.zip" | sha256sum -c
-          unzip -oq ../partes/pagina.zip
+          unzip -oq ../partes/cambios.zip
           git config user.name "nenelinux"
           git config user.email "nenelinux@users.noreply.github.com"
           git add -A
-          git commit -qm "Pagina: notch gamer para jugar con un solo monitor"
+          git commit -qm "Version 2.0.0-beta.174"
           git push origin main
+      - name: Publicar la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notas.md <<'N'
+          ## Novedades desde la beta.170
+          - Modo juego nuevo para quien usa dos monitores: un tablero con FPS, procesador, placa de video, red, memoria, discos y clima. Aparece en el monitor libre al abrir un juego y se va al cerrarlo.
+          - Tres diseños: vidrio sobre una aurora, gris oscuro y oscuro con grano. Se cambian con clic derecho en el tablero, sin salir del juego.
+          - El tablero suma FPS promedio, mínimo y milisegundos por cuadro.
+          - Los widgets sueltos siguen disponibles: Configuración, Widget de escritorio, Diseño al jugar.
+          - Los FPS ya aparecen en juegos exigentes donde antes no se veían, como skate.
+          - Al tocar el engranaje, el notch se cierra solo.
+
+          El tablero necesita activar "Separar en widgets al abrir un juego". Con un solo monitor podés usar el notch gamer: clic derecho en el widget, "Modo notch al jugar".
+
+          El detalle está en el CHANGELOG.
+
+          ## Instalación
+          Descargá RadarPCSetup.exe y ejecutalo. Requiere Windows 10 u 11 de 64 bits. Si Windows muestra un aviso, tocá "Más información" y después "Ejecutar de todas formas": el programa todavía no tiene firma digital.
+          N
+          gh release create v2.0.0-beta.174 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.174" --notes-file notas.md --latest
