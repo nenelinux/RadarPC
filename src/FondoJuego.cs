@@ -18,9 +18,17 @@ static class FondoJuego {
             get { var cp = base.CreateParams; cp.ExStyle |= 0x08000000 | 0x80; return cp; }   // NOACTIVATE | TOOLWINDOW
         }
         protected override bool ShowWithoutActivation { get { return true; } }
+        public Bitmap Fondo; public BentoJuego.Tablero Tab;
+        protected override void OnPaintBackground(PaintEventArgs e) { if (Fondo == null && Tab == null) base.OnPaintBackground(e); }
+        protected override void OnPaint(PaintEventArgs e) {
+            var b = Tab != null ? Tab.Imagen : Fondo; if (b == null) return;
+            e.Graphics.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy; e.Graphics.DrawImage(b, e.ClipRectangle, e.ClipRectangle, GraphicsUnit.Pixel);
+        }
+        protected override void Dispose(bool d) { if (d) { if (Fondo != null) Fondo.Dispose(); if (Tab != null) Tab.Dispose(); Fondo = null; Tab = null; } base.Dispose(d); }
         public Negro(Rectangle r) {
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None;
             StartPosition = FormStartPosition.Manual; BackColor = Color.Black; Bounds = r;
+            MouseUp += (s, e) => { if (e.Button == MouseButtons.Right && opciones != null) BentoJuego.Menu(opciones); };
         }
         protected override void WndProc(ref Message m) {
             if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }   // WM_MOUSEACTIVATE -> MA_NOACTIVATE: un clic no le saca el foco al juego
@@ -29,23 +37,33 @@ static class FondoJuego {
     }
 
     static readonly List<Negro> negros = new List<Negro>();
-    static Rectangle[] zonas = new Rectangle[0];
+    static Rectangle[] zonas = new Rectangle[0]; static string armado = ""; static Config opciones;
     public static bool Activo { get { return negros.Count > 0; } }
 
     // Se llama en cada chequeo (aprox. una vez por segundo)
-    public static void Juego(Config cfg, bool enJuego) {
+    // bento: el monitor donde va el tablero de datos (vacío = widgets sueltos, con el fondo negro si está activado)
+    public static void Juego(Config cfg, bool enJuego, Rectangle bento) {
         try {
-            bool quiere = enJuego && cfg != null && cfg.B("separar_juego") && cfg.B("fondo_negro_juego");
-            if (!quiere) { Restaurar(); return; }
+            bool quiere = enJuego && cfg != null && cfg.B("separar_juego") && (!bento.IsEmpty || cfg.B("fondo_negro_juego"));
+            opciones = cfg; if (!quiere) { Restaurar(); return; }
             var ahora = Screen.AllScreens.Select(s => s.Bounds).ToArray();
-            if (Activo && !ahora.SequenceEqual(zonas)) Restaurar();   // se conectó, sacó o cambió un monitor
-            if (!Activo) { zonas = ahora; foreach (var r in ahora) Poner(r); }
+            string como = bento.IsEmpty ? "" : cfg.S("juego_estilo") + bento;
+            if (Activo && (como != armado || !ahora.SequenceEqual(zonas))) Restaurar();   // se conectó, sacó o cambió un monitor, o se eligió otro diseño
+            if (!Activo) { zonas = ahora; armado = como; FondoVidrio.Prestado = bento.IsEmpty ? "" : cfg.S("juego_estilo"); foreach (var s in Screen.AllScreens) Poner(s, bento, cfg.S("juego_estilo")); }
             else foreach (var n in negros) SetWindowPos(n.Handle, new IntPtr(1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);   // siempre al fondo
         } catch (Exception e) { Log.Error("fondo juego: " + e.Message); }
     }
 
-    static void Poner(Rectangle r) {
-        var n = new Negro(r);
+    // Los números y gráficos del tablero, en cada lectura
+    public static void Actualizar() {
+        foreach (var n in negros) if (n.Tab != null && BentoJuego.Datos != null) try { n.Tab.Dibujar(BentoJuego.Datos()); n.Invalidate(); } catch (Exception e) { Log.Error("bento: " + e.Message); }
+    }
+
+    static void Poner(Screen s, Rectangle bento, string estilo) {
+        var r = s.Bounds; var n = new Negro(r);
+        if (!bento.IsEmpty) try {
+            if (r == bento) { n.Tab = new BentoJuego.Tablero(r, s.WorkingArea, estilo); if (BentoJuego.Datos != null) n.Tab.Dibujar(BentoJuego.Datos()); } else n.Fondo = BentoJuego.Fondo(r.Size, estilo);
+        } catch (Exception e) { Log.Error("bento: " + e.Message); }
         negros.Add(n);
         IntPtr h = n.Handle;
         SetProp(h, "NonRudeHWND", new IntPtr(1));   // que Windows no la tome por una app en pantalla completa (escondería la barra de tareas)
@@ -55,7 +73,7 @@ static class FondoJuego {
 
     public static void Restaurar() {
         foreach (var n in negros) { try { n.Dispose(); } catch { } }
-        negros.Clear();
+        negros.Clear(); armado = ""; FondoVidrio.Prestado = "";
     }
 }
 

@@ -34,8 +34,17 @@ No hace falta un segundo monitor. Mientras jugás, Radar PC se achica a una **ba
 
 Para activarlo: clic derecho en el widget → **Modo notch al jugar**. Si un juego la tapa, ponelo en ventana sin bordes.
 
-### 🖥️ Widgets separados: para jugar con dos monitores
-Al abrir un juego en pantalla completa, el panel se puede **separar en widgets chicos e independientes** (CPU, GPU, FPS, Red, Clima y Discos) con una animación; al cerrar el juego se vuelven a unir en uno solo. Cada widget se **arrastra por separado** y recuerda su lugar, tiene **barra de historial (sparkline)** y **fondo acrílico/mica**. Es opcional (se activa en *Widget de escritorio → Al jugar*).
+### 🖥️ Tablero Bento: para jugar con dos monitores
+Al abrir un juego, el otro monitor se convierte en un **tablero** con FPS (actual, promedio, mínimo y milisegundos por cuadro), CPU, GPU, red, RAM, discos y clima. Al cerrar el juego vuelve tu fondo de pantalla.
+
+![Tablero de vidrio sobre una aurora](docs/img/bento-aurora.webp)
+
+| | |
+|---|---|
+| **Gris oscuro** | **Oscuro con grano** |
+| ![Tablero gris oscuro](docs/img/bento-gris.webp) | ![Tablero oscuro con grano](docs/img/bento-grano.webp) |
+
+El diseño se cambia con **clic derecho en el tablero**, sin salir del juego. También podés elegir **widgets sueltos**, que se mueven y cambian de tamaño por separado. Se activa en *Configuración → Widget de escritorio → Al jugar*.
 
 ### 🔔 El notch (barra superior estilo Mac)
 Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrada puede mostrar hora, clima y temperaturas. Al abrirse tiene solapas:

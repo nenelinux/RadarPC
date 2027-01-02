@@ -158,6 +158,7 @@ public static class FondoVidrio {
     static string Temas { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Themes"); } }
     // Cambia cuando cambia el fondo de cualquier monitor, su ajuste o el color liso
     static string Firma() {
+        if (Prestado != "") return "juego " + Prestado;
         string r = ""; try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop")) if (k != null) r = k.GetValue("WallPaper") + "|" + k.GetValue("WallpaperStyle") + "|" + k.GetValue("TileWallpaper"); using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Colors")) if (k != null) r += "|" + k.GetValue("Background"); } catch { }
         try { foreach (var f in new DirectoryInfo(Temas).GetFiles("Transcoded*")) r += "|" + f.Name + f.LastWriteTimeUtc.Ticks; } catch { } return r;
     }
@@ -176,7 +177,9 @@ public static class FondoVidrio {
         if (string.IsNullOrEmpty(f) || !File.Exists(f)) return null;
         try { using (var ms = new MemoryStream(File.ReadAllBytes(f))) using (var i = Image.FromStream(ms)) { double k = Math.Min(1, 1600.0 / Math.Max(i.Width, i.Height)); var b = new Bitmap(Math.Max(1, (int)(i.Width * k)), Math.Max(1, (int)(i.Height * k)), PixelFormat.Format32bppRgb); using (var g = Graphics.FromImage(b)) { g.InterpolationMode = InterpolationMode.HighQualityBilinear; g.DrawImage(i, 0, 0, b.Width, b.Height); } return b; } } catch { return null; }
     }
+    public static volatile string Prestado = "";   // jugando: el fondo propio del modo juego, así el vidrio del notch muestra lo que de verdad hay detrás
     static Borroso Leer(Rectangle mon) {
+        string pr = Prestado; if (pr != "") using (var fj = BentoJuego.Fondo(new Size(Math.Max(1, mon.Width / 2), Math.Max(1, mon.Height / 2)), pr)) return Desenfocado(fj, 4, Color.Black, mon, mon, Radio(mon));
         Bitmap img = null; int modo = 4; Color liso = Color.Black; var todo = SystemInformation.VirtualScreen; bool esLiso = false;
         try {
             var d = (IFondo)new CFondo(); try { uint n, c; d.GetPosition(out modo); d.GetBackgroundColor(out c); liso = Color.FromArgb((int)(c & 255), (int)(c >> 8 & 255), (int)(c >> 16 & 255)); d.GetMonitorDevicePathCount(out n);

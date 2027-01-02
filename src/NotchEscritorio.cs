@@ -687,7 +687,7 @@ public partial class NotchEscritorio : Form {
             case "tmp25": Temporizador.Iniciar(25, Idioma.T("Pomodoro"), true); Pintar(); break;
             case "tmp_cancelar": Temporizador.Cancelar(); Pintar(); break;
             case "fijar": fijado = !fijado; Pintar(); break;
-            case "config": if (abrirConfig != null) abrirConfig(); break;
+            case "config": CerrarAnimado(); if (abrirConfig != null) abrirConfig(); break;
             case "prev": case "play": case "next": Media.Accion(a, () => { try { BeginInvoke((Action)Pintar); } catch { } }); break;
             case "shuffle": { var m = Media.Actual; bool actual = aleatorioLocal ?? (m != null && m.Aleatorio); aleatorioLocal = !actual; if (m != null) aleatorioCancion = m.Titulo; Media.Accion("shuffle", () => { try { BeginInvoke((Action)Pintar); } catch { } }); Pintar(); } break;
             case "mute": Audio.AlternarSilencio(); mudoC = !mudoC; Pintar(); break;

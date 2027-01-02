@@ -80,6 +80,7 @@ public class Config {
         d["efecto_ventana"] = "ninguno";
         d["ping_host"] = "1.1.1.1"; d["titulo"] = "RADAR PC"; d["alarma_repetir_cada_s"] = 60;
         d["mostrar_modelos"] = true; d["modo_juego"] = false; d["modo_juego_v2"] = true; d["solo_juego_procesos"] = true; d["solo_juego_volumen"] = true; d["solo_juego_v1"] = true; d["paleta"] = "personal"; d["animacion_entrada"] = true; d["ojos_bindi"] = true; d["idioma"] = "es"; d["separadores_auto"] = true; d["clima_fondo_animado"] = true; d["texto_auto"] = true; d["musica_mantener_pausa"] = true; d["notch_auto_escala"] = true; d["panel_auto_escala"] = true; d["fondo_negro_juego"] = false;
+        d["juego_estilo"] = "bento";   // cómo se ven los datos al jugar: bento, bento_grano, bento_gris o sueltos
         d["fondo_negro_juego"] = true;   // solo actúa junto con "separar_juego"
         d["debajo_de_todo"] = true; d["botones_wallpaper"] = true; d["color_botones"] = "";
         d["x"] = null; d["y"] = null;

@@ -540,6 +540,7 @@ public class Configuracion : Form {
         Check(p, "Adaptar el tamaño al monitor", "panel_auto_escala", "Adem\u00e1s de la escala de arriba, el panel se achica solo en monitores chicos o de baja resoluci\u00f3n para que no ocupe tanto. Se adapta al conectar o desconectar un monitor.");
         Seccion(p, "Al jugar");
         Check(p, "Separar en widgets al abrir un juego", "separar_juego", "Al abrir un juego en pantalla completa, el panel se separa en widgets chicos e independientes (CPU, GPU, RAM, placa madre, FPS, red, totales, clima y discos) con una animaci\u00f3n; al cerrar el juego se vuelven a unir en uno solo. Cada widget se puede arrastrar y cambiar de tama\u00f1o: a lo ancho desde su borde derecho, a lo alto desde el de abajo, los dos a la vez desde la esquina, o proporcional con la ruedita (clic derecho = volver al tama\u00f1o original), y recuerda su lugar y su tama\u00f1o. Apagado = todo queda como ahora.");
+        Combo(p, "Diseño al jugar", "juego_estilo", BentoJuego.Estilos.Select(z => new[] { z[1], z[0] }).ToArray(), "Con dos monitores o más, los datos aparecen juntos en un tablero en el monitor que no tiene el juego, sobre un fondo propio. Al cerrar el juego vuelve tu fondo. Con un solo monitor se usan los widgets sueltos.");
         var bMinis = new BotonBonito { Text = Idioma.T("Restablecer"), Size = new Size(130, 32), Color1 = cPanel, Color2 = cPanel, SinBrillo = true, Contorno = cBorde, ForeColor = cTxt };
         bMinis.Click += (s, e) => {
             var v = new Dictionary<string, object>();

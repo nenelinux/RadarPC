@@ -11,7 +11,7 @@ if exist privado\clave-google.txt set CLAVEG=/resource:privado\clave-google.txt,
 if not defined CLAVEG echo Aviso: sin la clave de Google en la carpeta privado, esta version no sincroniza las notas.
 
 echo [1/3] Compilando RadarPC.exe...
-"%CSC%" /nologo /target:winexe /optimize+ /win32icon:radar.ico /win32manifest:RadarPC.manifest /resource:bindi.jpg,bindi.jpg %CLAVEG% /out:build\RadarPC.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Data.dll /r:System.Web.Extensions.dll /r:System.Management.dll /r:System.Security.dll src\*.cs
+"%CSC%" /nologo /target:winexe /optimize+ /win32icon:radar.ico /win32manifest:RadarPC.manifest /resource:bindi.jpg,bindi.jpg /resource:fondo-juego.jpg,fondo-juego.jpg /resource:fondo-gris.jpg,fondo-gris.jpg %CLAVEG% /out:build\RadarPC.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.Data.dll /r:System.Web.Extensions.dll /r:System.Management.dll /r:System.Security.dll src\*.cs
 if errorlevel 1 goto error
 copy /y RadarPC.exe.config build\ >nul
 

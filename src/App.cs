@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 public static class Programa {
-    public const string Version = "2.0.0-beta.170";
+    public const string Version = "2.0.0-beta.174";
     [STAThread]
     static void Main() {
         bool nuevo;
@@ -691,6 +691,7 @@ public class Radar {
                 notchEsc = new NotchEscritorio(cfg, () => AbrirConfiguracion(), () => MenuAudio());
                 if (saludoPendiente) { saludoPendiente = false; var ns = notchEsc; var ts = new System.Windows.Forms.Timer { Interval = 500 }; ts.Tick += (s2, e2) => { ts.Stop(); ts.Dispose(); try { ns.MostrarSaludo(); } catch { } }; ts.Start(); }
                 Capturas.UI = form; Capturas.CarpetaElegida = cfg.S("carpeta_capturas");
+                BentoJuego.Datos = DatosDeBento; BentoJuego.AlCambiar = () => { try { form.BeginInvoke((Action)Chequear); } catch { } };
                 minis = new MiniWidgets(cfg, () => form.Bounds, ConfigurarMini) { Terminado = RestaurarPanel };
                 ActivarAtajos();
                 EsquinaActiva.Iniciar(cfg, () => estado == 1);
@@ -758,7 +759,9 @@ public class Radar {
         } catch (Exception ex) { Log.Error("notch escritorio: " + ex.Message); }
         // Widgets separados al jugar (si está activada la opción): al entrar en juego se separan, al cerrarlo se unen
         bool jugando = SesionJuego.Sigue(eCrudo == 1, estado == 1, FpsMon.ForegroundPid());   // sigue en Alt+Tab, hasta que el juego se cierra
-        if (minis != null) { try { minis.Juego(jugando); } catch (Exception exm) { Log.Error("minis: " + exm.Message); } }
+        if (jugando && estado == 1) { IntPtr fj = Notch.Fg(); if (fj != IntPtr.Zero && FpsMon.ForegroundPid() == SesionJuego.Pid) monJuego = Screen.FromHandle(fj).Bounds; }
+        var monBento = jugando ? BentoJuego.Monitor(cfg, monJuego) : Rectangle.Empty;   // con dos monitores, un tablero en el que no tiene el juego
+        if (minis != null) { try { minis.Juego(jugando && monBento.IsEmpty); } catch (Exception exm) { Log.Error("minis: " + exm.Message); } }
         if (minis != null && minis.Activo && jugando) {
             IntPtr fg = Notch.Fg(); int pf = FpsMon.ForegroundPid();
             if (fg != IntPtr.Zero && pf > 0) {
@@ -766,8 +769,10 @@ public class Radar {
                 minis.Ordenar(monJuego, esJuego || mf != monJuego);   // otra ventana adelante en el mismo monitor: el juego ya no se ve
             }
         } else if (!jugando) monJuego = Rectangle.Empty;
-        FondoJuego.Juego(cfg, jugando);   // fondo negro en todos los monitores, junto con los widgets separados
-        bool miniActivo = minis != null && minis.Activo;
+        if (!monBento.IsEmpty) Notch.PingIniciar(cfg.S("ping_host"));
+        FondoJuego.Juego(cfg, jugando, monBento);   // el fondo para jugar, en todos los monitores
+        bool miniActivo = minis != null && minis.Activo || !monBento.IsEmpty;
+        bool habia = conBento; conBento = !monBento.IsEmpty; if (habia && !conBento && !miniActivo) RestaurarPanel();
         bool mostrar = (cfg.B("mostrar_siempre") || estado == 1 || forzarPorAlerta) && !miniActivo;   // con minis activos, el panel unido se oculta
         if (mostrar && !form.Visible) { Aparecer(); }
         else if (!mostrar && form.Visible) form.Hide();
@@ -803,6 +808,7 @@ public class Radar {
             if (!hist.ContainsKey(k)) hist[k] = new List<double>();
             hist[k].Add(d[k]); while (hist[k].Count > 40) hist[k].RemoveAt(0);
         }
+        FondoJuego.Actualizar();
         NotchEscritorio.TempCpu = d.ContainsKey("cpu_temp") ? d["cpu_temp"] : -1; NotchEscritorio.TempGpu = d.ContainsKey("gpu_temp") ? d["gpu_temp"] : -1;
         NotchEscritorio.RedBajada = d.ContainsKey("red_bajada") ? d["red_bajada"] : -1; NotchEscritorio.RedSubida = d.ContainsKey("red_subida") ? d["red_subida"] : -1;
         // ¿El panel grande está tapado por una ventana? (para el notch adaptativo). No aplica jugando.
@@ -825,7 +831,7 @@ public class Radar {
         }
         if (!form.Visible) return;
         parpadeo = !parpadeo;
-        if (minis != null && minis.Activo) return;   // en modo widgets separados, no se dibuja el panel unido ni la barra de juego
+        if (conBento || minis != null && minis.Activo) return;   // en modo widgets separados, no se dibuja el panel unido ni la barra de juego
         if (estado == 1 && (cfg.B("modo_notch") || AutoBarraTapado())) { DibujarNotch(d); return; }
         if (notch) SalirNotch();
         DibujarPanel(d);
@@ -1042,6 +1048,12 @@ public class Radar {
     double fpsUlt = -1;
     readonly List<KeyValuePair<DateTime, double>> fpsMin = new List<KeyValuePair<DateTime, double>>();   // FPS del último minuto (promedio y mínimo)
     // Deja un DashPanel con el MISMO estilo que el widget grande y SOLO las filas del tipo pedido (para los mini-widgets al jugar).
+    bool conBento;
+    DatosBento DatosDeBento() {
+        var d = Sensores.Ultimo; double fv = fpsUlt > 0 ? fpsUlt : fpsMin.Count > 0 ? fpsMin[fpsMin.Count - 1].Value : -1;
+        return new DatosBento { Fps = fv, FpsProm = fpsMin.Count > 0 ? fpsMin.Average(z => z.Value) : -1, FpsMin = fpsMin.Count > 0 ? fpsMin.Min(z => z.Value) : -1, Ping = Notch.PingMs, Clima = Clima.Actual, Discos = Sensores.Discos, Fuente = cfg.S("fuente_etiqueta") != "" ? cfg.S("fuente_etiqueta") : "Segoe UI",
+            Texto = k => Formato(k, d), Valor = k => d.ContainsKey(k) ? d[k] : -1, Historia = Historia, Nivel = Nv };
+    }
     void ConfigurarMini(DashPanel p, string tipo) {
         var d = Sensores.Ultimo;
         p.BackColor = dash.BackColor; p.Escala = dash.Escala; p.FontName = dash.FontName; p.PanelWidth = dash.PanelWidth;
@@ -1126,7 +1138,7 @@ public class Radar {
     double[] Historia(string k) { return hist.ContainsKey(k) ? hist[k].ToArray() : new double[0]; }
     // Al cerrar el juego: el widget grande vuelve entero, en su lugar y con su tamaño, aunque el juego haya cambiado la resolución
     void RestaurarPanel() {
-        if (estado == 1) return;
+        if (estado == 1 || conBento) return;
         try {
             if (tAlto != null) tAlto.Stop();
             if (tFade != null) tFade.Stop();

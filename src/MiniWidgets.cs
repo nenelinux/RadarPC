@@ -77,6 +77,7 @@ public class MiniWidget : Form {
         if (menu == null) {
             menu = new ContextMenuStrip();
             menu.Items.Add(Idioma.T("Tama\u00f1o original"), null, (s, e) => { if (Mgr != null) Mgr.Tamano(this, 1, 1, true); });
+            menu.Items.Add(new ToolStripSeparator()); BentoJuego.Opciones(menu, () => cfg);
             // El widget no le saca el foco al juego, así que Windows no avisa si se hace clic en otro lado: se revisa acá
             tMenu = new Timer { Interval = 40 };
             tMenu.Tick += (s, e) => {
@@ -85,7 +86,7 @@ public class MiniWidget : Form {
                 if (clic && !menu.Bounds.Contains(Cursor.Position)) menu.Close();
             };
         }
-        menu.Items[0].Enabled = Math.Abs(An - 1) > 0.001 || Math.Abs(Al - 1) > 0.001;
+        BentoJuego.Marcar(menu, cfg); menu.Items[0].Enabled = Math.Abs(An - 1) > 0.001 || Math.Abs(Al - 1) > 0.001;
         menu.Show(Cursor.Position); tMenu.Start();
     }
     protected override void Dispose(bool d) {

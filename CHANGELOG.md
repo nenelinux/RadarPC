@@ -1,5 +1,21 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.174
+- Modo juego: nuevo bento gris oscuro, con un fondo con textura y sombras marcadas.
+
+## 2.0.0-beta.173
+- Modo juego: clic derecho en el tablero, en el fondo o en un widget suelto para cambiar el diseno sin salir del juego.
+
+## 2.0.0-beta.172
+- Bento oscuro: el grano queda solo en el fondo; los recuadros son de vidrio liso.
+- Notch: al tocar el engranaje se cierra solo y se abre la configuracion.
+
+## 2.0.0-beta.171
+- Modo juego nuevo, en forma de tablero (bento): FPS, CPU, GPU, red, RAM, discos y clima juntos, con efecto vidrio sobre un fondo propio. Aparece en el monitor que no tiene el juego.
+- Se elige en Configuracion, Widget de escritorio, Al jugar: bento de vidrio, bento oscuro con grano o widgets sueltos como antes.
+- El tablero suma FPS promedio, minimo y milisegundos por cuadro.
+- FPS: corregido que no aparecian en algunos juegos exigentes (confirmado con skate.).
+
 ## 2.0.0-beta.170
 - Notch: si pasan mas de 5 minutos desde que lo cerraste, se abre en Inicio. Antes de eso, sigue en la ultima solapa que usaste.
 
