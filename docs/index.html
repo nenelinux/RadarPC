@@ -49,6 +49,7 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 .hero main{max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:clamp(32px,7vw,110px);align-items:center;padding-top:44px}
 .hero h1{font-size:clamp(42px,6.1vw,78px);letter-spacing:-.02em;max-width:9.5em}.hero main p{font-size:20px;margin-top:22px;max-width:34em}
 .accion{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:30px}.accion small{font-size:15px}
+.hero main p.jugas{font-size:17px;margin-top:20px}.jugas a{color:inherit;font-weight:600;text-underline-offset:3px}
 .temas{border:0;padding:0;margin:44px 0 0}.temas legend{font-weight:600;padding:0;margin-bottom:10px}.temas div{display:flex;flex-wrap:wrap;gap:8px}
 .temas button{min-height:44px;padding:8px 18px;border-radius:22px;border:1.5px solid color-mix(in srgb,var(--tinta) 45%,transparent);background:none;color:inherit;font:600 16px Figtree,sans-serif;cursor:pointer}
 .temas button[aria-pressed=true]{background:var(--tinta);color:var(--suelo);border-color:var(--tinta)}
@@ -68,6 +69,7 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 <h1>Mirá cómo está tu PC sin abrir nada</h1>
 <p>Radar PC pone en tu escritorio un widget con temperaturas, uso, red y discos. Y arriba de la pantalla, un notch con capturas, música, clima y todo lo que copiaste.</p>
 <div class="accion"><a class="bajar" data-bajar href="https://github.com/nenelinux/RadarPC/releases/latest/download/RadarPCSetup.exe">Descargar para Windows</a><small>Gratis, 7 MB, Windows 10 y 11<br>Versión <span data-version>2.0.0-beta.170</span></small></div>
+<p class="jugas">¿Jugás con un solo monitor? <a href="#juegos">Mirá el notch gamer</a>: los FPS y las temperaturas, arriba del juego.</p>
 <fieldset class="temas"><legend>Probá los temas</legend><div>
 <button data-t="transparente" aria-pressed="true">Transparente</button><button data-t="claro" aria-pressed="false">Horizonte</button><button data-t="gris" aria-pressed="false">Horizonte gris</button><button data-t="negro" aria-pressed="false">Horizonte negro</button><button data-t="clasico" aria-pressed="false">Clásico</button></div></fieldset>
 </div>
@@ -187,19 +189,14 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 
 <style>
 .juego{background:#000;color:#fff;color-scheme:dark}.juego .caja{display:grid;grid-template-columns:290px minmax(0,1fr) 290px;gap:clamp(28px,5vw,72px);align-items:center}.juego h2{font-size:clamp(32px,3.6vw,44px)}.juego p{color:#bcc4d2;margin-top:18px}.minis{display:grid;gap:14px}
-.solo{max-width:1180px;margin:clamp(64px,9vw,120px) auto 0;display:grid;grid-template-columns:minmax(0,1fr);gap:40px}.solo .txt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(32px,5vw,72px)}.solo h2{grid-row:1/4}.solo p:first-of-type{margin-top:0}.solo .como b{color:#fff}
+.solo{max-width:1180px;margin:0 auto clamp(72px,10vw,140px);display:grid;grid-template-columns:minmax(0,1fr);gap:40px}.solo .txt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(32px,5vw,72px)}.solo h2{grid-row:1/4}.solo p:first-of-type{margin-top:0}.solo .como b{color:#fff}
 .monitor{position:relative;border:10px solid #23262e;border-radius:20px;overflow:hidden;background:#000}.monitor svg{display:block;width:100%;height:auto}.monitor img{position:absolute;top:0;left:50%;translate:-50% 0;width:88%;height:auto}
 @media(max-width:760px){.solo .txt{grid-template-columns:minmax(0,1fr)}.solo h2{grid-row:auto}.solo p:first-of-type{margin-top:18px}.monitor{border-width:6px}.monitor svg{height:220px}.monitor img{width:215%;max-width:none;left:0;translate:0 0}}
 @media(max-width:1000px){.juego .caja{grid-template-columns:repeat(2,minmax(0,1fr))}.juego .caja>div:nth-child(2){grid-column:1/-1;grid-row:1}}
 @media(max-width:560px){.juego .caja{grid-template-columns:minmax(0,290px)}}
 </style>
-<section class="banda juego"><div class="caja">
-<div class="minis"><img loading="lazy" src="img/mini-fps.webp" width="580" height="152" alt="Widget de FPS: 144"><img loading="lazy" src="img/mini-cpu.webp" width="580" height="204" alt="Widget de procesador"><img loading="lazy" src="img/mini-gpu.webp" width="580" height="204" alt="Widget de placa de video"></div>
-<div><h2>Cuando jugás, el widget se divide y se acomoda</h2><p>Al abrir un juego en pantalla completa podés separarlo en widgets chicos: FPS, procesador, placa de video, memoria, red, clima y discos. Cada uno se mueve y cambia de tamaño por separado.</p><p>También podés dejar el fondo totalmente negro. Al cerrar el juego, todo vuelve a su lugar.</p></div>
-<div class="minis"><img loading="lazy" src="img/mini-ram.webp" width="580" height="204" alt="Widget de memoria"><img loading="lazy" src="img/mini-red.webp" width="580" height="248" alt="Widget de internet"><img loading="lazy" src="img/mini-disco.webp" width="580" height="200" alt="Widget de discos"></div>
-</div>
-<div class="solo" id="un-monitor"><div class="txt"><h2>¿Tenés un solo monitor? Usá el notch gamer</h2>
-<p>Mientras jugás, Radar PC se achica a una barra fina arriba del juego. Ves los FPS, el procesador, la placa de video, la memoria, la velocidad de internet y la hora sin salir de la partida.</p>
+<section class="banda juego" id="juegos"><div class="solo" id="un-monitor"><div class="txt"><h2>¿Jugás con un solo monitor? Usá el notch gamer</h2>
+<p>No hace falta un segundo monitor. Mientras jugás, Radar PC se achica a una barra fina arriba del juego. Ves los FPS, el procesador, la placa de video, la memoria, la velocidad de internet y la hora sin salir de la partida.</p>
 <p>Los clics la atraviesan, así que no te molesta al jugar. Si la placa de video llega al límite, se pone en rojo. Cuando cerrás el juego, vuelven el widget y el notch de siempre.</p>
 <p class="como"><b>Para activarlo:</b> clic derecho en el widget y "Modo notch al jugar". Si un juego la tapa, ponelo en ventana sin bordes.</p></div>
 <div class="monitor"><svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Paisaje de un juego de carreras inventado"><defs><linearGradient id="jc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2450"/><stop offset=".55" stop-color="#8a4a86"/><stop offset="1" stop-color="#f29a63"/></linearGradient><linearGradient id="jr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3656"/><stop offset="1" stop-color="#1c1a2c"/></linearGradient></defs>
@@ -207,6 +204,11 @@ p{margin:0;max-width:62ch;text-wrap:pretty}a{color:inherit}img{display:block;max
 <path d="M0 300 130 205 240 270 390 150 560 290 690 225 830 300 980 180 1200 310V560H0Z" fill="#5d3a72"/><path d="M0 340 190 265 350 325 520 270 760 335 940 270 1200 345V560H0Z" fill="#3d2a58"/><path d="M0 352H1200V560H0Z" fill="#261f3d"/>
 <path d="M575 352H625L1010 560H190Z" fill="url(#jr)"/><path d="M575 352 190 560H222L580 352ZM625 352 1010 560H978L620 352Z" fill="#f29a63"/><path d="M598 362h4l2 22h-8ZM595 400h10l4 34h-18ZM588 456h24l9 60h-42Z" fill="#ffe9cf"/>
 <path d="M60 352V300l16-34 16 34v52ZM1085 352V292l20-42 20 42v60ZM200 352V318l11-24 11 24v34ZM985 352V316l11-24 11 24v36Z" fill="#17132a"/></svg><img loading="lazy" src="img/barra-juego.webp" width="1194" height="40" alt="Barra del notch gamer: 144 FPS, procesador 42 % y 61 grados, placa de video 88 % y 67 grados, memoria 58 %, internet y hora"></div></div>
+<div class="caja">
+<div class="minis"><img loading="lazy" src="img/mini-fps.webp" width="580" height="152" alt="Widget de FPS: 144"><img loading="lazy" src="img/mini-cpu.webp" width="580" height="204" alt="Widget de procesador"><img loading="lazy" src="img/mini-gpu.webp" width="580" height="204" alt="Widget de placa de video"></div>
+<div><h2>¿Tenés dos? El widget se divide y se acomoda</h2><p>Al abrir un juego en pantalla completa, en el otro monitor podés ver el widget separado en partes chicas: FPS, procesador, placa de video, memoria, red, clima y discos. Cada uno se mueve y cambia de tamaño por separado.</p><p>También podés dejar el fondo totalmente negro. Al cerrar el juego, todo vuelve a su lugar.</p></div>
+<div class="minis"><img loading="lazy" src="img/mini-ram.webp" width="580" height="204" alt="Widget de memoria"><img loading="lazy" src="img/mini-red.webp" width="580" height="248" alt="Widget de internet"><img loading="lazy" src="img/mini-disco.webp" width="580" height="200" alt="Widget de discos"></div>
+</div>
 </section>
 
 <style>
@@ -256,6 +258,7 @@ footer{background:var(--suelo2);padding:44px max(5vw,20px)}footer .caja{display:
 <details><summary>¿Por qué pide permiso de administrador?</summary><p>Para instalarse y para leer las temperaturas del equipo, que Windows no muestra a un programa común.</p></details>
 <details><summary>¿Cómo se actualiza?</summary><p>Cuando hay una versión nueva, Radar PC te lo avisa al prender la PC. Tocás "Actualizar ahora" y se instala solo. Si tenés la beta 147 o una anterior, bajala una vez más desde esta página.</p></details>
 <details><summary>¿Anda bien en una PC lenta?</summary><p>Sí. El desenfoque se calcula una sola vez, cuando cambia el fondo. Si el programa nota que las animaciones van lentas, lo simplifica solo. También podés elegir el tema Clásico, que es el más liviano.</p></details>
+<details><summary>¿Necesito dos monitores para jugar?</summary><p>No. Con uno solo usás el notch gamer: una barra fina arriba del juego con los FPS, las temperaturas, la memoria y la red. Se activa con clic derecho en el widget, "Modo notch al jugar".</p></details>
 <details><summary>¿Funciona con dos monitores?</summary><p>Sí. Elegís en cuál va el widget, y el notch puede estar en uno, en todos o seguir al mouse.</p></details>
 <details><summary>¿Se puede ver el código?</summary><p>Sí, está completo en <a href="https://github.com/nenelinux/RadarPC">GitHub</a>, con licencia MIT.</p></details>
 <details><summary>¿Cómo aviso de un error?</summary><p>Contalo en la <a href="https://github.com/nenelinux/RadarPC/issues">sección Issues de GitHub</a>. Si podés, agregá una captura.</p></details>

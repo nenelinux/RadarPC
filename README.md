@@ -27,7 +27,14 @@ Un panel translúcido (efecto acrílico/mica) que muestra en tiempo real:
 
 Se puede mostrar **siempre** o **solo al jugar**, y se adapta si una ventana lo tapa.
 
-### 🎮 Widgets separados al jugar
+### 🎮 Notch gamer: para jugar con un solo monitor
+No hace falta un segundo monitor. Mientras jugás, Radar PC se achica a una **barra fina arriba del juego** con FPS, CPU, GPU, temperaturas, memoria, red y hora. Los clics la atraviesan, así que no molesta, y al cerrar el juego vuelve todo a la normalidad.
+
+![Notch gamer arriba de un juego: FPS, procesador, placa de video, memoria, red y hora](docs/img/notch-gamer.webp)
+
+Para activarlo: clic derecho en el widget → **Modo notch al jugar**. Si un juego la tapa, ponelo en ventana sin bordes.
+
+### 🖥️ Widgets separados: para jugar con dos monitores
 Al abrir un juego en pantalla completa, el panel se puede **separar en widgets chicos e independientes** (CPU, GPU, FPS, Red, Clima y Discos) con una animación; al cerrar el juego se vuelven a unir en uno solo. Cada widget se **arrastra por separado** y recuerda su lugar, tiene **barra de historial (sparkline)** y **fondo acrílico/mica**. Es opcional (se activa en *Widget de escritorio → Al jugar*).
 
 ### 🔔 El notch (barra superior estilo Mac)
