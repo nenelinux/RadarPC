@@ -13,13 +13,36 @@ jobs:
         with: { ref: publicar, path: partes }
       - uses: actions/checkout@v4
         with: { ref: main, path: repo }
-      - name: Actualizar la pagina
+      - name: Verificar y armar
+        run: |
+          cat partes/instalador.parte00 partes/instalador.parte01 > RadarPCSetup.exe
+          echo "9732e1a1961442a3bb2b3de59fb22b2401fc435b7d48a5e9ef6dad323e6b0037  RadarPCSetup.exe" | sha256sum -c
+          echo "ac2dae2a44ed1aba8242e9ac439063ee7dd758e39cd99f09e163100801a6c3ca  partes/cambios.zip" | sha256sum -c
+      - name: Actualizar el codigo y la pagina
         working-directory: repo
         run: |
-          echo "cd7fad9c7baf9498143418f9a7d7ab2c9c8d6d4aec7294c82b3e6a4834c624f1  ../partes/pagina.zip" | sha256sum -c
-          unzip -oq ../partes/pagina.zip
+          unzip -oq ../partes/cambios.zip
           git config user.name "nenelinux"
           git config user.email "nenelinux@users.noreply.github.com"
           git add -A
-          git commit -qm "Pagina: video con musica"
+          git commit -qm "Version 2.0.0-beta.170"
           git push origin main
+      - name: Publicar la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notas.md <<'N'
+          ## Novedades desde la beta.165
+          - El notch también puede ir arriba a la izquierda y arriba a la derecha: Configuración, Notch, Lugar del notch.
+          - El notch recuerda la última solapa durante 5 minutos. Si pasa más tiempo, se abre en Inicio.
+          - Arreglado: si un juego empezaba mientras el notch mostraba un aviso, después no se podía abrir.
+          - El notch no debería quedar más en negro al salir de un juego con el tema Transparente.
+          - Los FPS deberían aparecer en más juegos, y se siguen midiendo cuando usás otro monitor.
+          - El widget de escritorio queda más cerca del borde, no queda detrás de la barra de tareas y se corre si el notch está en su esquina.
+
+          El detalle está en el CHANGELOG.
+
+          ## Instalación
+          Descargá RadarPCSetup.exe y ejecutalo. Requiere Windows 10 u 11 de 64 bits. Si Windows muestra un aviso, tocá "Más información" y después "Ejecutar de todas formas": el programa todavía no tiene firma digital.
+          N
+          gh release create v2.0.0-beta.170 RadarPCSetup.exe -R $GITHUB_REPOSITORY --target main --title "Radar PC 2.0.0-beta.170" --notes-file notas.md --latest
