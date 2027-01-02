@@ -53,7 +53,7 @@ Una barrita arriba de la pantalla que se abre al pasar el mouse. La barra cerrad
 ### ⚙️ Otras cualidades
 - **Multi-monitor** (un notch por pantalla si querés).
 - Tema **Transparente**: el notch y el widget muestran desenfocado tu fondo de pantalla o la ventana que tengan detrás. Además hay temas Horizonte, Clásico, Paneles y uno que copia el color de la barra de tareas.
-- El notch puede ir **arriba o en las esquinas de abajo**.
+- El notch puede ir **arriba en el centro o en cualquiera de las cuatro esquinas**.
 - Animaciones **al ritmo del refresco** del monitor (60–170 Hz) y un medidor de rendimiento para diagnóstico.
 - **Español e inglés**.
 

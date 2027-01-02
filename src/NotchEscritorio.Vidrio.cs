@@ -15,7 +15,7 @@ public partial class NotchEscritorio {
     string ClaveTela(Screen s) { return s.DeviceName + s.Bounds + "|" + (Bajo ? 1 : 0) + "|" + esc.ToString("0.000"); }
     Rectangle ZonaTela(Screen s) {   // la parte de la pantalla por donde puede pasar el notch
         var b = s.Bounds; int w = Math.Min(b.Width, (int)((EW + OREJA * 2 + 60) * esc)), h = Math.Min(b.Height, (int)((EH + SOM + 190) * esc)), piso = Piso(s) - b.Top;
-        return new Rectangle(Lugar == 1 ? 0 : Lugar == 2 ? b.Width - w : (b.Width - w) / 2, Bajo ? Math.Max(0, piso - h) : 0, w, Bajo ? Math.Min(h, piso) : h);
+        return new Rectangle(Lado == 1 ? 0 : Lado == 2 ? b.Width - w : (b.Width - w) / 2, Bajo ? Math.Max(0, piso - h) : 0, w, Bajo ? Math.Min(h, piso) : h);
     }
     // Hay dos fondos: el de pantalla (tela) y, si hay ventanas debajo, lo que se ve en ellas (telaWin). Al abrirse pasa de uno al otro de a poco.
     FondoVidrio.Tela telaWin, telaAnt, telaColor; volatile FondoVidrio.Tela telaLista; DateTime winDesde = DateTime.MinValue, winPedida = DateTime.MinValue, winMirado = DateTime.MinValue; bool barTapada; volatile bool winOcupado; string winClave = ""; System.Windows.Forms.Timer tFondo;
@@ -33,14 +33,16 @@ public partial class NotchEscritorio {
     static bool Parecida(FondoVidrio.Tela a, FondoVidrio.Tela b) {   // si casi no cambió, no se repinta
         if (b == null || a.Pix.Length != b.Pix.Length) return false; long d = 0; int n = 0; for (int i = 0; i < a.Pix.Length; i += 1709) { int p = a.Pix[i], q = b.Pix[i]; d += Math.Abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.Abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.Abs((p & 255) - (q & 255)); n += 3; } return d < n * 3L;
     }
+    // Al salir de un juego se vuelve a mirar todo: durante el juego Windows puede cambiar la resolución y dar un fondo vacío
+    void VolverDelJuego() { telaWin = telaAnt = telaLista = null; barTapada = false; winPedida = winMirado = DateTime.MinValue; marcoSucio = true; if (temaVidrio) FondoVidrio.Revisar(); }
     void QuitarWin() { if (telaWin == null) return; if (t > 0 || barTapada) { telaAnt = telaWin; winDesde = DateTime.UtcNow; } telaWin = null; marcoSucio = true; }
-    Rectangle BarraEnPantalla(float alto) { var s = Monitor(); var m = s.Bounds; int w = (int)(Ancho() * esc), h = (int)(alto * esc); return Bajo ? new Rectangle(VentanaX(m, w), Piso(s) - h, w, h) : new Rectangle(m.Left + (m.Width - w) / 2, m.Top, w, h); }
+    Rectangle BarraEnPantalla(float alto) { var s = Monitor(); var m = s.Bounds; int w = (int)(Ancho() * esc), h = (int)(alto * esc); return Bajo ? new Rectangle(VentanaX(m, w), Piso(s) - h, w, h) : new Rectangle(Lugar > 0 ? VentanaX(m, w) : m.Left + (m.Width - w) / 2, m.Top, w, h); }
     // Mira qué ventanas hay debajo. La foto se saca en otro hilo, con el notch invisible para la captura solo ese instante
     void MirarDebajo(bool ya) {
         if (!temaVidrio || SinVentanas || !IsHandleCreated || enJuego || pcUlt || winOcupado || Grabadora.Grabando) return; double hace = (DateTime.UtcNow - winPedida).TotalSeconds; if (hace < (ya ? 1.5 : 3)) return; if (!ya && telaWin != null && t > 0 && (Escribiendo || buscando || buscArch || copEditId != null || pestana == "sistema")) return;   // los cuadros de texto son otra ventana y saldrían en la foto
         var s = Monitor(); var z = ZonaTela(s); var abs = new Rectangle(z.X + s.Bounds.Left, z.Y + s.Bounds.Top, z.Width, z.Height); if (!Debajo.Hay(abs, Handle)) { if (ya) QuitarWin(); return; }
         winPedida = DateTime.UtcNow; winOcupado = true; IntPtr h = Handle; string c = ClaveTela(s) + Lugar; var m = s.Bounds;
-        var hilo = new System.Threading.Thread(() => { try { var q = FondoVidrio.DePantalla(h, abs, m); if (q != null) { q.Zona = z; q.Monitor = c; telaLista = q; } } catch (Exception ex) { Log.Error("fondo de ventanas: " + ex.Message); } finally { winOcupado = false; } }); hilo.IsBackground = true; hilo.Start();
+        var hilo = new System.Threading.Thread(() => { try { var q = FondoVidrio.DePantalla(h, abs, m); if (q != null /* una foto toda negra es un juego abriendo o cerrando */ && !q.Negra) { q.Zona = z; q.Monitor = c; telaLista = q; } } catch (Exception ex) { Log.Error("fondo de ventanas: " + ex.Message); } finally { winOcupado = false; } }); hilo.IsBackground = true; hilo.Start();
     }
     void MoverFondo() {   // el pase de un fondo al otro con el notch quieto
         if (tFondo == null) { tFondo = new System.Windows.Forms.Timer { Interval = 30 }; tFondo.Tick += (o, a) => { if (IsDisposed || !Visible || !temaVidrio) { tFondo.Stop(); return; } bool fin = RampaV >= 1; if (!tAnim.Enabled && !tTab.Enabled) { marcoSucio = true; Dibujar(); } if (fin) tFondo.Stop(); }; }
@@ -74,7 +76,7 @@ public partial class NotchEscritorio {
             var A = telaAnt ?? tela; var B = telaWin ?? tela; float a0 = barTapada ? 1 : Math.Min(1, t / 0.5f); a0 = a0 * a0 * (3 - 2 * a0); float kk = a0 * RampaV; if (telaAnt != null && t < 1 && !barTapada) A = tela;
             if (A.Pix.Length == B.Pix.Length && A.Zona == B.Zona) { k = (uint)(kk * 256); T = k >= 256 ? B : A; if (k > 0 && k < 256) PB = B.Pix; }
         }
-        int x0 = (Bajo ? VentanaX(m, pw) - m.Left : (m.Width - pw) / 2) - T.Zona.X, y0 = (Bajo ? Piso(s) - m.Top - ph : (int)(MargenIsla * esc)) - T.Zona.Y; if (filaV == null || filaV.Length < pw) filaV = new int[pw];
+        int x0 = (Lugar > 0 ? VentanaX(m, pw) - m.Left : (m.Width - pw) / 2) - T.Zona.X, y0 = (Bajo ? Piso(s) - m.Top - ph : (int)(MargenIsla * esc)) - T.Zona.Y; if (filaV == null || filaV.Length < pw) filaV = new int[pw];
         var bd = bmp.LockBits(new Rectangle(0, 0, pw, ph), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb); var f = filaV; var P = T.Pix; int TW = T.Zona.Width, TH = T.Zona.Height;
         try {
             for (int y = 0; y < ph; y++) {
@@ -102,7 +104,7 @@ public partial class NotchEscritorio {
 }
 
 public static class FondoVidrio {
-    public class Tela { public int[] Pix; public Rectangle Zona; public Color Media; public Color[] Filas; public string Monitor, Firma; }
+    public class Tela { public int[] Pix; public Rectangle Zona; public Color Media; public Color[] Filas; public string Monitor, Firma; public bool Negra; public DateTime Hecha = DateTime.UtcNow; }
     // El fondo de un monitor ya desenfocado, en chico (1 de cada 8 puntos); de acá se agranda la parte que haga falta
     public class Borroso { public float[][] V; public int W, H; public string Firma; }
     static readonly Dictionary<string, Borroso> borrosos = new Dictionary<string, Borroso>();
@@ -133,7 +135,7 @@ public static class FondoVidrio {
         using (var b = new Bitmap(r.Width, r.Height, PixelFormat.Format32bppRgb)) { using (var g = Graphics.FromImage(b)) g.CopyFromScreen(r.Location, Point.Empty, r.Size); return Ampliar(Desenfocado(b, 2, Color.Black, new Rectangle(0, 0, r.Width, r.Height), r, Radio(mon)), new Rectangle(zona.X - r.X, zona.Y - r.Y, zona.Width, zona.Height)); }
     }
     static int Radio(Rectangle mon) { return Math.Max(2, (int)Math.Round(Math.Min(mon.Width, mon.Height) / 1440.0 * 4)); }
-    static readonly Dictionary<string, Tela> telas = new Dictionary<string, Tela>(); static readonly Dictionary<string, DateTime> mirado = new Dictionary<string, DateTime>(); static int ocupado;
+    static readonly Dictionary<string, Tela> telas = new Dictionary<string, Tela>(); static readonly Dictionary<string, DateTime> mirado = new Dictionary<string, DateTime>(); static int ocupado, negras;
     public static Tela De(string clave) { lock (telas) { Tela q; return telas.TryGetValue(clave, out q) ? q : null; } }
     public static void Pedir(string clave, Screen s, Rectangle zona) {
         Tela antes; lock (telas) {
@@ -143,11 +145,16 @@ public static class FondoVidrio {
         string n = s.DeviceName; var b = s.Bounds;
         var h = new Thread(() => {
             try {
-                string fi = Firma(); if (antes != null && antes.Firma == fi) return; var bo = Fondo(b, fi); if (bo == null) return; var q = Ampliar(bo, zona); q.Monitor = n; q.Firma = fi;
+                string fi = Firma(); if (antes != null && antes.Firma == fi && !(antes.Negra && (DateTime.UtcNow - antes.Hecha).TotalSeconds > 8 * Math.Pow(2, Math.Min(7, negras)))) return; if (antes != null && antes.Negra) { Olvidar(b); negras++; } var bo = Fondo(b, fi); if (bo == null) return; var q = Ampliar(bo, zona); q.Monitor = n; q.Firma = fi;
                 lock (telas) { var viejas = new List<string>(); foreach (var k in telas.Keys) { DateTime u; if (k != clave && (!mirado.TryGetValue(k, out u) || (DateTime.UtcNow - u).TotalSeconds > 20)) viejas.Add(k); } foreach (var k in viejas) { telas.Remove(k); mirado.Remove(k); } telas[clave] = q; }
             } catch (Exception ex) { Log.Error("fondo desenfocado: " + ex.Message); } finally { ocupado = 0; }
         }); h.IsBackground = true; h.Priority = ThreadPriority.BelowNormal; h.SetApartmentState(ApartmentState.STA); h.Start();
     }
+    static void Olvidar(Rectangle mon) { lock (borrosos) borrosos.Remove(mon.ToString()); }
+    // Obliga a leer otra vez el fondo de pantalla. Mientras tanto se sigue viendo el que había
+    public static void Revisar() { lock (borrosos) borrosos.Clear(); lock (telas) { mirado.Clear(); foreach (var t in telas.Values) t.Firma = "?"; } negras = 0; firmaCuando = DateTime.MinValue; }
+    // ¿Windows tiene puesta una imagen? A veces, al cambiar de resolución, contesta por un rato que no hay ninguna
+    static bool HayImagen { get { try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop")) return k != null && !string.IsNullOrEmpty(k.GetValue("WallPaper") as string); } catch { return true; } } }
     static string Temas { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Themes"); } }
     // Cambia cuando cambia el fondo de cualquier monitor, su ajuste o el color liso
     static string Firma() {
@@ -173,7 +180,7 @@ public static class FondoVidrio {
         Bitmap img = null; int modo = 4; Color liso = Color.Black; var todo = SystemInformation.VirtualScreen; bool esLiso = false;
         try {
             var d = (IFondo)new CFondo(); try { uint n, c; d.GetPosition(out modo); d.GetBackgroundColor(out c); liso = Color.FromArgb((int)(c & 255), (int)(c >> 8 & 255), (int)(c >> 16 & 255)); d.GetMonitorDevicePathCount(out n);
-                for (uint i = 0; i < n && img == null && !esLiso; i++) { string id, f; RC r; d.GetMonitorDevicePathAt(i, out id); try { d.GetMonitorRECT(id, out r); } catch { continue; } if (r.L != mon.Left || r.T != mon.Top) continue; d.GetWallpaper(id, out f); if (string.IsNullOrEmpty(f)) esLiso = true; else img = Abrir(f); } } finally { Marshal.ReleaseComObject(d); }
+                for (uint i = 0; i < n && img == null && !esLiso; i++) { string id, f; RC r; d.GetMonitorDevicePathAt(i, out id); try { d.GetMonitorRECT(id, out r); } catch { continue; } if (r.L != mon.Left || r.T != mon.Top) continue; d.GetWallpaper(id, out f); if (string.IsNullOrEmpty(f)) esLiso = !HayImagen; else img = Abrir(f); } } finally { Marshal.ReleaseComObject(d); }
         } catch { }
         if (img == null && !esLiso) img = Abrir(Path.Combine(Temas, "TranscodedWallpaper")); if (img == null && !esLiso) return null;
         var t = Desenfocado(img, modo, liso, mon, todo, Radio(mon)); if (img != null) img.Dispose(); return t;
@@ -200,17 +207,17 @@ public static class FondoVidrio {
         return new Borroso { V = v, W = w, H = h };
     }
     public static Tela Ampliar(Borroso bo, Rectangle zona) {
-        var v = bo.V; int w = bo.W, h = bo.H; var t = new Tela { Zona = zona, Pix = new int[zona.Width * zona.Height], Filas = new Color[zona.Height] }; var az = new Random(3); double sr = 0, sg = 0, sb = 0; var ruido = new float[4096]; for (int i = 0; i < 4096; i++) ruido[i] = (float)az.NextDouble() * 2.2f - 0.6f;   // un grano casi invisible: sin él se verían escalones de color
+        var v = bo.V; int w = bo.W, h = bo.H; var t = new Tela { Zona = zona, Pix = new int[zona.Width * zona.Height], Filas = new Color[zona.Height] }; var az = new Random(3); double sr = 0, sg = 0, sb = 0; float mx = 0; var ruido = new float[4096]; for (int i = 0; i < 4096; i++) ruido[i] = (float)az.NextDouble() * 2.2f - 0.6f;   // un grano casi invisible: sin él se verían escalones de color
         for (int y = 0; y < zona.Height; y++) {
             float fy = Math.Max(0, Math.Min(h - 1.001f, (zona.Y + y + 0.5f) / E - 0.5f)); int y1 = (int)fy; fy -= y1; double fr = 0, fg = 0, fb = 0; int ru = az.Next(4096);
             for (int x = 0; x < zona.Width; x++) {
                 float fx = Math.Max(0, Math.Min(w - 1.001f, (zona.X + x + 0.5f) / E - 0.5f)); int x1 = (int)fx; fx -= x1; int o = y1 * w + x1; float a = (1 - fx) * (1 - fy), b = fx * (1 - fy), c = (1 - fx) * fy, d = fx * fy, z = ruido[(ru + x) & 4095];
                 float R = v[0][o] * a + v[0][o + 1] * b + v[0][o + w] * c + v[0][o + w + 1] * d, G = v[1][o] * a + v[1][o + 1] * b + v[1][o + w] * c + v[1][o + w + 1] * d, B = v[2][o] * a + v[2][o + 1] * b + v[2][o + w] * c + v[2][o + w + 1] * d;
-                fr += R; fg += G; fb += B; t.Pix[y * zona.Width + x] = unchecked((int)0xFF000000) | Math.Max(0, Math.Min(255, (int)(R + z))) << 16 | Math.Max(0, Math.Min(255, (int)(G + z))) << 8 | Math.Max(0, Math.Min(255, (int)(B + z)));
+                fr += R; fg += G; fb += B; if (R > mx) mx = R; if (G > mx) mx = G; if (B > mx) mx = B; t.Pix[y * zona.Width + x] = unchecked((int)0xFF000000) | Math.Max(0, Math.Min(255, (int)(R + z))) << 16 | Math.Max(0, Math.Min(255, (int)(G + z))) << 8 | Math.Max(0, Math.Min(255, (int)(B + z)));
             }
             int n = zona.Width; t.Filas[y] = Color.FromArgb((int)(fr / n), (int)(fg / n), (int)(fb / n)); sr += fr / n; sg += fg / n; sb += fb / n;
         }
-        int m = zona.Height; t.Media = Color.FromArgb((int)(sr / m), (int)(sg / m), (int)(sb / m)); return t;
+        t.Negra = mx < 14; int m = zona.Height; t.Media = Color.FromArgb((int)(sr / m), (int)(sg / m), (int)(sb / m)); return t;
     }
     static float[] Pasada(float[] a, int w, int h, int r, bool horiz) {
         var s = new float[a.Length]; int n = horiz ? w : h, m = horiz ? h : w, p = horiz ? 1 : w, q = horiz ? w : 1; float k = 1f / (r * 2 + 1);

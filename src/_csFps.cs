@@ -25,20 +25,41 @@ public static class FpsMon {
         return (int)pid;
     }
 
-    public static void Ensure(string exe, int pid) {
-        if (pid == pidActual && proc != null && !proc.HasExited) return;
-        Stop();
+    // Formas de medir, de la mejor a la de último recurso. Si una no entrega cuadros, se prueba la siguiente
+    //  0: solo el juego. --v1_metrics entrega cada cuadro enseguida: sin eso PresentMon los retiene hasta confirmar que
+    //     llegaron al monitor, y si pierde ese rastro (procesador muy cargado, anticheat) no entrega ninguno más
+    //  1: igual, pero sin seguir el cuadro hasta el monitor (mucho más liviano)
+    //  2: todos los programas, por si el que dibuja es otro proceso del mismo juego
+    const int MODOS = 3;
+    static int modo, vuelta, colPid = -1; static long desde, ultimo; static bool anotado;
+    static string nombre = ""; static Dictionary<string, int> vistos = new Dictionary<string, int>();
+
+    // alFrente: el juego está a la vista, así que tendría que estar dibujando
+    public static void Ensure(string exe, int pid, bool alFrente) {
+        bool vivo = proc != null && !proc.HasExited; long ahora = reloj.ElapsedMilliseconds;
+        if (pid != pidActual) {
+            Stop(); modo = 0; vuelta = 0; anotado = false; nombre = "";
+            try { using (var j = Process.GetProcessById(pid)) nombre = j.ProcessName; } catch { }
+        } else if (!alFrente && vivo) { desde = ahora; return; }
+        else if (ahora - Math.Max(desde, ultimo) < (vuelta == 0 ? 6000 : 20000)) return;   // midiendo bien, o todavía hay que darle tiempo
+        else {
+            string det = "modo " + modo + ", lineas " + Lineas + (vivo ? "" : ", PresentMon se cerro") + (Error != "" ? ", " + Error.Trim() : "");
+            lock (lk) { if (modo == 2 && vistos.Count > 0) { det += ", dibujan:"; foreach (var v in vistos) det += " " + v.Key + "=" + v.Value; } }
+            if (!anotado) Log.Error("FPS: " + nombre + " sin cuadros (" + det + ")");
+            modo++; if (modo >= MODOS) { modo = 0; vuelta++; anotado = true; }
+            Cortar();
+        }
+        pidActual = pid; desde = ahora; Lineas = 0; Error = ""; col = -1; colPid = -1; lock (lk) vistos.Clear();
         try {
-            Args = "--process_id " + pid + " --output_stdout --no_console_stats --stop_existing_session --session_name MonitorOverlayFPS --terminate_on_proc_exit";
+            Args = (modo == 2 ? "" : "--process_id " + pid + " --terminate_on_proc_exit ") + "--output_stdout --no_console_stats --stop_existing_session --session_name MonitorOverlayFPS --v1_metrics --no_track_gpu --no_track_input" + (modo == 1 ? " --no_track_display" : "");
             ProcessStartInfo si = new ProcessStartInfo(exe, Args);
             si.UseShellExecute = false; si.CreateNoWindow = true;
             si.RedirectStandardOutput = true; si.RedirectStandardError = true;
             Process p = new Process(); p.StartInfo = si;
-            p.OutputDataReceived += (s, e) => Linea(e.Data);
-            p.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) Error = e.Data; };
-            p.Start(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
-            proc = p; pidActual = pid; col = -1;
-        } catch (Exception ex) { Error = ex.Message; }
+            p.OutputDataReceived += (s, e) => { if (p == proc) Linea(e.Data); };   // lo que llegue tarde del anterior no cuenta
+            p.ErrorDataReceived += (s, e) => { if (p == proc && !string.IsNullOrEmpty(e.Data) && Error.Length < 300) Error += e.Data.Trim() + " "; };
+            proc = p; p.Start(); p.BeginOutputReadLine(); p.BeginErrorReadLine();
+        } catch (Exception ex) { Error = ex.Message; proc = null; }
     }
 
     static void Linea(string l) {
@@ -46,17 +67,29 @@ public static class FpsMon {
         Lineas++;
         string[] c = l.Split(',');
         if (col < 0) {
+            int k = -1;
             for (int i = 0; i < c.Length; i++) {
                 string n = c[i].Trim();
-                if (n == "MsBetweenPresents" || n == "msBetweenPresents" || n == "FrameTime") { col = i; break; }
+                if (n == "ProcessID") colPid = i;
+                if (k < 0 && (n == "MsBetweenPresents" || n == "msBetweenPresents" || n == "FrameTime")) k = i;
             }
             Encabezado = l.Length > 300 ? l.Substring(0, 300) : l;
-            if (col < 0) col = 999;  // sin columna conocida: contar líneas
+            col = k < 0 ? 999 : k;  // sin columna conocida: contar líneas
             return;
         }
+        if (modo == 2 && !DelJuego(c)) return;
         double ms = 0;
         if (col < c.Length) double.TryParse(c[col], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out ms);
-        lock (lk) { frames.Enqueue(new KeyValuePair<long, double>(reloj.ElapsedMilliseconds, ms)); }
+        lock (lk) { ultimo = reloj.ElapsedMilliseconds; frames.Enqueue(new KeyValuePair<long, double>(ultimo, ms)); }
+    }
+
+    // Midiendo todos los programas: solo cuentan los cuadros del juego (mismo proceso o mismo ejecutable)
+    static bool DelJuego(string[] c) {
+        string n = c[0].Trim(); int id;
+        lock (lk) { int v; if (vistos.TryGetValue(n, out v) || vistos.Count < 12) vistos[n] = v + 1; }
+        if (colPid >= 0 && colPid < c.Length && int.TryParse(c[colPid], out id) && id == pidActual) return true;
+        if (n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) n = n.Substring(0, n.Length - 4);
+        return nombre != "" && n.Equals(nombre, StringComparison.OrdinalIgnoreCase);
     }
 
     // FPS del último segundo (0 si no hay datos)
@@ -73,8 +106,11 @@ public static class FpsMon {
     }
 
     public static void Stop() {
-        try { if (proc != null && !proc.HasExited) proc.Kill(); } catch { }
-        proc = null; pidActual = -1;
+        Cortar(); pidActual = -1; ultimo = 0;
+    }
+    static void Cortar() {
+        var p = proc; proc = null;
+        try { if (p != null && !p.HasExited) p.Kill(); } catch { }
         lock (lk) { frames.Clear(); }
     }
 }

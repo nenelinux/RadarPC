@@ -1,5 +1,25 @@
 # Changelog — Radar PC (antes Monitor Overlay)
 
+## 2.0.0-beta.170
+- Notch: si pasan mas de 5 minutos desde que lo cerraste, se abre en Inicio. Antes de eso, sigue en la ultima solapa que usaste.
+
+## 2.0.0-beta.169
+- Notch: ahora tambien se puede poner arriba a la izquierda y arriba a la derecha (Configuracion, Notch, Lugar del notch).
+- Si el widget de escritorio esta en la misma esquina que el notch, se corre para no quedar tapado.
+
+## 2.0.0-beta.168
+- FPS: deberian aparecer en mas juegos. Se miden de una forma mas liviana y, si no llegan datos, se prueban otras dos.
+- FPS: se siguen midiendo al usar otro monitor con el juego abierto.
+
+## 2.0.0-beta.167
+- El widget de escritorio queda mas pegado al borde, a la misma distancia en las cuatro esquinas.
+- Abajo, el widget se apoya sobre la barra de tareas en vez de quedar detras.
+
+## 2.0.0-beta.166
+- Arreglado: si un juego empezaba mientras el notch mostraba un aviso, al salir del juego el notch no se abria.
+- Arreglado: con el tema transparente, el notch podia quedar negro un rato despues de jugar.
+
+
 ## 2.0.0-beta.165
 - Configuracion: pasos para ver las mismas notas en todas tus PC.
 - Casa: viene apagada en instalaciones nuevas y un aviso, una sola vez, cuenta que existe.

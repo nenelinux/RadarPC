@@ -84,7 +84,13 @@ public partial class NotchEscritorio : Form {
     Timer tAnim, tMouse; float esc = 1f; float dpiF = 1f;
     // Escala del notch adaptada al monitor: por defecto se limita a una fracción del ancho/alto de la pantalla,
     // así en monitores chicos (14", baja resolución) no se ve enorme. Se recalcula solo al cambiar de monitor.
-    float EscalaMonitor(Screen m) {
+    float EscalaMonitor(Screen m) { return EscalaDe(cfg, m, dpiF); }
+    // Cuánto ocupa la barrita, para que el widget de escritorio no quede debajo
+    public static int AltoBarra(Config cfg, Screen s) {
+        float d = 1; try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) d = g.DpiX / 96f; } catch { }
+        return (int)Math.Ceiling((CH + (cfg.S("notch_estilo") == "island" && !cfg.S("notch_lugar").StartsWith("esquina") ? 12 : 0)) * EscalaDe(cfg, s, d));
+    }
+    static float EscalaDe(Config cfg, Screen m, float dpiF) {
         try {
             if (cfg != null && cfg.Has("notch_auto_escala") && !cfg.B("notch_auto_escala")) return dpiF;   // auto activado por defecto
             var b = m.Bounds;
@@ -176,8 +182,20 @@ public partial class NotchEscritorio : Form {
     // Escondido = invisible pero atento al borde de arriba (ventanas maximizadas o en pantalla completa que no son juegos)
     bool escondido = false, enJuego = false;
     public void Actualizar(bool juegoOPantallaCompleta) { Actualizar(juegoOPantallaCompleta, false); }
+    // Deja el notch sin ningún aviso a medias. Con una cuenta regresiva en marcha no se toca: tiene que terminar para empezar a grabar o capturar.
+    bool EnCuenta { get { return contAlCero != null || contCerrando; } }
+    void LimpiarAviso() {
+        if (EnCuenta) return; modoAviso = false; avisoMusica = false; arrastrando = false; avisoSaludo = false; avisoContador = false; avisoCaptura = false; avisoDelay = false; avisoGrab = false; avisoRec = false; delayCap = null; avisoBoton = null; avisoAccion = null; marcoSucio = true;
+    }
+    // Red de seguridad: si quedó cerrado con un aviso a medias, o a mitad de camino sin moverse, se acomoda solo
+    DateTime trabadoDesde = DateTime.MinValue;
+    void Destrabar() {
+        bool mal = !tAnim.Enabled && !EnCuenta && ((t == 0 && tObjetivo == 0 && modoAviso) || t != tObjetivo); if (!mal) { trabadoDesde = DateTime.MinValue; return; }
+        if (trabadoDesde == DateTime.MinValue) { trabadoDesde = DateTime.UtcNow; return; } if ((DateTime.UtcNow - trabadoDesde).TotalMilliseconds < 600) return; trabadoDesde = DateTime.MinValue;
+        if (t == 0 && tObjetivo == 0) { LimpiarAviso(); Pintar(); } else IniciarAnim();
+    }
     public void Actualizar(bool juego, bool pantallaCompleta) {
-        enJuego = juego;
+        if (enJuego && !juego) VolverDelJuego(); enJuego = juego;
         if (SoloLetra) {
             if (!Habilitado || juego) { if (Visible) { Hide(); } tMouse.Stop(); return; }
             tMouse.Start(); return;   // la visibilidad la maneja RevisarSoloLetra()
@@ -185,6 +203,7 @@ public partial class NotchEscritorio : Form {
         if (!Habilitado || juego) {
             escondido = false;
             if (Visible) { Hide(); tAnim.Stop(); t = 0; tObjetivo = 0; }
+            if (t == 0 && tObjetivo == 0) LimpiarAviso();   // si había un aviso a la vista, quedaba a medias y después el notch no se abría
             tMouse.Stop(); return;
         }
         tMouse.Start();
@@ -202,7 +221,7 @@ public partial class NotchEscritorio : Form {
     bool VentanaDebajo(Screen s) {
         if (cfg.Has("notch_ocultar_maximizada") && !cfg.B("notch_ocultar_maximizada")) return false;
         var m = s.Bounds; int w = (int)((CW + 30) * esc), h = (int)((CH + 4) * esc);
-        return Debajo.Hay(Bajo ? new Rectangle(Lugar == 1 ? m.Left : m.Right - w, Piso(s) - h, w, h) : new Rectangle(m.Left + (m.Width - w) / 2, m.Top, w, h), IsHandleCreated ? Handle : IntPtr.Zero);
+        return Debajo.Hay(Bajo ? new Rectangle(Lado == 1 ? m.Left : m.Right - w, Piso(s) - h, w, h) : new Rectangle(Lado == 1 ? m.Left : Lado == 2 ? m.Right - w : m.Left + (m.Width - w) / 2, m.Top, w, h), IsHandleCreated ? Handle : IntPtr.Zero);
     }
     // ¿Debe esconderse el notch en este monitor? Si hay una canción con letra mostrándose en el
     // monitor que NO estás usando, solo se esconde con una ventana MAXIMIZADA (pasa por encima de ventanas normales).
@@ -265,8 +284,11 @@ public partial class NotchEscritorio : Form {
         if (!Habilitado || enJuego) return;
         porAtajo = true; atajoHasta = DateTime.UtcNow.AddSeconds(8);
         if (!Visible) Show();
-        tMouse.Start(); tObjetivo = 1; IniciarAnim();
+        SolapaAlAbrir(); tMouse.Start(); tObjetivo = 1; IniciarAnim();
     }
+    // Al volver a abrirlo antes de 5 minutos sigue en la última solapa; después, arranca en Inicio. Los atajos que van a una solapa puntual no pasan por acá
+    DateTime cerradoEn = DateTime.MinValue;
+    void SolapaAlAbrir() { if (t > 0 || tObjetivo > 0 || modoAviso || pestana == "inicio") return; if ((DateTime.UtcNow - cerradoEn).TotalMinutes >= 5) { pestana = "inicio"; ActualizarGrande(); } }
     // Abre el notch en la solapa Inicio con la barra de búsqueda lista para escribir (atajo Alt+Espacio)
     public void AbrirBusquedaInicio() {
         if (!Habilitado || enJuego) return;
@@ -311,7 +333,7 @@ public partial class NotchEscritorio : Form {
             if (!Habilitado || enJuego || escondido) return Rectangle.Empty;
             var m = Monitor().Bounds;
             int w = (int)((CW + OREJA * 2) * esc), h = (int)(CH * esc);
-            int x = m.Left + (m.Width - w) / 2, y = m.Top + (int)(MargenIsla * esc); if (Bajo) { x = VentanaX(m, w); y = Piso(Monitor()) - h; }
+            int x = m.Left + (m.Width - w) / 2, y = m.Top + (int)(MargenIsla * esc); if (Lugar > 0) x = VentanaX(m, w); if (Bajo) y = Piso(Monitor()) - h;
             return new Rectangle(x, y, w, h);
         } catch { return Rectangle.Empty; }
     }
@@ -338,6 +360,7 @@ public partial class NotchEscritorio : Form {
     void RevisarMouse() {
         if (IsDisposed || Disposing) { if (tMouse != null) tMouse.Stop(); return; }
         if (SoloLetra) { RevisarSoloLetra(); return; }
+        Destrabar();
         PT p; GetCursorPos(out p);
         // Notificaciones de Windows
         if ((DateTime.UtcNow - avisoLeido).TotalMilliseconds > 400) { avisoLeido = DateTime.UtcNow; RevisarAvisos(); RevisarCancion(); }
@@ -365,12 +388,12 @@ public partial class NotchEscritorio : Form {
             }
         }
         var mon = Monitor(); esc = EscalaMonitor(mon); var m = mon.Bounds;
-        float w = Ancho() * esc, h = Alto() * esc, x = Bajo ? VentanaX(m, w) : m.Left + (m.Width - w) / 2f; int piso = Piso(mon);
+        float w = Ancho() * esc, h = Alto() * esc, x = Lugar > 0 ? VentanaX(m, w) : m.Left + (m.Width - w) / 2f; int piso = Piso(mon);
         bool dentro = Visible && p.x >= x - 4 && p.x <= x + w + 4 && (Bajo ? p.y >= piso - h - 6 && p.y < piso : p.y >= m.Top && p.y <= m.Top + h + 6);
         TicBarra();
         if (!Visible) {
             // Escondido: si el mouse llega al borde de arriba (zona del centro), aparece y se abre entero
-            bool arriba = Bajo ? EnEsquina(p, m, piso) : p.y <= m.Top + 1 && p.x >= m.Left + m.Width * 0.25 && p.x <= m.Left + m.Width * 0.75;
+            bool arriba = EnBorde(p, m, piso, 0.25);
             // Primero aparece solo la barrita; se despliega si el mouse se queda encima (igual que siempre)
             if (escondido && arriba) { escondido = false; revelado = true; reveladoFuera = DateTime.MinValue; encimaDesde = DateTime.UtcNow; t = 0; MostrarSuave(); }
             return;
@@ -383,20 +406,20 @@ public partial class NotchEscritorio : Form {
             return;
         }
         // Tocar el borde de arriba también lo abre (aunque el mouse no esté justo sobre la barra)
-        bool borde0 = Bajo ? EnEsquina(p, m, piso) : p.y <= m.Top + 1 && p.x >= m.Left + m.Width * 0.3 && p.x <= m.Left + m.Width * 0.7;
+        bool borde0 = EnBorde(p, m, piso, 0.3);
         // Barrita que apareció por tocar el borde: si el mouse se va sin abrirla, se vuelve a esconder
         if (revelado && t == 0 && tObjetivo == 0) {
             if (dentro || borde0) reveladoFuera = DateTime.MinValue;
             else if (reveladoFuera == DateTime.MinValue) reveladoFuera = DateTime.UtcNow;
             else if ((DateTime.UtcNow - reveladoFuera).TotalMilliseconds > 700) { revelado = false; debajoLeido = DateTime.MinValue; }
         } else if (revelado && t > 0) reveladoFuera = DateTime.MinValue;
-        bool borde = Bajo ? EnEsquina(p, m, piso) : p.y <= m.Top + 1 && p.x >= m.Left + m.Width * 0.3 && p.x <= m.Left + m.Width * 0.7;
+        bool borde = EnBorde(p, m, piso, 0.3);
         // Se despliega recién después de dejar el mouse un rato encima: así se pueden mirar las temperaturas sin abrirlo
         if ((dentro || borde) && tObjetivo == 0) {
             if (visObj == 0) MostrarSuave();   // si estaba escondido, primero aparece la barrita
             if (encimaDesde == DateTime.MinValue) encimaDesde = DateTime.UtcNow;
             int ret = cfg.Has("notch_retardo_ms") ? cfg.I("notch_retardo_ms") : 1000;
-            if ((DateTime.UtcNow - encimaDesde).TotalMilliseconds >= ret) { encimaDesde = DateTime.MinValue; tObjetivo = 1; IniciarAnim(); }
+            if ((DateTime.UtcNow - encimaDesde).TotalMilliseconds >= ret) { encimaDesde = DateTime.MinValue; SolapaAlAbrir(); tObjetivo = 1; IniciarAnim(); }
         } else if (!dentro && !borde) encimaDesde = DateTime.MinValue;
         if (CerrarCopiadosAfuera(dentro || SobrePopup(p))) return;
         if (porAtajo) { if (dentro || DateTime.UtcNow > atajoHasta) porAtajo = false; else { fuera = DateTime.MinValue; return; } }
@@ -455,7 +478,7 @@ public partial class NotchEscritorio : Form {
     void PegarCache(Graphics g, Bitmap c, float W, float H, float alfa, float dy) {
         var st = g.Save(); g.ResetTransform(); SinAclarar(g);
         g.SetClip(new RectangleF(OREJA * esc, 0, (W - OREJA * 2) * esc, H * esc));
-        float x = (W * esc - c.Width) / 2f;
+        float x = (W * esc - c.Width) * Ancla;
         g.DrawImage(c, new Rectangle((int)x, (int)(dy * esc), c.Width, c.Height), 0, 0, c.Width, c.Height, GraphicsUnit.Pixel, Alfa(alfa));
         g.Restore(st);
     }
@@ -463,7 +486,7 @@ public partial class NotchEscritorio : Form {
         var ahora = DateTime.UtcNow; float dt = (float)(ahora - ultimoTick).TotalSeconds; ultimoTick = ahora;
         if (dt > 0.05f) dt = 0.05f;   // limitar el paso: un cuadro lento no hace saltar la animación (se ve más fluida bajo carga)
         float vel = dt / (tObjetivo > t ? 0.42f : 0.30f);   // abrir con calma, cerrar un poco más rápido
-        t = tObjetivo > t ? Math.Min(tObjetivo, t + vel) : Math.Max(tObjetivo, t - vel);
+        float tAntes = t; t = tObjetivo > t ? Math.Min(tObjetivo, t + vel) : Math.Max(tObjetivo, t - vel);
         // Alto de la solapa: va por reloj, junto con el contenido. Al abrir de cero arranca ya en el alto que toca.
         ActualizarGrande();
         if (altoK < 1) altoK = Math.Min(1f, (float)(ahora - altoIni).TotalSeconds / DURA);
@@ -475,6 +498,7 @@ public partial class NotchEscritorio : Form {
         bool editAnim = copEditId != null && (DateTime.UtcNow - copEditDesde).TotalSeconds < 0.4;
         if (t == tObjetivo && altoK >= 1 && !saludoEscribiendo && !editAnim) {
             tAnim.Stop(); if (!tTab.Enabled) TimerFino(false);
+            if (t == 0 && tAntes > 0 && !modoAviso) cerradoEn = DateTime.UtcNow;   // los avisos no cuentan
             if (t == 0) BloquearNotas();   // al cerrarse el notch, las notas ocultas vuelven a pedir la contraseña
             if (t == 0 && (buscando || buscArch)) CerrarBuscador();
             if (t == 0) OcultarCmd();
@@ -547,7 +571,7 @@ public partial class NotchEscritorio : Form {
         }
         // Clic en la barra cerrada: abrir al instante (sin esperar el delay del hover)
         if (e.Button == MouseButtons.Left && !modoAviso && tObjetivo == 0 && !escondido && Habilitado && !enJuego) {
-            encimaDesde = DateTime.MinValue; porAtajo = false; tMouse.Start(); tObjetivo = 1; IniciarAnim(); return;
+            encimaDesde = DateTime.MinValue; porAtajo = false; SolapaAlAbrir(); tMouse.Start(); tObjetivo = 1; IniciarAnim(); return;
         }
         if (e.Button != MouseButtons.Left || t < 1) return;
 
@@ -880,11 +904,11 @@ public partial class NotchEscritorio : Form {
                     if (dCol != null && dExp != null) {
                         var clip = new RectangleF(OREJA, cuerpoY, W - OREJA * 2, H);
                         if (Bajo) {   // crece desde la esquina: lo de adentro queda quieto en su lugar
-                            float xe = Lugar == 1 ? 0 : 1;
+                            float xe = Ancla;
                             if (aCol > 0.03f) Mezclar(dCol, (W * esc - dCol.W) * xe, ph - dCol.H, aCol, clip); if (aExp > 0.03f) Mezclar(dExp, (W * esc - dExp.W) * xe, ph - dExp.H + (1 - aExp) * 10f * esc, aExp, clip);
                         } else {
-                        if (aCol > 0.03f) Mezclar(dCol, (W * esc - dCol.W) / 2f, 0, aCol, clip);
-                        if (aExp > 0.03f) Mezclar(dExp, (W * esc - dExp.W) / 2f, (1 - aExp) * -10f * esc, aExp, clip);
+                        if (aCol > 0.03f) Mezclar(dCol, (W * esc - dCol.W) * Ancla, 0, aCol, clip);
+                        if (aExp > 0.03f) Mezclar(dExp, (W * esc - dExp.W) * Ancla, (1 - aExp) * -10f * esc, aExp, clip);
                         }
                     } else if (cacheCol != null && cacheExp != null) {
                         if (aCol > 0.03f) PegarCache(g, cacheCol, W, H, aCol, 0);
@@ -893,7 +917,7 @@ public partial class NotchEscritorio : Form {
                         if (aCol > 0.01f) Capa(g, pw, ph, aCol, 0, gc => DibujarColapsado(gc, W));
                         if (aExp > 0.01f) {
                             float WF = EWm + OREJA * 2;
-                            Capa(g, pw, ph, aExp, (1 - aExp) * -10f, gc => { gc.SetClip(new RectangleF(OREJA, 0, W - OREJA * 2, H)); gc.TranslateTransform((W - WF) / 2f, 0); DibujarExpandido(gc, WF, EHm); });
+                            Capa(g, pw, ph, aExp, (1 - aExp) * -10f, gc => { gc.SetClip(new RectangleF(OREJA, 0, W - OREJA * 2, H)); gc.TranslateTransform((W - WF) * Ancla, 0); DibujarExpandido(gc, WF, EHm); });
                         }
                     }
                 }
@@ -1004,7 +1028,7 @@ public partial class NotchEscritorio : Form {
         IntPtr pantalla = GetDC(IntPtr.Zero);
         try {
             float kv = EntraSale(vis);
-            var pos = new PT { x = m.Left + (int)((m.Width - w) / 2), y = m.Top + (int)(MargenIsla * esc) - (int)((1 - kv) * h * 0.9f) }; if (Bajo) { pos.x = VentanaX(m, w); pos.y = Piso(Monitor()) - h; }
+            var pos = new PT { x = m.Left + (int)((m.Width - w) / 2), y = m.Top + (int)(MargenIsla * esc) - (int)((1 - kv) * h * 0.9f) }; if (Lugar > 0) pos.x = VentanaX(m, w); if (Bajo) pos.y = Piso(Monitor()) - h;
             var sz = new SZ { cx = w, cy = h }; var src = new PT();
             var bl = new BLEND { Op = 0, Flags = 0, Alpha = (byte)(255 * Math.Max(0, Math.Min(1, kv))), Format = 1 };
             UpdateLayeredWindow(Handle, pantalla, ref pos, ref sz, dibDC, ref src, 0, ref bl, 2);
@@ -1020,7 +1044,7 @@ public partial class NotchEscritorio : Form {
     float MargenIsla { get { return Island ? 12f : 0f; } }
     float RadioCuerpo() { return CH / 2 + (30 - CH / 2) * Math.Max(0, Math.Min(1, KAlto())); }
     GraphicsPath FormaCuerpo(float W, float H, float r) {
-        if (Bajo) return FormaBajo(W, H, r);
+        if (EnPunta) return FormaBajo(W, H, r);
         var p = new GraphicsPath(); float x0 = OREJA, x1 = W - OREJA;
         if (Island) {
             float rt = Math.Min(Math.Min(r, 22f), (H - 2) / 2);
@@ -1043,7 +1067,7 @@ public partial class NotchEscritorio : Form {
             CuerpoListo(W, H); var st = g.Save(); g.ResetTransform(); g.DrawImageUnscaled(cuerpoCache, 0, 0); g.Restore(st);
             return;
         }
-        if (Bajo) { CuerpoBajo(g, W, H, cuerpoY, Animando ? 7 : 14); return; }
+        if (EnPunta) { CuerpoBajo(g, W, H, cuerpoY, Animando ? 7 : 14); return; }
         if (t >= 1 && !modoAviso) { SombraMovil(g, W, H); DibujarCuerpoReal(g, W, H, false); return; }
         DibujarCuerpoReal(g, W, H);
     }
@@ -1053,7 +1077,7 @@ public partial class NotchEscritorio : Form {
         string clave = pw + "x" + ph + "|" + (Island ? "i" : "n") + Lugar + "|" + TemaH + (temaBarra ? colBarra.ToArgb().ToString() : "") + (temaVidrio && paraVestir && tela != null && nivelV < 2 ? "v" : "") + "|" + ClaveCielo; if (cuerpoCache != null && cuerpoClave == clave) return;
         if (cuerpoCache != null) cuerpoCache.Dispose();
         cuerpoCache = new Bitmap(pw, ph, PixelFormat.Format32bppPArgb); cuerpoClave = clave;
-        using (var gc = Graphics.FromImage(cuerpoCache)) { gc.SmoothingMode = SmoothingMode.AntiAlias; gc.ScaleTransform(esc, esc); if (Bajo) CuerpoBajo(gc, W, H, ph / esc - H, 14); else { Sombra(gc, W, H, 12); DibujarCuerpoReal(gc, W, H, false); } }
+        using (var gc = Graphics.FromImage(cuerpoCache)) { gc.SmoothingMode = SmoothingMode.AntiAlias; gc.ScaleTransform(esc, esc); if (EnPunta) CuerpoBajo(gc, W, H, Bajo ? ph / esc - H : 0, 14); else { Sombra(gc, W, H, 12); DibujarCuerpoReal(gc, W, H, false); } }
     }
     // Cambio de solapa: se copia, fila por fila, el cuerpo que va a quedar. La parte de arriba y el borde de abajo van tal cual y solo el medio se estira hasta el alto de ahora.
     int[] cuerpoPix; string cuerpoPixClave;

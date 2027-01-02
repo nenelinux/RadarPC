@@ -9,7 +9,7 @@ using System.Threading;
 using System.Windows.Forms;
 
 public static class Programa {
-    public const string Version = "2.0.0-beta.165";
+    public const string Version = "2.0.0-beta.170";
     [STAThread]
     static void Main() {
         bool nuevo;
@@ -550,10 +550,19 @@ public class Radar {
             if (Screen.AllScreens.Any(sc => sc.Bounds.Contains(pt))) { form.Location = pt; return; }
         }
         var pant = Screen.AllScreens.OrderBy(sc => sc.Primary ? 0 : 1).ToArray();
-        var b = pant[Math.Min(Math.Max(0, cfg.I("monitor_index")), pant.Length - 1)].Bounds;
-        int mg = cfg.I("margen"); string pos = cfg.S("posicion");
+        var b = pant[Math.Min(Math.Max(0, cfg.I("monitor_index")), pant.Length - 1)].WorkingArea;   // sin la barra de tareas
+        int mg = cfg.I("margen") - (cfg.B("sombra") ? 18 : 0);   // el margen se mide desde el borde visible, no desde la sombra
+        string pos = cfg.S("posicion");
         int x = pos.Contains("izquierda") ? b.Left + mg : pos.Contains("derecha") ? b.Right - tam.Width - mg : b.Left + (b.Width - tam.Width) / 2;
         int y = pos.Contains("arriba") ? b.Top + mg : pos.Contains("abajo") ? b.Bottom - tam.Height - mg : b.Top + (b.Height - tam.Height) / 2;
+        // Si el notch está en esa misma esquina, el widget le deja el lugar
+        try {
+            string ln = cfg.S("notch_lugar"), ladoN = ln.EndsWith("_izq") ? "izquierda" : ln.EndsWith("_der") ? "derecha" : "centro"; bool abajoN = ln.StartsWith("esquina"); int mon = cfg.Has("notch_monitor") ? cfg.I("notch_monitor") : -2;
+            bool ahi = mon == -2 || mon == -3 || (mon >= 0 && mon < Screen.AllScreens.Length ? Screen.AllScreens[mon] : Screen.PrimaryScreen).WorkingArea == b;
+            if (cfg.B("notch_escritorio") && ahi && ln != "arriba" && pos.Contains(ladoN) && pos.Contains(abajoN ? "abajo" : "arriba")) {
+                int corre = NotchEscritorio.AltoBarra(cfg, Screen.FromRectangle(b)); y += abajoN ? -corre : corre;
+            }
+        } catch (Exception ex) { Log.Error("lugar del widget: " + ex.Message); }
         form.Location = new Point(x, y);
     }
     Size TamPanel() { int s = cfg.B("sombra") ? 18 : 0; return new Size(dash.Width + 2 * s, dash.Height + 2 * s); }
@@ -779,9 +788,10 @@ public class Radar {
         if (minis != null) { try { minis.Refrescar(); } catch { } }   // actualizar valores de los widgets separados
         if (presentMon != null && cfg.B("mostrar_fps")) {
             try {
-                if (estado == 1) {
-                    int pid = FpsMon.ForegroundPid();
-                    if (pid > 0 && pid != Process.GetCurrentProcess().Id) { FpsMon.Ensure(presentMon, pid); double f = FpsMon.Value(); if (f > 0) d["fps"] = f; }
+                int pidSes = SesionJuego.Pid;   // con el mouse en otro monitor el juego sigue a la vista: se sigue midiendo
+                if (estado == 1 || pidSes > 0) {
+                    int pid = estado == 1 ? FpsMon.ForegroundPid() : pidSes;
+                    if (pid > 0 && pid != Process.GetCurrentProcess().Id) { FpsMon.Ensure(presentMon, pid, estado == 1); double f = FpsMon.Value(); if (f > 0) d["fps"] = f; }
                 } else FpsMon.Stop();
             } catch { }
         }

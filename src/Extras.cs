@@ -599,6 +599,7 @@ public static class Idioma {
         { "Guardar en Notas", "Save to Notes" },
         { "Guardado en Notas", "Saved to Notes" },
         { "Notas ocultas", "Hidden notes" },
+        { "En las esquinas de abajo el notch se apoya en la barra de tareas y se abre hacia arriba. Si una ventana lo tapa, empujá el mouse contra el borde donde está: arriba, o el costado si está abajo. Arriba a la derecha, los botones de una ventana maximizada quedan libres. Abajo a la derecha puede superponerse con las notificaciones de Windows.", "In the bottom corners the notch rests on the taskbar and opens upwards. If a window covers it, push the mouse against the edge where it sits: the top, or the side if it is at the bottom. At the top right, the buttons of a maximized window stay clear. At the bottom right it may overlap with Windows notifications." },
         { "Tocá \"Conectar con Google\". Se abre tu navegador.", "Click \"Connect with Google\". Your browser opens." },
         { "Elegí tu cuenta de Google y tocá Continuar.", "Choose your Google account and click Continue." },
         { "Si aparece una casilla para Google Drive, dejala tildada. Cuando la página diga que ya está, volvé a esta ventana.", "If there is a checkbox for Google Drive, leave it checked. When the page says you're done, come back to this window." },
